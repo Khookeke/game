@@ -26,19 +26,20 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
  font-size:14px;display:none;white-space:nowrap
 }
 #controls{position:fixed;bottom:18px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-#pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:4px;pointer-events:auto}
+#pad{width:142px;height:142px;border-radius:50%;background:#17251d99;border:2px solid #ffffff66;position:relative;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+#stick{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#f6d16b,#a96d1c);border:2px solid #fff6;box-shadow:0 3px 12px #0008;position:absolute;left:40px;top:40px;pointer-events:none}
 .control{
  border:1px solid #ffffff66;background:#17251dcc;color:white;
  border-radius:13px;font-size:21px;display:flex;align-items:center;justify-content:center;
  user-select:none;touch-action:none
 }
 .control:active{background:#b77b28}
-#pad .empty{visibility:hidden}
-#actions{display:flex;gap:9px;pointer-events:auto;align-items:end}
-.action{width:62px;height:62px;border-radius:50%;font-size:13px;font-weight:bold}
+#actions{display:flex;gap:8px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:flex-end;max-width:230px}
+.action{width:58px;height:58px;border-radius:50%;font-size:12px;font-weight:bold}
 #attack{background:#a33b32dd}
 #skill{background:#286cbbdd}
-#pick{background:#997329dd;width:54px;height:54px}
+#pick{background:#997329dd;width:50px;height:50px}
+#jump{background:#8b5bb8dd;width:50px;height:50px}
 #hint{
  position:fixed;bottom:145px;left:50%;transform:translateX(-50%);
  color:white;background:#17251dbb;border-radius:10px;padding:7px 12px;
@@ -79,13 +80,10 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 <div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
 
 <div id="controls">
- <div id="pad">
-  <div class="empty"></div><div class="control" data-dir="up">▲</div><div class="empty"></div>
-  <div class="control" data-dir="left">◀</div><div class="control" data-dir="down">▼</div><div class="control" data-dir="right">▶</div>
-  <div class="empty"></div><div class="empty"></div><div class="empty"></div>
- </div>
+ <div id="pad" aria-label="拖动摇杆移动"><div id="stick"></div></div>
  <div id="actions">
   <button class="control action" id="pick">拾取</button>
+  <button class="control action" id="jump">跳跃</button>
   <button class="control action" id="attack">金箍棒<br>攻击</button>
   <button class="control action" id="skill">筋斗云<br>技能</button>
  </div>
@@ -123,11 +121,12 @@ const WORLD={w:2400,h:1800};
 const player={
  x:330,y:330,r:19,speed:3.2,hp:100,maxHp:100,
  level:1,xp:0,next:100,coins:0,peaches:0,
- attackTime:0,skillTime:0,invincible:0
+ attackTime:0,skillTime:0,invincible:0,
+ faceX:1,faceY:0,walkTime:0,jumpTime:0,attackMode:"swing"
 };
 let camera={x:0,y:0};
 let keys={};
-let touch={up:false,down:false,left:false,right:false};
+let touch={x:0,y:0};
 let enemies=[],items=[],effects=[];
 let started=false;
 let last=0;
@@ -207,7 +206,8 @@ function gainXP(n){
 
 function attack(){
  if(!started||player.attackTime>0)return;
- player.attackTime=330;
+ player.attackTime=430;
+ player.attackMode=Math.random()<0.5?"swing":"thrust";
  effects.push({x:player.x,y:player.y,r:68,t:220,type:"attack"});
  let hit=0;
  for(const e of enemies){
@@ -224,6 +224,12 @@ function attack(){
  if(!hit)showMessage("金箍棒挥出！");
 }
 
+function jump(){
+ if(!started||player.jumpTime>0)return;
+ player.jumpTime=560;
+ player.x=Math.max(25,Math.min(WORLD.w-25,player.x+player.faceX*38));
+ player.y=Math.max(25,Math.min(WORLD.h-25,player.y+player.faceY*38));
+}
 function skill(){
  if(!started||player.skillTime>0)return;
  if(player.hp<=0)return;
@@ -255,16 +261,21 @@ function pickup(){
 }
 
 function movePlayer(dt){
- let dx=0,dy=0;
- if(keys["ArrowUp"]||keys["w"]||touch.up)dy--;
- if(keys["ArrowDown"]||keys["s"]||touch.down)dy++;
- if(keys["ArrowLeft"]||keys["a"]||touch.left)dx--;
- if(keys["ArrowRight"]||keys["d"]||touch.right)dx++;
+ let dx=touch.x,dy=touch.y;
+ if(keys["ArrowUp"]||keys["w"])dy-=1;
+ if(keys["ArrowDown"]||keys["s"])dy+=1;
+ if(keys["ArrowLeft"]||keys["a"])dx-=1;
+ if(keys["ArrowRight"]||keys["d"])dx+=1;
  if(dx||dy){
   let len=Math.hypot(dx,dy);
-  dx/=len;dy/=len;
-  player.x+=dx*player.speed*dt/16.67;
-  player.y+=dy*player.speed*dt/16.67;
+  dx/=Math.max(1,len);dy/=Math.max(1,len);
+  player.faceX=dx;player.faceY=dy;
+  player.walkTime+=dt;
+  const boost=player.jumpTime>0?1.35:1;
+  player.x+=dx*player.speed*boost*dt/16.67;
+  player.y+=dy*player.speed*boost*dt/16.67;
+ }else{
+  player.walkTime=0;
  }
  player.x=Math.max(25,Math.min(WORLD.w-25,player.x));
  player.y=Math.max(25,Math.min(WORLD.h-25,player.y));
@@ -299,6 +310,7 @@ function update(dt){
  movePlayer(dt);updateEnemies(dt);
  player.attackTime=Math.max(0,player.attackTime-dt);
  player.skillTime=Math.max(0,player.skillTime-dt);
+ player.jumpTime=Math.max(0,player.jumpTime-dt);
  player.invincible=Math.max(0,player.invincible-dt);
  for(const ef of effects)ef.t-=dt;
  effects=effects.filter(e=>e.t>0);
@@ -387,11 +399,70 @@ function drawEnemies(){
 function drawPlayer(){
  let x=player.x-camera.x,y=player.y-camera.y;
  if(player.invincible>0&&Math.floor(player.invincible/100)%2===0)return;
- ctx.font="36px Arial";ctx.textAlign="center";
- ctx.fillText("🐵",x,y+12);
- ctx.strokeStyle="#ffd65a";ctx.lineWidth=3;
- ctx.beginPath();ctx.arc(x,y,25,0,Math.PI*2);ctx.stroke();
- ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.fillText("孙悟空",x,y-31);
+ const moving=!!(touch.x||touch.y||keys["ArrowUp"]||keys["ArrowDown"]||keys["ArrowLeft"]||keys["ArrowRight"]||keys["w"]||keys["a"]||keys["s"]||keys["d"]);
+ const phase=moving?Math.sin(player.walkTime/75):0;
+ const jumping=player.jumpTime>0;
+ const jumpLift=jumping?Math.sin((1-player.jumpTime/560)*Math.PI)*42:0;
+ const cy=y-jumpLift;
+ const fx=player.faceX,fy=player.faceY;
+ const angle=Math.atan2(fy,fx);
+ ctx.save();
+ ctx.translate(x,cy);
+ // 脚下影子与金色光环
+ ctx.fillStyle="#14201666";ctx.beginPath();ctx.ellipse(0,24+jumpLift*.25,19-jumpLift*.12,7,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#ffd84f";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.stroke();
+ // 身体朝向：面向移动方向，默认朝右
+ ctx.rotate(angle);
+ // 金箍棒攻击动作：挥棒或向前戳击
+ let armSwing=phase*.65;
+ if(player.attackTime>0){
+  const p=1-player.attackTime/430;
+  armSwing=player.attackMode==="thrust"?-0.25+Math.sin(p*Math.PI)*0.35:Math.sin(p*Math.PI*2)*1.45;
+ }
+ // 双腿走动
+ const legA=jumping?-0.8:phase*.7,legB=jumping?0.8:-phase*.7;
+ ctx.strokeStyle="#9b5b16";ctx.lineWidth=7;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(-5,13);ctx.lineTo(-7+Math.sin(legA)*7,25);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(5,13);ctx.lineTo(7+Math.sin(legB)*7,25);ctx.stroke();
+ // 金靴
+ ctx.fillStyle="#f2bd39";
+ ctx.beginPath();ctx.ellipse(-7+Math.sin(legA)*7,26,7,4,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(7+Math.sin(legB)*7,26,7,4,0,0,Math.PI*2);ctx.fill();
+ // 金甲躯干
+ ctx.fillStyle="#b97819";ctx.beginPath();ctx.roundRect(-13,-8,26,25,7);ctx.fill();
+ ctx.fillStyle="#f3c64f";ctx.beginPath();ctx.roundRect(-11,-9,22,21,6);ctx.fill();
+ ctx.strokeStyle="#fff0a0";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-3);ctx.lineTo(8,8);ctx.moveTo(8,-3);ctx.lineTo(-8,8);ctx.stroke();
+ // 肩甲
+ ctx.fillStyle="#e8b33b";ctx.beginPath();ctx.ellipse(-14,-5,7,6,-.3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(14,-5,7,6,.3,0,Math.PI*2);ctx.fill();
+ // 手臂
+ ctx.strokeStyle="#d99a2c";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-12,-3);ctx.lineTo(-18+Math.sin(armSwing)*4,7);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(12,-3);ctx.lineTo(18,5+Math.sin(armSwing)*3);ctx.stroke();
+ // 头部与脸
+ ctx.fillStyle="#a85c24";ctx.beginPath();ctx.arc(0,-17,13,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#f2bd82";ctx.beginPath();ctx.ellipse(0,-15,9,8,0,0,Math.PI*2);ctx.fill();
+ // 金色头盔与翎羽
+ ctx.fillStyle="#e7ad27";ctx.beginPath();ctx.arc(0,-21,13,Math.PI,Math.PI*2);ctx.lineTo(13,-19);ctx.lineTo(-13,-19);ctx.fill();
+ ctx.fillStyle="#ffd94f";ctx.beginPath();ctx.moveTo(0,-32);ctx.quadraticCurveTo(15,-43,9,-28);ctx.quadraticCurveTo(5,-25,0,-27);ctx.fill();
+ // 双眼金光
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-4,-16,2.8,0,Math.PI*2);ctx.arc(4,-16,2.8,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#ffe600";ctx.beginPath();ctx.arc(-4,-16,1.8,0,Math.PI*2);ctx.arc(4,-16,1.8,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#fff36b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-16);ctx.lineTo(-15,-19);ctx.moveTo(8,-16);ctx.lineTo(15,-19);ctx.stroke();
+ // 金箍棒：攻击时向前挥击/戳击
+ let staffAngle=-0.65;
+ let staffX=20,staffY=-2;
+ if(player.attackTime>0){
+  const p=1-player.attackTime/430;
+  staffAngle=player.attackMode==="thrust"?0:((-1.8)+p*3.6);
+  staffX=player.attackMode==="thrust"?27+Math.sin(p*Math.PI)*17:19;
+  staffY=player.attackMode==="thrust"?-1:-4;
+ }
+ ctx.save();ctx.translate(staffX,staffY);ctx.rotate(staffAngle);
+ ctx.strokeStyle="#8b4b16";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-2,-25);ctx.lineTo(-2,28);ctx.stroke();
+ ctx.strokeStyle="#ffe06a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-2,-25);ctx.lineTo(-2,28);ctx.stroke();
+ ctx.fillStyle="#fff0a0";ctx.fillRect(-5,-25,6,5);ctx.fillRect(-5,23,6,5);
+ ctx.restore();
+ ctx.restore();
+ ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-48-jumpLift);
  ctx.textAlign="left";
 }
 
@@ -433,6 +504,7 @@ addEventListener("keydown",e=>{
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
  if(k==="j")attack();
  if(k==="k")skill();
+ if(k===" ")jump();
  if(k==="e")pickup();
 });
 addEventListener("keyup",e=>{
@@ -440,17 +512,34 @@ addEventListener("keyup",e=>{
  keys[k]=false;
 });
 
-document.querySelectorAll("[data-dir]").forEach(el=>{
- const dir=el.dataset.dir;
- const on=e=>{e.preventDefault();touch[dir]=true;};
- const off=e=>{e.preventDefault();touch[dir]=false;};
- el.addEventListener("pointerdown",on);
- el.addEventListener("pointerup",off);
- el.addEventListener("pointerleave",off);
- el.addEventListener("pointercancel",off);
+const pad=document.getElementById("pad");
+const stick=document.getElementById("stick");
+let padPointer=null;
+function setStick(e){
+ const rect=pad.getBoundingClientRect();
+ const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=43,len=Math.hypot(dx,dy);
+ if(len<9){dx=0;dy=0;}
+ else if(len>max){dx=dx/len*max;dy=dy/len*max;}
+ touch.x=dx/max;touch.y=dy/max;
+ stick.style.left=(42+dx-29)+"px";
+ stick.style.top=(42+dy-29)+"px";
+}
+function resetStick(){
+ touch.x=0;touch.y=0;padPointer=null;
+ stick.style.left="40px";stick.style.top="40px";
+}
+pad.addEventListener("pointerdown",e=>{
+ e.preventDefault();padPointer=e.pointerId;pad.setPointerCapture(e.pointerId);setStick(e);
 });
+pad.addEventListener("pointermove",e=>{if(e.pointerId===padPointer){e.preventDefault();setStick(e);}});
+pad.addEventListener("pointerup",e=>{if(e.pointerId===padPointer)resetStick();});
+pad.addEventListener("pointercancel",resetStick);
+pad.addEventListener("lostpointercapture",resetStick);
 document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
 document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
+document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
 
 document.getElementById("startBtn").onclick=()=>{
