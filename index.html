@@ -1,0 +1,469 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>西游世界：齐天大圣</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei",sans-serif;overflow:hidden;touch-action:none}
+#game{display:block;width:100vw;height:100dvh;background:#477c45}
+#top{
+ position:fixed;top:10px;left:10px;right:10px;
+ display:flex;justify-content:space-between;align-items:flex-start;
+ pointer-events:none;gap:8px
+}
+.panel{background:#17251ddd;border:1px solid #ffffff55;border-radius:12px;padding:9px 12px;font-size:13px}
+#stats{min-width:170px}
+.bar{height:10px;background:#444;border-radius:8px;overflow:hidden;margin:5px 0}
+#hp{height:100%;width:100%;background:#ed4c4c}
+#xp{height:100%;width:0;background:#53c9ef}
+#area{text-align:right}
+#message{
+ position:fixed;top:100px;left:50%;transform:translateX(-50%);
+ background:#17251ddd;padding:10px 18px;border-radius:20px;
+ font-size:14px;display:none;white-space:nowrap
+}
+#controls{position:fixed;bottom:18px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:4px;pointer-events:auto}
+.control{
+ border:1px solid #ffffff66;background:#17251dcc;color:white;
+ border-radius:13px;font-size:21px;display:flex;align-items:center;justify-content:center;
+ user-select:none;touch-action:none
+}
+.control:active{background:#b77b28}
+#pad .empty{visibility:hidden}
+#actions{display:flex;gap:9px;pointer-events:auto;align-items:end}
+.action{width:62px;height:62px;border-radius:50%;font-size:13px;font-weight:bold}
+#attack{background:#a33b32dd}
+#skill{background:#286cbbdd}
+#pick{background:#997329dd;width:54px;height:54px}
+#hint{
+ position:fixed;bottom:145px;left:50%;transform:translateX(-50%);
+ color:white;background:#17251dbb;border-radius:10px;padding:7px 12px;
+ font-size:12px;text-align:center;pointer-events:none;white-space:nowrap
+}
+#start{
+ position:fixed;inset:0;background:#10251ddd;display:flex;align-items:center;
+ justify-content:center;text-align:center;padding:24px
+}
+#startBox{max-width:440px;background:#203c2c;border:1px solid #ffffff55;border-radius:22px;padding:28px}
+#start h1{font-size:28px;color:#ffd36b}
+#start button{border:0;border-radius:14px;background:#e7a93c;padding:14px 30px;font-size:18px;font-weight:bold}
+.small{font-size:13px;line-height:1.8;color:#ddd}
+@media(min-width:800px){#controls{opacity:.8}#hint{bottom:18px;left:50%;}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="top">
+ <div class="panel" id="stats">
+  <div>🐵 齐天大圣　等级 <span id="level">1</span></div>
+  <div>❤️ 生命 <span id="hpText">100</span>/100</div>
+  <div class="bar"><div id="hp"></div></div>
+  <div>⭐ 经验</div>
+  <div class="bar"><div id="xp"></div></div>
+  <div>🪙 <span id="coins">0</span>　🍑 <span id="peaches">0</span></div>
+ </div>
+ <div class="panel" id="area">
+  <div id="areaName">花果山</div>
+  <div id="enemyCount">附近妖怪：0</div>
+  <div>📍 自由探索</div>
+ </div>
+</div>
+
+<div id="message"></div>
+
+<div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
+
+<div id="controls">
+ <div id="pad">
+  <div class="empty"></div><div class="control" data-dir="up">▲</div><div class="empty"></div>
+  <div class="control" data-dir="left">◀</div><div class="control" data-dir="down">▼</div><div class="control" data-dir="right">▶</div>
+  <div class="empty"></div><div class="empty"></div><div class="empty"></div>
+ </div>
+ <div id="actions">
+  <button class="control action" id="pick">拾取</button>
+  <button class="control action" id="attack">金箍棒<br>攻击</button>
+  <button class="control action" id="skill">筋斗云<br>技能</button>
+ </div>
+</div>
+
+<div id="start">
+ <div id="startBox">
+  <div style="font-size:58px">🐵</div>
+  <h1>西游世界：齐天大圣</h1>
+  <p>踏上西游之旅，探索神秘世界！</p>
+  <p class="small">
+   探索花果山、碧水潭、白骨洞和火焰山。<br>
+   收集桃子、草药和金币，挑战各路妖怪。<br>
+   找到牛魔王，成为真正的齐天大圣！
+  </p>
+  <button id="startBtn">开始冒险</button>
+ </div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+let W=0,H=0;
+function resize(){
+ W=canvas.width=innerWidth*devicePixelRatio;
+ H=canvas.height=innerHeight*devicePixelRatio;
+ canvas.style.width=innerWidth+"px";
+ canvas.style.height=innerHeight+"px";
+ ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+ W=innerWidth;H=innerHeight;
+}
+addEventListener("resize",resize);resize();
+
+const WORLD={w:2400,h:1800};
+const player={
+ x:330,y:330,r:19,speed:3.2,hp:100,maxHp:100,
+ level:1,xp:0,next:100,coins:0,peaches:0,
+ attackTime:0,skillTime:0,invincible:0
+};
+let camera={x:0,y:0};
+let keys={};
+let touch={up:false,down:false,left:false,right:false};
+let enemies=[],items=[],effects=[];
+let started=false;
+let last=0;
+
+const zones=[
+ {name:"花果山",x:0,y:0,w:800,h:650,color:"#548b4a"},
+ {name:"碧水潭",x:800,y:0,w:800,h:650,color:"#398d91"},
+ {name:"白骨洞",x:1600,y:0,w:800,h:650,color:"#77736e"},
+ {name:"桃林",x:0,y:650,w:800,h:600,color:"#699b4d"},
+ {name:"迷雾森林",x:800,y:650,w:800,h:600,color:"#3d754b"},
+ {name:"火焰山",x:1600,y:650,w:800,h:600,color:"#a45b35"},
+ {name:"西行古道",x:0,y:1250,w:1200,h:550,color:"#a18b56"},
+ {name:"牛魔王领地",x:1200,y:1250,w:1200,h:550,color:"#704b42"}
+];
+
+function zoneAt(x,y){
+ return zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)||zones[0];
+}
+
+function addEnemy(name,x,y,hp,damage,color,boss=false){
+ enemies.push({name,x,y,r:boss?29:19,hp,maxHp:hp,damage,color,boss,
+  speed:boss?0.75:0.85+Math.random()*.45,
+  attack:0,alive:true});
+}
+
+function addItem(type,x,y){
+ items.push({type,x,y,taken:false});
+}
+
+function setup(){
+ enemies=[];items=[];effects=[];
+ addEnemy("小妖兵",570,360,35,7,"#d1a64e");
+ addEnemy("山精",690,520,45,8,"#7fc16b");
+ addEnemy("蜘蛛精",1120,300,65,11,"#b18ad5");
+ addEnemy("蜘蛛精",1370,490,65,11,"#b18ad5");
+ addEnemy("白骨精",1880,330,100,13,"#ded6d1");
+ addEnemy("白骨精",2140,500,100,13,"#ded6d1");
+ addEnemy("火焰小妖",1850,900,75,12,"#e47a35");
+ addEnemy("火焰小妖",2150,1050,75,12,"#e47a35");
+ addEnemy("牛魔王",1900,1500,300,20,"#b74b43",true);
+
+ for(let i=0;i<65;i++){
+  let x=80+Math.random()*2240,y=80+Math.random()*1640;
+  addItem(Math.random()<.48?"桃子":Math.random()<.5?"草药":"金币",x,y);
+ }
+}
+setup();
+
+function showMessage(t){
+ const el=document.getElementById("message");
+ el.textContent=t;el.style.display="block";
+ clearTimeout(showMessage.timer);
+ showMessage.timer=setTimeout(()=>el.style.display="none",1700);
+}
+
+function updateUI(){
+ document.getElementById("level").textContent=player.level;
+ document.getElementById("hpText").textContent=Math.ceil(player.hp);
+ document.getElementById("hp").style.width=(player.hp/player.maxHp*100)+"%";
+ document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
+ document.getElementById("coins").textContent=player.coins;
+ document.getElementById("peaches").textContent=player.peaches;
+ document.getElementById("areaName").textContent=zoneAt(player.x,player.y).name;
+ document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
+}
+
+function gainXP(n){
+ player.xp+=n;
+ if(player.xp>=player.next){
+  player.xp-=player.next;
+  player.level++;
+  player.next=Math.floor(player.next*1.35);
+  player.maxHp+=15;player.hp=player.maxHp;
+  showMessage("升级成功！等级 "+player.level+"，生命恢复！");
+ }
+}
+
+function attack(){
+ if(!started||player.attackTime>0)return;
+ player.attackTime=330;
+ effects.push({x:player.x,y:player.y,r:68,t:220,type:"attack"});
+ let hit=0;
+ for(const e of enemies){
+  if(!e.alive)continue;
+  if(Math.hypot(e.x-player.x,e.y-player.y)<76){
+   e.hp-=25+player.level*5;hit++;
+   if(e.hp<=0){
+    e.alive=false;gainXP(e.boss?100:25);
+    player.coins+=e.boss?50:5;
+    showMessage("击败了 "+e.name+"！");
+   }
+  }
+ }
+ if(!hit)showMessage("金箍棒挥出！");
+}
+
+function skill(){
+ if(!started||player.skillTime>0)return;
+ if(player.hp<=0)return;
+ player.skillTime=3500;
+ effects.push({x:player.x,y:player.y,r:175,t:500,type:"skill"});
+ for(const e of enemies){
+  if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<175){
+   e.hp-=55+player.level*8;
+   if(e.hp<=0){
+    e.alive=false;gainXP(e.boss?100:25);
+    player.coins+=e.boss?50:5;
+    showMessage("技能击败了 "+e.name+"！");
+   }
+  }
+ }
+ showMessage("筋斗云！释放范围技能！");
+}
+
+function pickup(){
+ let found=false;
+ for(const item of items){
+  if(item.taken||Math.hypot(item.x-player.x,item.y-player.y)>65)continue;
+  item.taken=true;found=true;
+  if(item.type==="桃子"){player.peaches++;player.hp=Math.min(player.maxHp,player.hp+8);showMessage("获得桃子！恢复生命");}
+  if(item.type==="草药"){player.hp=Math.min(player.maxHp,player.hp+25);showMessage("采集草药！恢复生命");}
+  if(item.type==="金币"){player.coins+=5;showMessage("获得5枚金币！");}
+ }
+ if(!found)showMessage("附近没有可以拾取的物品");
+}
+
+function movePlayer(dt){
+ let dx=0,dy=0;
+ if(keys["ArrowUp"]||keys["w"]||touch.up)dy--;
+ if(keys["ArrowDown"]||keys["s"]||touch.down)dy++;
+ if(keys["ArrowLeft"]||keys["a"]||touch.left)dx--;
+ if(keys["ArrowRight"]||keys["d"]||touch.right)dx++;
+ if(dx||dy){
+  let len=Math.hypot(dx,dy);
+  dx/=len;dy/=len;
+  player.x+=dx*player.speed*dt/16.67;
+  player.y+=dy*player.speed*dt/16.67;
+ }
+ player.x=Math.max(25,Math.min(WORLD.w-25,player.x));
+ player.y=Math.max(25,Math.min(WORLD.h-25,player.y));
+}
+
+function updateEnemies(dt){
+ for(const e of enemies){
+  if(!e.alive)continue;
+  let d=Math.hypot(player.x-e.x,player.y-e.y);
+  if(d<330&&d>e.r+player.r+4){
+   e.x+=(player.x-e.x)/d*e.speed*dt/16.67;
+   e.y+=(player.y-e.y)/d*e.speed*dt/16.67;
+  }
+  if(d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){
+   player.hp-=e.damage;
+   player.invincible=900;e.attack=1100;
+   showMessage(e.name+"靠近了！");
+   if(player.hp<=0){
+    player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");
+    started=false;
+    document.getElementById("start").style.display="flex";
+    document.querySelector("#start h1").textContent="冒险暂时结束";
+    document.getElementById("startBtn").textContent="重新开始";
+   }
+  }
+  e.attack=Math.max(0,e.attack-dt);
+ }
+}
+
+function update(dt){
+ if(!started)return;
+ movePlayer(dt);updateEnemies(dt);
+ player.attackTime=Math.max(0,player.attackTime-dt);
+ player.skillTime=Math.max(0,player.skillTime-dt);
+ player.invincible=Math.max(0,player.invincible-dt);
+ for(const ef of effects)ef.t-=dt;
+ effects=effects.filter(e=>e.t>0);
+ camera.x=Math.max(0,Math.min(WORLD.w-W,(player.x-W/2)));
+ camera.y=Math.max(0,Math.min(WORLD.h-H,(player.y-H/2)));
+ updateUI();
+}
+
+function drawTree(x,y){
+ ctx.fillStyle="#63442d";ctx.fillRect(x-5,y-2,10,27);
+ ctx.fillStyle="#245e35";
+ ctx.beginPath();ctx.arc(x,y-10,19,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#367d40";
+ ctx.beginPath();ctx.arc(x-10,y-19,12,0,Math.PI*2);ctx.fill();
+}
+
+function drawWorld(){
+ ctx.fillStyle="#548b4a";ctx.fillRect(0,0,W,H);
+ for(const z of zones){
+  ctx.fillStyle=z.color;
+  ctx.fillRect(z.x-camera.x,z.y-camera.y,z.w,z.h);
+  ctx.fillStyle="#ffffff22";
+  ctx.font="bold 25px Arial";
+  ctx.fillText(z.name,z.x-camera.x+25,z.y-camera.y+42);
+ }
+ // 道路
+ ctx.strokeStyle="#c6ad79";ctx.lineWidth=45;ctx.lineCap="round";
+ ctx.beginPath();
+ ctx.moveTo(300-camera.x,400-camera.y);
+ ctx.bezierCurveTo(600-camera.x,750-camera.y,900-camera.x,900-camera.y,1200-camera.x,1050-camera.y);
+ ctx.bezierCurveTo(1500-camera.x,1250-camera.y,1750-camera.x,1350-camera.y,2050-camera.x,1510-camera.y);
+ ctx.stroke();
+ // 水潭
+ ctx.fillStyle="#62c3c7";
+ ctx.beginPath();ctx.ellipse(1160-camera.x,280-camera.y,180,95,.1,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#b8f2ed";ctx.lineWidth=4;ctx.stroke();
+ // 树木
+ for(let i=0;i<70;i++){
+  let x=((i*317+130)%2300)-camera.x;
+  let y=((i*197+160)%1660)-camera.y;
+  if(x>-40&&x<W+40&&y>-40&&y<H+40)drawTree(x,y);
+ }
+ // 地点建筑
+ drawBuilding(450,220,"花果山洞",camera);
+ drawBuilding(1900,230,"白骨洞",camera);
+ drawBuilding(2040,1440,"妖王洞府",camera);
+}
+
+function drawBuilding(x,y,name){
+ let sx=x-camera.x,sy=y-camera.y;
+ ctx.fillStyle="#514238";
+ ctx.beginPath();ctx.moveTo(sx-45,sy+22);ctx.lineTo(sx,sy-40);ctx.lineTo(sx+45,sy+22);ctx.fill();
+ ctx.fillStyle="#332c29";ctx.fillRect(sx-30,sy+20,60,38);
+ ctx.fillStyle="#fff1c5";ctx.font="13px Arial";ctx.textAlign="center";ctx.fillText(name,sx,sy+75);
+ ctx.textAlign="left";
+}
+
+function drawItems(){
+ for(const it of items){
+  if(it.taken)continue;
+  let x=it.x-camera.x,y=it.y-camera.y;
+  if(x<-30||x>W+30||y<-30||y>H+30)continue;
+  ctx.font="23px Arial";ctx.textAlign="center";
+  ctx.fillText(it.type==="桃子"?"🍑":it.type==="草药"?"🌿":"🪙",x,y);
+ }
+ ctx.textAlign="left";
+}
+
+function drawEnemies(){
+ for(const e of enemies){
+  if(!e.alive)continue;
+  let x=e.x-camera.x,y=e.y-camera.y;
+  if(x<-60||x>W+60||y<-60||y>H+60)continue;
+  ctx.fillStyle=e.color;
+  ctx.beginPath();ctx.arc(x,y,e.r,0,Math.PI*2);ctx.fill();
+  ctx.font=e.boss?"29px Arial":"22px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(e.boss?"🐂":e.name==="白骨精"?"💀":e.name==="蜘蛛精"?"🕷️":e.name==="火焰小妖"?"🔥":"👹",x,y+8);
+  ctx.fillStyle="#292929";ctx.fillRect(x-22,y-e.r-13,44,6);
+  ctx.fillStyle="#e34c43";ctx.fillRect(x-22,y-e.r-13,44*Math.max(0,e.hp/e.maxHp),6);
+  ctx.fillStyle="white";ctx.font="11px Arial";ctx.fillText(e.name,x,y-e.r-19);
+ }
+ ctx.textAlign="left";
+}
+
+function drawPlayer(){
+ let x=player.x-camera.x,y=player.y-camera.y;
+ if(player.invincible>0&&Math.floor(player.invincible/100)%2===0)return;
+ ctx.font="36px Arial";ctx.textAlign="center";
+ ctx.fillText("🐵",x,y+12);
+ ctx.strokeStyle="#ffd65a";ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(x,y,25,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.fillText("孙悟空",x,y-31);
+ ctx.textAlign="left";
+}
+
+function drawEffects(){
+ for(const ef of effects){
+  ctx.beginPath();ctx.arc(ef.x-camera.x,ef.y-camera.y,ef.r*(1-ef.t/(ef.type==="skill"?500:220)),0,Math.PI*2);
+  ctx.strokeStyle=ef.type==="skill"?"#72dcff":"#ffe17b";
+  ctx.lineWidth=6;ctx.stroke();
+ }
+}
+
+function drawMiniMap(){
+ const mw=125,mh=94,x=W-mw-12,y=H-120;
+ ctx.fillStyle="#14251dcc";ctx.fillRect(x,y,mw,mh);
+ ctx.strokeStyle="#ffffff99";ctx.strokeRect(x,y,mw,mh);
+ for(const z of zones){
+  ctx.fillStyle=z.color;
+  ctx.fillRect(x+z.x/WORLD.w*mw,y+z.y/WORLD.h*mh,z.w/WORLD.w*mw,z.h/WORLD.h*mh);
+ }
+ ctx.fillStyle="#ffe36b";
+ ctx.beginPath();ctx.arc(x+player.x/WORLD.w*mw,y+player.y/WORLD.h*mh,4,0,Math.PI*2);ctx.fill();
+}
+
+function render(){
+ ctx.clearRect(0,0,W,H);
+ drawWorld();drawItems();drawEnemies();drawEffects();drawPlayer();drawMiniMap();
+}
+
+function loop(t){
+ let dt=Math.min(40,t-last||16);last=t;
+ update(dt);render();
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+addEventListener("keydown",e=>{
+ let k=e.key.length===1?e.key.toLowerCase():e.key;
+ keys[k]=true;
+ if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
+ if(k==="j")attack();
+ if(k==="k")skill();
+ if(k==="e")pickup();
+});
+addEventListener("keyup",e=>{
+ let k=e.key.length===1?e.key.toLowerCase():e.key;
+ keys[k]=false;
+});
+
+document.querySelectorAll("[data-dir]").forEach(el=>{
+ const dir=el.dataset.dir;
+ const on=e=>{e.preventDefault();touch[dir]=true;};
+ const off=e=>{e.preventDefault();touch[dir]=false;};
+ el.addEventListener("pointerdown",on);
+ el.addEventListener("pointerup",off);
+ el.addEventListener("pointerleave",off);
+ el.addEventListener("pointercancel",off);
+});
+document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
+document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
+document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
+
+document.getElementById("startBtn").onclick=()=>{
+ if(player.hp<=0){
+  player.hp=player.maxHp;player.x=330;player.y=330;
+  enemies.forEach(e=>e.alive=true);
+ }
+ started=true;
+ document.getElementById("start").style.display="none";
+ showMessage("冒险开始！探索西游世界吧！");
+};
+
+updateUI();
+</script>
+</body>
+</html>
