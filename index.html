@@ -84,7 +84,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
  <div id="actions">
   <button class="control action" id="pick">拾取</button>
   <button class="control action" id="jump">跳跃</button>
-  <button class="control action" id="attack">金箍棒<br>攻击</button>
+  <button class="control action" id="attack">⚔️<br>攻击</button>
   <button class="control action" id="skill">筋斗云<br>技能</button>
  </div>
 </div>
@@ -122,7 +122,7 @@ const player={
  x:330,y:330,r:19,speed:3.2,hp:100,maxHp:100,
  level:1,xp:0,next:100,coins:0,peaches:0,
  attackTime:0,skillTime:0,invincible:0,
- faceX:1,faceY:0,walkTime:0,jumpTime:0,attackMode:"swing"
+ faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing"
 };
 let camera={x:0,y:0};
 let keys={};
@@ -149,7 +149,7 @@ function zoneAt(x,y){
 function addEnemy(name,x,y,hp,damage,color,boss=false){
  enemies.push({name,x,y,r:boss?29:19,hp,maxHp:hp,damage,color,boss,
   speed:boss?0.75:0.85+Math.random()*.45,
-  attack:0,alive:true});
+  attack:0,alive:true,faceX:-1,faceY:0,walkTime:0});
 }
 
 function addItem(type,x,y){
@@ -234,7 +234,10 @@ function skill(){
  if(!started||player.skillTime>0)return;
  if(player.hp<=0)return;
  player.skillTime=3500;
- effects.push({x:player.x,y:player.y,r:175,t:500,type:"skill"});
+ player.skillAnim=900;
+ effects.push({x:player.x,y:player.y,r:175,t:650,type:"skill",style:"slam"});
+ effects.push({x:player.x,y:player.y,r:115,t:520,type:"gold"});
+
  for(const e of enemies){
   if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<175){
    e.hp-=55+player.level*8;
@@ -286,8 +289,10 @@ function updateEnemies(dt){
   if(!e.alive)continue;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
   if(d<330&&d>e.r+player.r+4){
-   e.x+=(player.x-e.x)/d*e.speed*dt/16.67;
-   e.y+=(player.y-e.y)/d*e.speed*dt/16.67;
+   const vx=(player.x-e.x)/d,vy=(player.y-e.y)/d;
+   e.faceX=vx;e.faceY=vy;e.walkTime+=dt;
+   e.x+=vx*e.speed*dt/16.67;
+   e.y+=vy*e.speed*dt/16.67;
   }
   if(d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){
    player.hp-=e.damage;
@@ -311,6 +316,7 @@ function update(dt){
  player.attackTime=Math.max(0,player.attackTime-dt);
  player.skillTime=Math.max(0,player.skillTime-dt);
  player.jumpTime=Math.max(0,player.jumpTime-dt);
+ player.skillAnim=Math.max(0,player.skillAnim-dt);
  player.invincible=Math.max(0,player.invincible-dt);
  for(const ef of effects)ef.t-=dt;
  effects=effects.filter(e=>e.t>0);
@@ -379,98 +385,141 @@ function drawItems(){
  ctx.textAlign="left";
 }
 
+function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
+ // 每个角色由头盔、脸、躯干、肩甲、手臂、双腿和武器组成
+ const back=fy<-.38;
+ const side=Math.abs(fx)>.72&&Math.abs(fy)<.55;
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ // 影子
+ ctx.fillStyle="#10170f77";ctx.beginPath();ctx.ellipse(0,25,19,7,0,0,Math.PI*2);ctx.fill();
+ // 面向移动方向旋转；向上走时显示背面
+ const angle=Math.atan2(fy,fx);
+ ctx.rotate(angle);
+ const leg=Math.sin(phase/75)*.72;
+ const armor=kind==="hero"?"#e8b332":kind==="boss"?"#873b32":kind==="skeleton"?"#c8c2b9":kind==="spider"?"#71469b":"#4d8c48";
+ const trim=kind==="hero"?"#fff0a0":kind==="boss"?"#f3a15a":"#d9d0bd";
+ const skin=kind==="hero"?"#b66b32":kind==="skeleton"?"#e1d9cc":kind==="spider"?"#9b6ab0":"#8d613b";
+ // 双腿和护胫
+ ctx.lineCap="round";
+ ctx.strokeStyle=kind==="hero"?"#9b5b16":"#382d2a";ctx.lineWidth=8;
+ ctx.beginPath();ctx.moveTo(-7,12);ctx.lineTo(-9+Math.sin(leg)*8,27);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(7,12);ctx.lineTo(9-Math.sin(leg)*8,27);ctx.stroke();
+ ctx.fillStyle=armor;
+ ctx.beginPath();ctx.roundRect(-15+Math.sin(leg)*8,23,13,7,3);ctx.fill();
+ ctx.beginPath();ctx.roundRect(2-Math.sin(leg)*8,23,13,7,3);ctx.fill();
+ // 胴甲、腰带、护心镜
+ ctx.fillStyle=armor;ctx.beginPath();ctx.roundRect(-14,-10,28,26,7);ctx.fill();
+ ctx.strokeStyle=trim;ctx.lineWidth=2.2;ctx.stroke();
+ ctx.fillStyle=trim;ctx.beginPath();ctx.moveTo(-11,-5);ctx.lineTo(0,1);ctx.lineTo(11,-5);ctx.lineTo(8,7);ctx.lineTo(0,12);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#8b421e";ctx.fillRect(-14,12,28,4);
+ ctx.fillStyle="#f7d76a";ctx.fillRect(-3,11,6,6);
+ // 肩甲和手臂
+ ctx.fillStyle=armor;
+ ctx.beginPath();ctx.ellipse(-15,-7,8,7,-.25,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(15,-7,8,7,.25,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle=skin;ctx.lineWidth=7;
+ const swing=action>0?Math.sin((1-action/430)*Math.PI*2)*1.1:leg*.35;
+ ctx.beginPath();ctx.moveTo(-13,-5);ctx.lineTo(-19+Math.sin(swing)*3,7);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(13,-5);ctx.lineTo(19+Math.sin(swing)*3,7);ctx.stroke();
+ // 手套
+ ctx.fillStyle=trim;ctx.beginPath();ctx.arc(-19+Math.sin(swing)*3,8,4,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(19+Math.sin(swing)*3,8,4,0,Math.PI*2);ctx.fill();
+ // 头和颈部
+ ctx.fillStyle=skin;ctx.fillRect(-4,-16,8,8);
+ ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-24,12,14,0,0,Math.PI*2);ctx.fill();
+ // 头盔 / 头冠
+ ctx.fillStyle=armor;ctx.beginPath();ctx.arc(0,-28,13,Math.PI,Math.PI*2);ctx.lineTo(13,-23);ctx.lineTo(-13,-23);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle=trim;ctx.beginPath();ctx.moveTo(0,-41);ctx.quadraticCurveTo(17,-48,10,-30);ctx.quadraticCurveTo(5,-26,0,-29);ctx.fill();
+ if(kind==="hero"){
+  // 大圣两侧翎羽
+  ctx.fillStyle="#ffd75b";ctx.beginPath();ctx.moveTo(-10,-34);ctx.quadraticCurveTo(-24,-46,-18,-28);ctx.lineTo(-9,-25);ctx.fill();
+  ctx.beginPath();ctx.moveTo(10,-34);ctx.quadraticCurveTo(24,-46,18,-28);ctx.lineTo(9,-25);ctx.fill();
+ }
+ if(!back){
+  // 侧面只显示一只眼，正面显示双眼
+  ctx.fillStyle="#f8e7ca";ctx.beginPath();ctx.ellipse(side?4: -4,-23,3,2.5,0,0,Math.PI*2);ctx.fill();
+  if(!side){ctx.beginPath();ctx.ellipse(4,-23,3,2.5,0,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle=kind==="hero"?"#ffe500":"#f4c34e";
+  ctx.beginPath();ctx.arc(side?4:-4,-23,1.6,0,Math.PI*2);ctx.fill();
+  if(!side){ctx.beginPath();ctx.arc(4,-23,1.6,0,Math.PI*2);ctx.fill();}
+  if(kind==="hero"){
+   ctx.strokeStyle="#fff27a";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-7,-23);ctx.lineTo(-16,-27);if(!side){ctx.moveTo(7,-23);ctx.lineTo(16,-27);}ctx.stroke();
+  }
+  ctx.fillStyle="#3b2117";ctx.beginPath();ctx.arc(side?8:0,-17,2,0,Math.PI);ctx.fill();
+ }else{
+  // 背面显示头盔后片、发髻和披风纹样
+  ctx.fillStyle="#693b20";ctx.beginPath();ctx.ellipse(0,-24,8,10,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=armor;ctx.beginPath();ctx.roundRect(-12,-19,24,12,5);ctx.fill();
+  ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(0,8);ctx.stroke();
+ }
+ // 金箍棒：始终拿在手上，技能时高举，攻击时挥动或戳出
+ let staffAngle=-.55,staffX=22,staffY=-1;
+ if(action>0){
+  const p=1-action/430;
+  staffAngle=attackMode==="thrust"?0:-1.9+p*3.8;
+  staffX=attackMode==="thrust"?28+Math.sin(p*Math.PI)*18:20;
+  staffY=-3;
+ }
+ if(kind==="hero"&&player.skillAnim>0){
+  const p=1-player.skillAnim/900;
+  staffAngle=p<.55?-2.4:0.7;
+  staffX=18;staffY=p<.55?-13:2;
+ }
+ ctx.save();ctx.translate(staffX,staffY);ctx.rotate(staffAngle);
+ ctx.strokeStyle="#693b12";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
+ ctx.strokeStyle="#ffdf55";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
+ ctx.fillStyle="#fff1a2";ctx.fillRect(-4,-32,8,7);ctx.fillRect(-4,27,8,7);
+ ctx.restore();
+ // 怪物特征
+ if(kind==="spider"){
+  ctx.strokeStyle=armor;ctx.lineWidth=4;
+  for(let i=0;i<4;i++){let sy=-5+i*5;ctx.beginPath();ctx.moveTo(-8,sy);ctx.lineTo(-22,sy-8);ctx.lineTo(-27,sy+3);ctx.stroke();ctx.beginPath();ctx.moveTo(8,sy);ctx.lineTo(22,sy-8);ctx.lineTo(27,sy+3);ctx.stroke();}
+ }
+ if(kind==="boss"){
+  ctx.fillStyle="#4a211d";ctx.beginPath();ctx.moveTo(-10,-36);ctx.lineTo(-23,-51);ctx.lineTo(-18,-29);ctx.fill();ctx.beginPath();ctx.moveTo(10,-36);ctx.lineTo(23,-51);ctx.lineTo(18,-29);ctx.fill();
+ }
+ ctx.restore();
+}
 function drawEnemies(){
  for(const e of enemies){
   if(!e.alive)continue;
-  let x=e.x-camera.x,y=e.y-camera.y;
-  if(x<-60||x>W+60||y<-60||y>H+60)continue;
-  ctx.fillStyle=e.color;
-  ctx.beginPath();ctx.arc(x,y,e.r,0,Math.PI*2);ctx.fill();
-  ctx.font=e.boss?"29px Arial":"22px Arial";
-  ctx.textAlign="center";
-  ctx.fillText(e.boss?"🐂":e.name==="白骨精"?"💀":e.name==="蜘蛛精"?"🕷️":e.name==="火焰小妖"?"🔥":"👹",x,y+8);
-  ctx.fillStyle="#292929";ctx.fillRect(x-22,y-e.r-13,44,6);
-  ctx.fillStyle="#e34c43";ctx.fillRect(x-22,y-e.r-13,44*Math.max(0,e.hp/e.maxHp),6);
-  ctx.fillStyle="white";ctx.font="11px Arial";ctx.fillText(e.name,x,y-e.r-19);
+  const x=e.x-camera.x,y=e.y-camera.y;
+  if(x<-70||x>W+70||y<-80||y>H+80)continue;
+  const kind=e.boss?"boss":e.name==="白骨精"?"skeleton":e.name==="蜘蛛精"?"spider":"demon";
+  drawHumanoid(x,y, e.boss?1.55:1.05,e.faceX||-1,e.faceY||0,e.walkTime||0,kind,e.attack>700?300:0);
+  ctx.fillStyle="#292929";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50,6);
+  ctx.fillStyle="#e34c43";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50*Math.max(0,e.hp/e.maxHp),6);
+  ctx.fillStyle="white";ctx.font="11px Arial";ctx.textAlign="center";ctx.fillText(e.name,x,y-65*(e.boss?1.35:1));
  }
  ctx.textAlign="left";
 }
-
 function drawPlayer(){
- let x=player.x-camera.x,y=player.y-camera.y;
+ const x=player.x-camera.x,y=player.y-camera.y;
  if(player.invincible>0&&Math.floor(player.invincible/100)%2===0)return;
  const moving=!!(touch.x||touch.y||keys["ArrowUp"]||keys["ArrowDown"]||keys["ArrowLeft"]||keys["ArrowRight"]||keys["w"]||keys["a"]||keys["s"]||keys["d"]);
- const phase=moving?Math.sin(player.walkTime/75):0;
- const jumping=player.jumpTime>0;
- const jumpLift=jumping?Math.sin((1-player.jumpTime/560)*Math.PI)*42:0;
- const cy=y-jumpLift;
- const fx=player.faceX,fy=player.faceY;
- const angle=Math.atan2(fy,fx);
- ctx.save();
- ctx.translate(x,cy);
- // 脚下影子与金色光环
- ctx.fillStyle="#14201666";ctx.beginPath();ctx.ellipse(0,24+jumpLift*.25,19-jumpLift*.12,7,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#ffd84f";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.stroke();
- // 身体朝向：面向移动方向，默认朝右
- ctx.rotate(angle);
- // 金箍棒攻击动作：挥棒或向前戳击
- let armSwing=phase*.65;
- if(player.attackTime>0){
-  const p=1-player.attackTime/430;
-  armSwing=player.attackMode==="thrust"?-0.25+Math.sin(p*Math.PI)*0.35:Math.sin(p*Math.PI*2)*1.45;
- }
- // 双腿走动
- const legA=jumping?-0.8:phase*.7,legB=jumping?0.8:-phase*.7;
- ctx.strokeStyle="#9b5b16";ctx.lineWidth=7;ctx.lineCap="round";
- ctx.beginPath();ctx.moveTo(-5,13);ctx.lineTo(-7+Math.sin(legA)*7,25);ctx.stroke();
- ctx.beginPath();ctx.moveTo(5,13);ctx.lineTo(7+Math.sin(legB)*7,25);ctx.stroke();
- // 金靴
- ctx.fillStyle="#f2bd39";
- ctx.beginPath();ctx.ellipse(-7+Math.sin(legA)*7,26,7,4,0,0,Math.PI*2);ctx.fill();
- ctx.beginPath();ctx.ellipse(7+Math.sin(legB)*7,26,7,4,0,0,Math.PI*2);ctx.fill();
- // 金甲躯干
- ctx.fillStyle="#b97819";ctx.beginPath();ctx.roundRect(-13,-8,26,25,7);ctx.fill();
- ctx.fillStyle="#f3c64f";ctx.beginPath();ctx.roundRect(-11,-9,22,21,6);ctx.fill();
- ctx.strokeStyle="#fff0a0";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-3);ctx.lineTo(8,8);ctx.moveTo(8,-3);ctx.lineTo(-8,8);ctx.stroke();
- // 肩甲
- ctx.fillStyle="#e8b33b";ctx.beginPath();ctx.ellipse(-14,-5,7,6,-.3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(14,-5,7,6,.3,0,Math.PI*2);ctx.fill();
- // 手臂
- ctx.strokeStyle="#d99a2c";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(-12,-3);ctx.lineTo(-18+Math.sin(armSwing)*4,7);ctx.stroke();
- ctx.beginPath();ctx.moveTo(12,-3);ctx.lineTo(18,5+Math.sin(armSwing)*3);ctx.stroke();
- // 头部与脸
- ctx.fillStyle="#a85c24";ctx.beginPath();ctx.arc(0,-17,13,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#f2bd82";ctx.beginPath();ctx.ellipse(0,-15,9,8,0,0,Math.PI*2);ctx.fill();
- // 金色头盔与翎羽
- ctx.fillStyle="#e7ad27";ctx.beginPath();ctx.arc(0,-21,13,Math.PI,Math.PI*2);ctx.lineTo(13,-19);ctx.lineTo(-13,-19);ctx.fill();
- ctx.fillStyle="#ffd94f";ctx.beginPath();ctx.moveTo(0,-32);ctx.quadraticCurveTo(15,-43,9,-28);ctx.quadraticCurveTo(5,-25,0,-27);ctx.fill();
- // 双眼金光
- ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-4,-16,2.8,0,Math.PI*2);ctx.arc(4,-16,2.8,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#ffe600";ctx.beginPath();ctx.arc(-4,-16,1.8,0,Math.PI*2);ctx.arc(4,-16,1.8,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#fff36b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-8,-16);ctx.lineTo(-15,-19);ctx.moveTo(8,-16);ctx.lineTo(15,-19);ctx.stroke();
- // 金箍棒：攻击时向前挥击/戳击
- let staffAngle=-0.65;
- let staffX=20,staffY=-2;
- if(player.attackTime>0){
-  const p=1-player.attackTime/430;
-  staffAngle=player.attackMode==="thrust"?0:((-1.8)+p*3.6);
-  staffX=player.attackMode==="thrust"?27+Math.sin(p*Math.PI)*17:19;
-  staffY=player.attackMode==="thrust"?-1:-4;
- }
- ctx.save();ctx.translate(staffX,staffY);ctx.rotate(staffAngle);
- ctx.strokeStyle="#8b4b16";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-2,-25);ctx.lineTo(-2,28);ctx.stroke();
- ctx.strokeStyle="#ffe06a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-2,-25);ctx.lineTo(-2,28);ctx.stroke();
- ctx.fillStyle="#fff0a0";ctx.fillRect(-5,-25,6,5);ctx.fillRect(-5,23,6,5);
- ctx.restore();
- ctx.restore();
- ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-48-jumpLift);
- ctx.textAlign="left";
+ const phase=moving?player.walkTime:0;
+ const jumping=player.jumpTime>0||player.skillAnim>0;
+ const lift=jumping?Math.sin((1-(player.jumpTime||player.skillAnim)/900)*Math.PI)*45:0;
+ drawHumanoid(x,y-lift,1.22,player.faceX,player.faceY,phase,"hero",player.attackTime,player.attackMode);
+ ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-68-lift);ctx.textAlign="left";
 }
-
 function drawEffects(){
  for(const ef of effects){
-  ctx.beginPath();ctx.arc(ef.x-camera.x,ef.y-camera.y,ef.r*(1-ef.t/(ef.type==="skill"?500:220)),0,Math.PI*2);
-  ctx.strokeStyle=ef.type==="skill"?"#72dcff":"#ffe17b";
-  ctx.lineWidth=6;ctx.stroke();
+  const x=ef.x-camera.x,y=ef.y-camera.y;
+  const duration=ef.type==="skill"?650:ef.type==="gold"?520:220;
+  const p=1-ef.t/duration;
+  if(ef.type==="skill"){
+   // 金箍棒砸地：冲击波、金色裂纹和扬尘
+   ctx.strokeStyle="#8deaff";ctx.lineWidth=7;ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.stroke();
+   ctx.strokeStyle="#ffe16a";ctx.lineWidth=3;
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*24,y+Math.sin(a)*24);ctx.lineTo(x+Math.cos(a)*ef.r*p,y+Math.sin(a)*ef.r*p);ctx.stroke();}
+  }else if(ef.type==="gold"){
+   ctx.strokeStyle="#fff28a";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.stroke();
+   for(let i=0;i<12;i++){const a=i*Math.PI/6+p;ctx.fillStyle="#ffe36b";ctx.fillRect(x+Math.cos(a)*ef.r*p-2,y+Math.sin(a)*ef.r*p-2,5,5);}
+  }else{
+   ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.strokeStyle="#ffe17b";ctx.lineWidth=6;ctx.stroke();
+  }
  }
 }
 
