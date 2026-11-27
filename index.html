@@ -284,7 +284,7 @@ function pickup(){
  if(!found)showMessage("附近没有可以拾取的物品");
 }
 function openGodDialog(god){activeDialog=god;dialogLine=0;document.getElementById("dialogName").textContent="土地公公";document.getElementById("dialogText").textContent=god.lines[0];document.getElementById("dialog").style.display="block";}
-document.getElementById("dialogNext").onclick=()=>{if(!activeDialog)return;dialogLine++;if(dialogLine>=activeDialog.lines.length){document.getElementById("dialogText").textContent="路上小心，大圣！";document.getElementById("dialogNext").textContent="知道了";activeDialog=null;return;}document.getElementById("dialogText").textContent=activeDialog.lines[dialogLine];};
+document.getElementById("dialogNext").onclick=()=>{if(!activeDialog){document.getElementById("dialog").style.display="none";document.getElementById("dialogNext").textContent="继续";return;}dialogLine++;if(dialogLine>=activeDialog.lines.length){document.getElementById("dialogText").textContent="路上小心，大圣！";document.getElementById("dialogNext").textContent="知道了";activeDialog=null;return;}document.getElementById("dialogText").textContent=activeDialog.lines[dialogLine];};
 document.getElementById("dialogClose").onclick=()=>{document.getElementById("dialog").style.display="none";activeDialog=null;document.getElementById("dialogNext").textContent="继续";};
 
 function movePlayer(dt){
