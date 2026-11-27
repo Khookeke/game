@@ -453,24 +453,29 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
   ctx.fillStyle=armor;ctx.beginPath();ctx.roundRect(-12,-19,24,12,5);ctx.fill();
   ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(0,8);ctx.stroke();
  }
- // 金箍棒：始终拿在手上，技能时高举，攻击时挥动或戳出
- let staffAngle=-.55,staffX=22,staffY=-1;
- if(action>0){
-  const p=1-action/430;
-  staffAngle=attackMode==="thrust"?0:-1.9+p*3.8;
-  staffX=attackMode==="thrust"?28+Math.sin(p*Math.PI)*18:20;
-  staffY=-3;
+ // 大圣持有金箍棒；怪物使用各自的武器或爪牙
+ if(kind==="hero"){
+  let staffAngle=-.55,staffX=22,staffY=-1;
+  if(action>0){
+   const p=1-action/430;
+   staffAngle=attackMode==="thrust"?0:-1.9+p*3.8;
+   staffX=attackMode==="thrust"?28+Math.sin(p*Math.PI)*18:20;
+   staffY=-3;
+  }
+  if(player.skillAnim>0){
+   const p=1-player.skillAnim/900;
+   staffAngle=p<.55?-2.4:0.7;
+   staffX=18;staffY=p<.55?-13:2;
+  }
+  ctx.save();ctx.translate(staffX,staffY);ctx.rotate(staffAngle);
+  ctx.strokeStyle="#693b12";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
+  ctx.strokeStyle="#ffdf55";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
+  ctx.fillStyle="#fff1a2";ctx.fillRect(-4,-32,8,7);ctx.fillRect(-4,27,8,7);
+  ctx.restore();
+ }else if(kind==="boss"||kind==="demon"){
+  ctx.strokeStyle="#4a251b";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(18,3);ctx.lineTo(31,24);ctx.stroke();
+  ctx.strokeStyle="#c99a52";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(18,3);ctx.lineTo(31,24);ctx.stroke();
  }
- if(kind==="hero"&&player.skillAnim>0){
-  const p=1-player.skillAnim/900;
-  staffAngle=p<.55?-2.4:0.7;
-  staffX=18;staffY=p<.55?-13:2;
- }
- ctx.save();ctx.translate(staffX,staffY);ctx.rotate(staffAngle);
- ctx.strokeStyle="#693b12";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
- ctx.strokeStyle="#ffdf55";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
- ctx.fillStyle="#fff1a2";ctx.fillRect(-4,-32,8,7);ctx.fillRect(-4,27,8,7);
- ctx.restore();
  // 怪物特征
  if(kind==="spider"){
   ctx.strokeStyle=armor;ctx.lineWidth=4;
