@@ -148,7 +148,7 @@ const CAVE={get w(){return W*1.8;},get h(){return H*1.35;}};
 let caveCamX=0,caveCamY=0,climbing=false;
 let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
- x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160;
+ x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160,
  level:1,xp:0,next:100,coins:0,peaches:0,
  attackTime:0,skillTime:0,invincible:0,
  faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing"
@@ -310,7 +310,7 @@ function pickup(){
  if(!started)return;
  if(sceneMode==="world"&&Math.hypot(player.x-450,player.y-220)<105){enterCave();return;}
  if(sceneMode==="world"&&Math.hypot(player.x-2100,player.y-1100)<100){enterFanCave();return;}
- if(sceneMode==="world"&&Math.hypot(player.x-ironFan.x,player.y-ironFan.y)<105){document.getElementById("dialogName").textContent="铁扇公主";document.getElementById("dialogText").textContent="想从火焰山过去？先尝尝芭蕉扇的风！";document.getElementById("dialog").style.display="block";activeDialog=null;player.x=Math.max(25,player.x-420);player.y=Math.max(25,player.y-90);showMessage("芭蕉扇卷起狂风！大圣被吹飞了很远！");return;}
+ if(sceneMode==="world"&&Math.hypot(player.x-ironFan.x,player.y-ironFan.y)<105){showMessage("铁扇公主正在挥动芭蕉扇攻击！按攻击键反击！");return;}
  if(sceneMode==="world"&&Math.hypot(player.x-1900,player.y-1500)<140){showMessage("牛魔王手持巨型铁棒，正在洞府巡守！");return;}
  if(sceneMode==="fanCave"){if(Math.hypot(player.x-W*.88,player.y-H*.78)<110){sceneMode="world";player.x=fireReturnPoint.x;player.y=fireReturnPoint.y+70;showMessage("离开芭蕉洞，回到火焰山！");return;}document.getElementById("dialogName").textContent="洞府侍女";document.getElementById("dialogText").textContent="铁扇公主的芭蕉扇藏在内殿。小心岩浆和热风！";document.getElementById("dialog").style.display="block";activeDialog=null;return;}
  if(sceneMode==="cave"){
@@ -474,12 +474,7 @@ function drawWorld(){
   let y=((i*197+160)%1660)-camera.y;
   if(x>-40&&x<W+40&&y>-40&&y<H+40)drawTree(x,y);
  }
- // 铁扇公主：人形女仙，红衣、发髻与芭蕉扇
- const ix=ironFan.x-camera.x,iy=ironFan.y-camera.y;
- ctx.save();ctx.translate(ix,iy);ctx.fillStyle="#9e2637";ctx.beginPath();ctx.moveTo(-17,-8);ctx.lineTo(17,-8);ctx.lineTo(23,32);ctx.lineTo(-23,32);ctx.closePath();ctx.fill();ctx.strokeStyle="#e9c56d";ctx.lineWidth=2;ctx.stroke();
- ctx.fillStyle="#f1c69b";ctx.beginPath();ctx.arc(0,-25,13,0,Math.PI*2);ctx.fill();ctx.fillStyle="#20151a";ctx.beginPath();ctx.arc(0,-31,14,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-13,-31,26,7);
- ctx.fillStyle="#f7e7d3";ctx.beginPath();ctx.arc(-4,-25,2,0,Math.PI*2);ctx.arc(4,-25,2,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#d4a64f";ctx.beginPath();ctx.moveTo(15,-8);ctx.quadraticCurveTo(52,-48,58,-2);ctx.quadraticCurveTo(37,10,15,-8);ctx.fill();ctx.strokeStyle="#fff0a8";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("铁扇公主",0,50);ctx.restore();
+ // 铁扇公主作为可战斗首领，由 drawEnemies 绘制
  // 地点建筑
  drawBuilding(450,220,"水帘洞入口（靠近瀑布按拾取）",camera);
  drawBuilding(1900,230,"白骨洞",camera);
@@ -770,7 +765,7 @@ function drawGodzilla(x,y,lift=0){
 function drawKong(x,y,lift=0,attacking=false){
  ctx.save();ctx.translate(x,y-lift);ctx.fillStyle="#5d3927";ctx.beginPath();ctx.ellipse(0,-3,38,45,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#986343";ctx.beginPath();ctx.ellipse(0,-50,27,25,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#241713";ctx.beginPath();ctx.arc(-9,-54,4,0,Math.PI*2);ctx.arc(9,-54,4,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#d3a078";ctx.beginPath();ctx.ellipse(0,-40,15,9,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#5d3927";ctx.lineWidth:17;
+ ctx.fillStyle="#d3a078";ctx.beginPath();ctx.ellipse(0,-40,15,9,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#5d3927";ctx.lineWidth=17;
  ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-25,-20);ctx.lineTo(-46,attacking?8:-3);ctx.lineTo(-52,attacking?26:10);ctx.moveTo(25,-20);ctx.lineTo(46,attacking?8:-3);ctx.lineTo(52,attacking?26:10);ctx.stroke();
  ctx.strokeStyle="#3c251b";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-13,30);ctx.lineTo(-19,52);ctx.moveTo(13,30);ctx.lineTo(19,52);ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText("金刚",0,-91);ctx.restore();
 }
@@ -841,7 +836,7 @@ function drawMiniMap(){
 
 function render(){
  ctx.clearRect(0,0,W,H);
- drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();drawEnemies();drawEffects();}drawPlayer();if(sceneMode==="world")drawMiniMap();
+ drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();drawEnemies();}drawEffects();drawPlayer();if(sceneMode==="world")drawMiniMap();
 }
 
 function loop(t){
