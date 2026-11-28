@@ -149,6 +149,7 @@ addEventListener("resize",resize);resize();
 
 const WORLD={w:3600,h:2700};
 const CAVE={get w(){return W*2.6;},get h(){return H*2.2;}};
+const LAIR={get w(){return W*2.2;},get h(){return H*1.8;}};
 let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,lairReturn={x:330,y:330},lairName="妖王巢穴";
 let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
@@ -322,9 +323,13 @@ function cloneSkill(){
 function pickup(){
  if(!started)return;
  if(sceneMode==="world"&&Math.hypot(player.x-3100,player.y-360)<145){lairReturn={x:player.x,y:player.y};sceneMode="dragonPalace";player.x=W*.18;player.y=H*.72;showMessage("进入东海龙宫！");return;}
- if(sceneMode==="world"){const lairs=[{name:"牛魔王巢穴",x:1900,y:1500,r:160},{name:"哥斯拉巢穴",x:3000,y:1950,r:150},{name:"金刚巢穴",x:2600,y:2250,r:150},{name:"白骨洞",x:1900,y:330,r:140},{name:"铁扇公主芭蕉洞",x:2100,y:1100,r:140}];const foundLair=lairs.find(l=>Math.hypot(player.x-l.x,player.y-l.y)<l.r);if(foundLair){lairReturn={x:player.x,y:player.y};lairName=foundLair.name;sceneMode="lair";player.x=W*.18;player.y=H*.72;if(!enemies.some(e=>e.scene==="lair")){addEnemy("巢穴巡逻妖",W*.42,H*.43,120,10,"#8e704c",false,"lair");addEnemy("巢穴石魔",W*.58,H*.60,210,14,"#777d82",false,"lair");addEnemy("巢穴守将",W*.70,H*.35,360,20,"#a94739",true,"lair");}showMessage("进入"+lairName+"！击败洞内妖怪后搜寻宝箱。");return;}}
- if(sceneMode==="lair"){if(Math.hypot(player.x-W*.88,player.y-H*.78)<125){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("已从专用出口离开巢穴！");return;}if(Math.hypot(player.x-W*.5,player.y-H*.53)<125){document.getElementById("dialogName").textContent=lairName+"的小妖";document.getElementById("dialogText").textContent="这里是巢穴深处，宝箱里可能藏着法宝。";document.getElementById("dialog").style.display="block";activeDialog=null;return;}inventory.金币+=5;player.coins+=5;if(Math.random()<.35){inventory.法宝=(inventory.法宝||0)+1;showMessage("搜寻巢穴宝箱！发现一件随机法宝！");}else{inventory.灵石++;showMessage("搜寻到灵石和5枚金币！");}updateUI();return;}
- if(sceneMode==="dragonPalace"){if(Math.hypot(player.x-W*.5,player.y-H*.53)<120){document.getElementById("dialogName").textContent="东海龙王";document.getElementById("dialogText").textContent="龙王：支付20金币，可换取随机法宝。再次按拾取确认交易。";document.getElementById("dialog").style.display="block";activeDialog=null;if(player.coins>=20){player.coins-=20;inventory.法宝=(inventory.法宝||0)+1;inventory.灵石++;showMessage("交易成功！获得龙宫法宝和灵石！");}else showMessage("金币不足20枚，暂时无法交易。");return;}if(Math.hypot(player.x-W*.88,player.y-H*.78)<120){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("离开龙宫，回到东海！");return;}return;}
+ if(sceneMode==="world"){const lairs=[{name:"牛魔王巢穴",x:1900,y:1500,r:160},{name:"哥斯拉巢穴",x:3000,y:1950,r:150},{name:"金刚巢穴",x:2600,y:2250,r:150},{name:"白骨洞",x:1900,y:330,r:140},{name:"铁扇公主芭蕉洞",x:2100,y:1100,r:140}];const foundLair=lairs.find(l=>Math.hypot(player.x-l.x,player.y-l.y)<l.r);if(foundLair){lairReturn={x:player.x,y:player.y};lairName=foundLair.name;sceneMode="lair";player.x=LAIR.w*.18;player.y=LAIR.h*.72;if(!enemies.some(e=>e.scene==="lair")){addEnemy("巢穴巡逻妖",LAIR.w*.42,LAIR.h*.43,120,10,"#8e704c",false,"lair");addEnemy("巢穴石魔",LAIR.w*.58,LAIR.h*.60,210,14,"#777d82",false,"lair");addEnemy("巢穴守将",LAIR.w*.70,LAIR.h*.35,360,20,"#a94739",true,"lair");}showMessage("进入"+lairName+"！击败洞内妖怪后搜寻宝箱。");return;}}
+ if(sceneMode==="lair"){
+  if(Math.hypot(player.x-LAIR.w*.88,player.y-LAIR.h*.78)<125){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("已从金色专用出口离开巢穴！");return;}
+  if(Math.hypot(player.x-LAIR.w*.68,player.y-LAIR.h*.48)<105){inventory.金币+=5;player.coins+=5;if(Math.random()<.35){inventory.法宝=(inventory.法宝||0)+1;showMessage("开启巢穴宝箱！获得随机法宝和5枚金币！");}else{inventory.灵石++;showMessage("开启巢穴宝箱！获得灵石和5枚金币！");}updateUI();return;}
+  showMessage("洞穴很大：击败妖怪后，到宝箱旁按拾取；右下方金色出口可离开。");return;
+ }
+ if(sceneMode==="dragonPalace"){if(Math.hypot(player.x-W*.5,player.y-H*.53)<120){document.getElementById("dialogName").textContent="东海龙王";document.getElementById("dialogText").textContent="龙王：支付20金币，可换取随机法宝。再次按拾取确认交易。";document.getElementById("dialog").style.display="block";activeDialog=null;if(player.coins>=20){player.coins-=20;inventory.法宝=(inventory.法宝||0)+1;inventory.灵石++;showMessage("交易成功！获得龙宫法宝和灵石！");}else showMessage("金币不足20枚，暂时无法交易。");return;}if(Math.hypot(player.x-LAIR.w*.88,player.y-LAIR.h*.78)<120){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("离开龙宫，回到东海！");return;}return;}
  if(sceneMode==="world"&&Math.hypot(player.x-450,player.y-220)<105){enterCave();return;}
  if(sceneMode==="world"&&Math.hypot(player.x-2100,player.y-1100)<100){enterFanCave();return;}
  if(sceneMode==="world"&&Math.hypot(player.x-ironFan.x,player.y-ironFan.y)<105){showMessage("铁扇公主正在挥动芭蕉扇攻击！按攻击键反击！");return;}
@@ -334,7 +339,7 @@ function pickup(){
   if(Math.hypot(player.x-CAVE.w*.90,player.y-CAVE.h*.72)<145){exitCave();return;}
   const monkey=caveMonkeys.find(m=>Math.hypot(m.x-player.x,m.y-player.y)<85);
   if(monkey){document.getElementById("dialogName").textContent=monkey.name;document.getElementById("dialogText").textContent=monkey.said?"大王，水帘洞是我们的家！洞里有石床、果盘和兵器架。":"大王回来啦！瀑布后面就是水帘洞。我们已经备好桃子和清水！";monkey.said=true;document.getElementById("dialog").style.display="block";activeDialog=null;return;}
-  if(Math.hypot(player.x-700,player.y-360)<90){exitCave();return;}
+  
   if(Math.hypot(player.x-180,player.y-430)<75){inventory.桃子+=2;showMessage("从石桌拿到两颗仙桃！");return;}
   if(Math.hypot(player.x-580,player.y-230)<80){equipment.护甲=true;inventory.装备++;showMessage("获得花果山护心甲！已放入装备。");return;}
  }
@@ -385,8 +390,9 @@ function movePlayer(dt){
   player.walkTime=0;
  }
  const indoor=sceneMode==="cave"||sceneMode==="lair"||sceneMode==="fanCave"||sceneMode==="dragonPalace";
- let nx=Math.max(indoor?72:45,Math.min(sceneMode==="cave"?CAVE.w-72:indoor?W-72:WORLD.w-45,player.x));
- let ny=Math.max(indoor?65:45,Math.min(sceneMode==="cave"?CAVE.h-45:indoor?H-45:WORLD.h-45,player.y));
+ const indoorW=sceneMode==="cave"?CAVE.w:sceneMode==="lair"?LAIR.w:W,indoorH=sceneMode==="cave"?CAVE.h:sceneMode==="lair"?LAIR.h:H;
+ let nx=Math.max(indoor?72:45,Math.min(indoor?indoorW-72:WORLD.w-45,player.x));
+ let ny=Math.max(indoor?65:45,Math.min(indoor?indoorH-45:WORLD.h-45,player.y));
  if(sceneMode==="world"){
   const onHuaguoRock=Math.hypot(nx-500,ny-260)<175,onVolcanoRock=Math.hypot(nx-1900,ny-1000)<205;
   if((onHuaguoRock||onVolcanoRock)&&!climbing){nx=player.x;ny=player.y;}
@@ -445,6 +451,7 @@ function update(dt){
  effects=effects.filter(e=>e.t>0);
  if(sceneMode==="world"){camera.x=Math.max(0,Math.min(WORLD.w-W,(player.x-W/2)));camera.y=Math.max(0,Math.min(WORLD.h-H,(player.y-H/2)));}
  else if(sceneMode==="cave"){caveCamX=Math.max(0,Math.min(CAVE.w-W,player.x-W*.45));caveCamY=Math.max(0,Math.min(CAVE.h-H,player.y-H*.5));camera.x=caveCamX;camera.y=caveCamY;}
+ else if(sceneMode==="lair"){camera.x=Math.max(0,Math.min(LAIR.w-W,player.x-W*.45));camera.y=Math.max(0,Math.min(LAIR.h-H,player.y-H*.5));}
  else{camera.x=0;camera.y=0;}
  updateUI();
 }
@@ -533,11 +540,14 @@ function drawDragonPalace(){
  ctx.fillStyle="#b9f8ff";ctx.font="13px Arial";ctx.fillText("靠近龙王按拾取交易 · 右下方出口离开",W/2,H*.92);ctx.textAlign="left";
 }
 function drawLairScene(){
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#21182b");g.addColorStop(.55,"#493047");g.addColorStop(1,"#17131e");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- for(let i=0;i<18;i++){const x=i*W/17;ctx.fillStyle="#66505c";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+30,0);ctx.lineTo(x+15,H*.27);ctx.closePath();ctx.fill();}
- ctx.fillStyle="#d5a64b";ctx.font="bold 25px Arial";ctx.textAlign="center";ctx.fillText(lairName+" · 内部",W/2,H*.16);
- for(let i=0;i<12;i++){const x=W*(.12+(i%6)*.15),y=H*(.42+Math.floor(i/6)*.22);ctx.fillStyle="#7b4b35";ctx.beginPath();ctx.ellipse(x,y,20,26,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#e8bd86";ctx.beginPath();ctx.arc(x,y-28,14,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(x-6,y-30,3,3);ctx.fillRect(x+4,y-30,3,3);}
- ctx.fillStyle="#d5a64b";ctx.beginPath();ctx.arc(W*.88,H*.78,46,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff0a8";ctx.lineWidth=6;ctx.stroke();ctx.fillStyle="#24170e";ctx.font="bold 18px Arial";ctx.fillText("出口",W*.88-20,H*.78+6);ctx.fillStyle="#ffe6a4";ctx.font="16px Arial";ctx.fillText("巢穴深处：守卫妖怪、宝箱和随机法宝",W/2,H*.90);ctx.font="13px Arial";ctx.fillText("靠近中央宝箱按拾取 · 右下角金色圆圈是专用出口",W/2,H*.96);ctx.textAlign="left";
+ const LW=LAIR.w,LH=LAIR.h;ctx.save();ctx.translate(-camera.x,-camera.y);
+ const g=ctx.createLinearGradient(0,0,0,LH);g.addColorStop(0,"#21182b");g.addColorStop(.55,"#493047");g.addColorStop(1,"#17131e");ctx.fillStyle=g;ctx.fillRect(0,0,LW,LH);
+ for(let i=0;i<34;i++){const x=i*LW/33;ctx.fillStyle="#66505c";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+35,0);ctx.lineTo(x+18,LH*.28);ctx.closePath();ctx.fill();}
+ for(let i=0;i<28;i++){const x=90+(i*197)%(LW-180),y=LH*.22+(i%5)*LH*.12;ctx.fillStyle=i%2?"#5c4054":"#77505a";ctx.beginPath();ctx.moveTo(x-26,y+40);ctx.lineTo(x,y-35-(i%3)*14);ctx.lineTo(x+28,y+40);ctx.closePath();ctx.fill();ctx.fillStyle="#d8a65b";ctx.beginPath();ctx.arc(x,y-10,4,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle="#d5a64b";ctx.font="bold 30px Arial";ctx.textAlign="center";ctx.fillText(lairName+" · 深层洞窟",LW/2,90);
+ const chestX=LW*.68,chestY=LH*.48;ctx.fillStyle="#59341c";ctx.fillRect(chestX-38,chestY-20,76,46);ctx.fillStyle="#c58a35";ctx.fillRect(chestX-40,chestY-29,80,17);ctx.strokeStyle="#ffe18a";ctx.lineWidth=4;ctx.strokeRect(chestX-38,chestY-20,76,46);ctx.fillStyle="#fff0a8";ctx.font="bold 17px Arial";ctx.fillText("宝箱",chestX,chestY+52);
+ ctx.fillStyle="#d5a64b";ctx.beginPath();ctx.arc(LW*.88,LH*.78,54,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff0a8";ctx.lineWidth=7;ctx.stroke();ctx.fillStyle="#24170e";ctx.font="bold 22px Arial";ctx.fillText("出口",LW*.88,LH*.78+8);
+ ctx.fillStyle="#ffe6a4";ctx.font="17px Arial";ctx.fillText("击败守卫妖怪 · 搜寻宝箱 · 找到金色出口",LW/2,LH*.94);ctx.textAlign="left";ctx.restore();
 }
 function drawCaveScene(){
  const CW=CAVE.w,CH=CAVE.h;ctx.save();ctx.translate(-caveCamX,-caveCamY);
