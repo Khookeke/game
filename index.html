@@ -143,7 +143,7 @@ function resize(){
 addEventListener("resize",resize);resize();
 
 const WORLD={w:2400,h:1800};
-let sceneMode="world";let returnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
+let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
  x:330,y:330,r:19,speed:3.2,hp:100,maxHp:100,
  level:1,xp:0,next:100,coins:0,peaches:0,
@@ -293,8 +293,10 @@ function skill(){
 function pickup(){
  if(!started)return;
  if(sceneMode==="world"&&Math.hypot(player.x-450,player.y-220)<105){enterCave();return;}
+ if(sceneMode==="world"&&Math.hypot(player.x-2100,player.y-1100)<100){enterFanCave();return;}
  if(sceneMode==="world"&&Math.hypot(player.x-ironFan.x,player.y-ironFan.y)<105){document.getElementById("dialogName").textContent="铁扇公主";document.getElementById("dialogText").textContent="想从火焰山过去？先尝尝芭蕉扇的风！";document.getElementById("dialog").style.display="block";activeDialog=null;player.x=Math.max(25,player.x-420);player.y=Math.max(25,player.y-90);showMessage("芭蕉扇卷起狂风！大圣被吹飞了很远！");return;}
  if(sceneMode==="world"&&Math.hypot(player.x-1900,player.y-1500)<140){showMessage("牛魔王手持巨型铁棒，正在洞府巡守！");return;}
+ if(sceneMode==="fanCave"){if(Math.hypot(player.x-W*.88,player.y-H*.78)<110){sceneMode="world";player.x=fireReturnPoint.x;player.y=fireReturnPoint.y+70;showMessage("离开芭蕉洞，回到火焰山！");return;}document.getElementById("dialogName").textContent="洞府侍女";document.getElementById("dialogText").textContent="铁扇公主的芭蕉扇藏在内殿。小心岩浆和热风！";document.getElementById("dialog").style.display="block";activeDialog=null;return;}
  if(sceneMode==="cave"){
   const monkey=caveMonkeys.find(m=>Math.hypot(m.x-player.x,m.y-player.y)<85);
   if(monkey){document.getElementById("dialogName").textContent=monkey.name;document.getElementById("dialogText").textContent=monkey.said?"大王，水帘洞是我们的家！洞里有石床、果盘和兵器架。":"大王回来啦！瀑布后面就是水帘洞。我们已经备好桃子和清水！";monkey.said=true;document.getElementById("dialog").style.display="block";activeDialog=null;return;}
@@ -317,6 +319,7 @@ function pickup(){
  }
  if(!found)showMessage("附近没有可以拾取的物品");
 }
+function enterFanCave(){fireReturnPoint={x:player.x,y:player.y};sceneMode="fanCave";player.x=W*.18;player.y=H*.72;camera.x=0;camera.y=0;showMessage("进入铁扇公主的芭蕉洞！");}
 function enterCave(){
  returnPoint={x:player.x,y:player.y};sceneMode="cave";player.x=110;player.y=360;camera.x=0;camera.y=0;
  showMessage("穿过瀑布，进入水帘洞！");
@@ -399,12 +402,12 @@ function drawTree(x,y){
 }
 
 function drawWorld(){
- if(sceneMode==="cave"){drawCaveScene();return;}
+ if(sceneMode==="cave"){drawCaveScene();return;}if(sceneMode==="fanCave"){drawFanCave();return;}
  // 海洋铺满远景，花果山是海中央的大型岛屿
  const ocean=ctx.createLinearGradient(0,0,W,H);ocean.addColorStop(0,"#075b83");ocean.addColorStop(.5,"#087eaa");ocean.addColorStop(1,"#063b67");
  ctx.fillStyle=ocean;ctx.fillRect(0,0,W,H);
  for(let i=0;i<70;i++){const wx=(i*173)%WORLD.w-camera.x,wy=(i*97)%WORLD.h-camera.y;ctx.strokeStyle="#9beaff35";ctx.lineWidth=2;ctx.beginPath();ctx.arc(wx,wy,12+(i%5)*5,0,Math.PI*1.5);ctx.stroke();}
- ctx.fillStyle="#548b4a";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#548b4a";ctx.fillRect(0,0,W,H);ctx.fillStyle="#075b83";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,560,500,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#548b4a";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,500,445,0,0,Math.PI*2);ctx.fill();
  for(const z of zones){
   ctx.fillStyle=z.color;
   ctx.fillRect(z.x-camera.x,z.y-camera.y,z.w,z.h);
@@ -418,6 +421,8 @@ function drawWorld(){
  ctx.fillStyle="#627e70";ctx.beginPath();ctx.moveTo(mx-60,my-530);ctx.lineTo(mx+35,my-820);ctx.lineTo(mx+155,my-500);ctx.lineTo(mx+40,my-545);ctx.closePath();ctx.fill();
  ctx.strokeStyle="#d9c39a";ctx.lineWidth=22;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(mx-270,my+300);ctx.bezierCurveTo(mx-170,my+150,mx+110,my+90,mx-80,my-80);ctx.bezierCurveTo(mx-190,my-240,mx+130,my-330,mx+35,my-700);ctx.stroke();
  ctx.fillStyle="#fff3c2";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText("花果山·登天石阶",mx,my+410);ctx.textAlign="left";
+ // 登山物资：沿花果山盘山石阶布置宝箱
+ for(const p of [[310,300],[390,130],[520,-40]]){const px=mx+p[0],py=my+p[1];ctx.fillStyle="#8a4f22";ctx.fillRect(px-13,py-7,26,18);ctx.fillStyle="#f5cf69";ctx.fillRect(px-13,py-11,26,6);ctx.fillStyle="#fff1a0";ctx.fillRect(px-2,py-7,4,10);}
  // 火焰山巨型火山与岩浆瀑布
  let fx=1900-camera.x,fy=1000-camera.y;
  ctx.fillStyle="#48251f";ctx.beginPath();ctx.moveTo(fx-390,fy+410);ctx.lineTo(fx-260,fy-80);ctx.lineTo(fx-105,fy-360);ctx.lineTo(fx,fy-650);ctx.lineTo(fx+145,fy-350);ctx.lineTo(fx+320,fy+410);ctx.closePath();ctx.fill();
@@ -450,9 +455,16 @@ function drawWorld(){
  // 地点建筑
  drawBuilding(450,220,"水帘洞入口（靠近瀑布按拾取）",camera);
  drawBuilding(1900,230,"白骨洞",camera);
- drawBuilding(2040,1440,"妖王洞府",camera);
+ drawBuilding(2040,1440,"妖王洞府",camera);drawBuilding(2100,1100,"芭蕉洞（靠近进入）",camera);
 }
 
+function drawFanCave(){
+ const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#341b20");bg.addColorStop(.55,"#71351f");bg.addColorStop(1,"#1c1015");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<12;i++){let x=i*W/11;ctx.fillStyle="#9b4b27";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+50,0);ctx.lineTo(x+25,H*.3);ctx.closePath();ctx.fill();}
+ ctx.fillStyle="#ed4c18";ctx.beginPath();ctx.ellipse(W*.52,H*.83,W*.48,H*.12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffbd32";ctx.beginPath();ctx.ellipse(W*.52,H*.83,W*.35,H*.06,0,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<8;i++){let x=W*.18+i*W*.09;ctx.strokeStyle="#ff9b29";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x,H*.7);ctx.bezierCurveTo(x-20,H*.55,x+20,H*.45,x,H*.25);ctx.stroke();}
+ ctx.fillStyle="#b33d39";ctx.fillRect(W*.35,H*.48,W*.3,H*.2);ctx.fillStyle="#f1c36c";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText("芭蕉洞·内殿",W/2,H*.4);ctx.font="14px Arial";ctx.fillText("岩浆池与热风通道",W/2,H*.45);ctx.fillText("靠近右下出口按拾取离开",W/2,H*.93);ctx.textAlign="left";
+}
 function drawCaveScene(){
  const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#102e43");bg.addColorStop(.55,"#31566a");bg.addColorStop(1,"#182b30");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  ctx.fillStyle="#263b42";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*.18,H*.12);ctx.lineTo(W*.34,0);ctx.lineTo(W*.55,H*.1);ctx.lineTo(W*.74,0);ctx.lineTo(W,0);ctx.lineTo(W,H*.22);ctx.lineTo(0,H*.25);ctx.closePath();ctx.fill();
