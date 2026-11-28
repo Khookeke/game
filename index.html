@@ -143,6 +143,7 @@ function resize(){
 addEventListener("resize",resize);resize();
 
 const WORLD={w:2400,h:1800};
+let sceneMode="world";let returnPoint={x:330,y:330};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
  x:330,y:330,r:19,speed:3.2,hp:100,maxHp:100,
  level:1,xp:0,next:100,coins:0,peaches:0,
@@ -228,7 +229,7 @@ function updateUI(){
  document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
  document.getElementById("coins").textContent=player.coins;
  document.getElementById("peaches").textContent=inventory.桃子;
- document.getElementById("areaName").textContent=zoneAt(player.x,player.y).name;
+ document.getElementById("areaName").textContent=sceneMode==="cave"?"水帘洞":zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
 }
 
@@ -291,6 +292,14 @@ function skill(){
 }
 function pickup(){
  if(!started)return;
+ if(sceneMode==="world"&&Math.hypot(player.x-450,player.y-220)<105){enterCave();return;}
+ if(sceneMode==="cave"){
+  const monkey=caveMonkeys.find(m=>Math.hypot(m.x-player.x,m.y-player.y)<85);
+  if(monkey){document.getElementById("dialogName").textContent=monkey.name;document.getElementById("dialogText").textContent=monkey.said?"大王，水帘洞是我们的家！洞里有石床、果盘和兵器架。":"大王回来啦！瀑布后面就是水帘洞。我们已经备好桃子和清水！";monkey.said=true;document.getElementById("dialog").style.display="block";activeDialog=null;return;}
+  if(Math.hypot(player.x-700,player.y-360)<90){exitCave();return;}
+  if(Math.hypot(player.x-180,player.y-430)<75){inventory.桃子+=2;showMessage("从石桌拿到两颗仙桃！");return;}
+  if(Math.hypot(player.x-580,player.y-230)<80){equipment.护甲=true;inventory.装备++;showMessage("获得花果山护心甲！已放入装备。");return;}
+ }
  // 优先与附近土地公公交谈
  const god=landGods.filter(g=>Math.hypot(g.x-player.x,g.y-player.y)<105).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
  if(god){openGodDialog(god);return;}
@@ -306,12 +315,19 @@ function pickup(){
  }
  if(!found)showMessage("附近没有可以拾取的物品");
 }
+function enterCave(){
+ returnPoint={x:player.x,y:player.y};sceneMode="cave";player.x=110;player.y=360;camera.x=0;camera.y=0;
+ showMessage("穿过瀑布，进入水帘洞！");
+}
+function exitCave(){sceneMode="world";player.x=returnPoint.x+65;player.y=returnPoint.y;showMessage("离开水帘洞，回到花果山！");}
 function openGodDialog(god){activeDialog=god;dialogLine=0;document.getElementById("dialogName").textContent="土地公公";document.getElementById("dialogText").textContent=god.lines[0];document.getElementById("dialog").style.display="block";}
 document.getElementById("dialogNext").onclick=()=>{if(!activeDialog){document.getElementById("dialog").style.display="none";document.getElementById("dialogNext").textContent="继续";return;}dialogLine++;if(dialogLine>=activeDialog.lines.length){document.getElementById("dialogText").textContent="路上小心，大圣！";document.getElementById("dialogNext").textContent="知道了";activeDialog=null;return;}document.getElementById("dialogText").textContent=activeDialog.lines[dialogLine];};
 document.getElementById("dialogClose").onclick=()=>{document.getElementById("dialog").style.display="none";activeDialog=null;document.getElementById("dialogNext").textContent="继续";};
 
 function movePlayer(dt){
  let dx=touch.x,dy=touch.y;
+ if(sceneMode==="cave"&&player.x<35&&dx<0)dx=0;
+ if(sceneMode==="cave"&&player.x>W-35&&dx>0)dx=0;
  if(keys["ArrowUp"]||keys["w"])dy-=1;
  if(keys["ArrowDown"]||keys["s"])dy+=1;
  if(keys["ArrowLeft"]||keys["a"])dx-=1;
@@ -327,8 +343,8 @@ function movePlayer(dt){
  }else{
   player.walkTime=0;
  }
- player.x=Math.max(25,Math.min(WORLD.w-25,player.x));
- player.y=Math.max(25,Math.min(WORLD.h-25,player.y));
+ player.x=Math.max(sceneMode==="cave"?28:25,Math.min(sceneMode==="cave"?W-28:WORLD.w-25,player.x));
+ player.y=Math.max(25,Math.min(sceneMode==="cave"?H-30:WORLD.h-25,player.y));
 }
 
 function updateEnemies(dt){
@@ -360,7 +376,7 @@ function updateEnemies(dt){
 
 function update(dt){
  if(!started||activeDialog)return;
- movePlayer(dt);updateEnemies(dt);
+ movePlayer(dt);if(sceneMode==="world")updateEnemies(dt);
  player.attackTime=Math.max(0,player.attackTime-dt);
  player.skillTime=Math.max(0,player.skillTime-dt);
  player.jumpTime=Math.max(0,player.jumpTime-dt);
@@ -368,8 +384,7 @@ function update(dt){
  player.invincible=Math.max(0,player.invincible-dt);
  for(const ef of effects)ef.t-=dt;
  effects=effects.filter(e=>e.t>0);
- camera.x=Math.max(0,Math.min(WORLD.w-W,(player.x-W/2)));
- camera.y=Math.max(0,Math.min(WORLD.h-H,(player.y-H/2)));
+ if(sceneMode==="world"){camera.x=Math.max(0,Math.min(WORLD.w-W,(player.x-W/2)));camera.y=Math.max(0,Math.min(WORLD.h-H,(player.y-H/2)));}else{camera.x=0;camera.y=0;}
  updateUI();
 }
 
@@ -382,6 +397,11 @@ function drawTree(x,y){
 }
 
 function drawWorld(){
+ if(sceneMode==="cave"){drawCaveScene();return;}
+ // 海洋铺满远景，花果山是海中央的大型岛屿
+ const ocean=ctx.createLinearGradient(0,0,W,H);ocean.addColorStop(0,"#075b83");ocean.addColorStop(.5,"#087eaa");ocean.addColorStop(1,"#063b67");
+ ctx.fillStyle=ocean;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<70;i++){const wx=(i*173)%WORLD.w-camera.x,wy=(i*97)%WORLD.h-camera.y;ctx.strokeStyle="#9beaff35";ctx.lineWidth=2;ctx.beginPath();ctx.arc(wx,wy,12+(i%5)*5,0,Math.PI*1.5);ctx.stroke();}
  ctx.fillStyle="#548b4a";ctx.fillRect(0,0,W,H);
  for(const z of zones){
   ctx.fillStyle=z.color;
@@ -390,6 +410,18 @@ function drawWorld(){
   ctx.font="bold 25px Arial";
   ctx.fillText(z.name,z.x-camera.x+25,z.y-camera.y+42);
  }
+ // 花果山巨峰：高耸山体与盘山攀登路线
+ let mx=450-camera.x,my=330-camera.y;
+ ctx.fillStyle="#263f35";ctx.beginPath();ctx.moveTo(mx-360,my+370);ctx.lineTo(mx-245,my+80);ctx.lineTo(mx-155,my-150);ctx.lineTo(mx-60,my-530);ctx.lineTo(mx+35,my-820);ctx.lineTo(mx+155,my-500);ctx.lineTo(mx+250,my-190);ctx.lineTo(mx+370,my+370);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#627e70";ctx.beginPath();ctx.moveTo(mx-60,my-530);ctx.lineTo(mx+35,my-820);ctx.lineTo(mx+155,my-500);ctx.lineTo(mx+40,my-545);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#d9c39a";ctx.lineWidth=22;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(mx-270,my+300);ctx.bezierCurveTo(mx-170,my+150,mx+110,my+90,mx-80,my-80);ctx.bezierCurveTo(mx-190,my-240,mx+130,my-330,mx+35,my-700);ctx.stroke();
+ ctx.fillStyle="#fff3c2";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText("花果山·登天石阶",mx,my+410);ctx.textAlign="left";
+ // 火焰山巨型火山与岩浆瀑布
+ let fx=1900-camera.x,fy=1000-camera.y;
+ ctx.fillStyle="#48251f";ctx.beginPath();ctx.moveTo(fx-390,fy+410);ctx.lineTo(fx-260,fy-80);ctx.lineTo(fx-105,fy-360);ctx.lineTo(fx,fy-650);ctx.lineTo(fx+145,fy-350);ctx.lineTo(fx+320,fy+410);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#f05a20";ctx.beginPath();ctx.moveTo(fx-90,fy-370);ctx.lineTo(fx,fy-650);ctx.lineTo(fx+110,fy-370);ctx.lineTo(fx+30,fy-315);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#ff9b22";ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(fx+35,fy-300);ctx.bezierCurveTo(fx+110,fy-160,fx-70,fy-70,fx+20,fy+130);ctx.stroke();
+ ctx.strokeStyle="#ffd24a";ctx.lineWidth=6;ctx.stroke();
  // 道路
  ctx.strokeStyle="#c6ad79";ctx.lineWidth=45;ctx.lineCap="round";
  ctx.beginPath();
@@ -408,7 +440,7 @@ function drawWorld(){
   if(x>-40&&x<W+40&&y>-40&&y<H+40)drawTree(x,y);
  }
  // 地点建筑
- drawBuilding(450,220,"花果山洞",camera);
+ drawBuilding(450,220,"水帘洞入口（靠近瀑布按拾取）",camera);
  drawBuilding(1900,230,"白骨洞",camera);
  drawBuilding(2040,1440,"妖王洞府",camera);
 }
@@ -493,6 +525,16 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  ctx.fillStyle=skin;ctx.fillRect(-4,-16,8,8);
  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-24,12,14,0,0,Math.PI*2);ctx.fill();
  if(kind==="hero"){
+  // 立体猴王面部：眉骨、眼球高光、鼻梁鼻孔、嘴唇与毛发层次
+  ctx.fillStyle="#d99555";ctx.beginPath();ctx.ellipse(0,-24,14,15,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#e9b978";ctx.beginPath();ctx.ellipse(0,-17,9,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#6d351d";ctx.beginPath();ctx.ellipse(0,-19,3.5,2.5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#24130e";ctx.beginPath();ctx.arc(-3,-16,1.1,0,Math.PI*2);ctx.arc(3,-16,1.1,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#7a351e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-29);ctx.quadraticCurveTo(-4,-33,0,-29);ctx.quadraticCurveTo(4,-33,8,-29);ctx.stroke();
+  ctx.fillStyle="#fff5d8";ctx.beginPath();ctx.ellipse(-5,-25,3.8,4.2,0,0,Math.PI*2);ctx.ellipse(5,-25,3.8,4.2,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#d83b22";ctx.beginPath();ctx.arc(-5,-25,2,0,Math.PI*2);ctx.arc(5,-25,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5.7,-26,1,0,Math.PI*2);ctx.arc(4.3,-26,1,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#b96f36";ctx.beginPath();ctx.ellipse(-13,-24,6,8,-.2,0,Math.PI*2);ctx.ellipse(13,-24,6,8,.2,0,Math.PI*2);ctx.fill();
   // 大圣猴脸、短吻部、圆耳、金箍与红色冠缨
   ctx.fillStyle="#b96f36";ctx.beginPath();ctx.ellipse(0,-23,13,13,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#e9b978";ctx.beginPath();ctx.ellipse(0,-18,8,6,0,0,Math.PI*2);ctx.fill();
@@ -677,7 +719,7 @@ function drawMiniMap(){
 
 function render(){
  ctx.clearRect(0,0,W,H);
- drawWorld();drawItems();drawLandGods();drawEnemies();drawEffects();drawPlayer();drawMiniMap();
+ drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();drawEnemies();drawEffects();}drawPlayer();if(sceneMode==="world")drawMiniMap();
 }
 
 function loop(t){
