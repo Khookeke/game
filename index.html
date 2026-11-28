@@ -367,7 +367,7 @@ function movePlayer(dt){
  let nx=Math.max(25,Math.min(sceneMode==="cave"?CAVE.w-28:WORLD.w-25,player.x));
  let ny=Math.max(25,Math.min(sceneMode==="cave"?CAVE.h-30:WORLD.h-25,player.y));
  if(sceneMode==="world"){
-  const onHuaguoRock=Math.hypot(nx-500,ny-260)<175,onVolcanoRock=Math.hypot(nx-2180,ny-1220)<205;
+  const onHuaguoRock=Math.hypot(nx-500,ny-260)<175,onVolcanoRock=Math.hypot(nx-1900,ny-1000)<205;
   if((onHuaguoRock||onVolcanoRock)&&!climbing){nx=player.x;ny=player.y;}
   if(climbing&&Math.hypot(nx-500,ny-260)<260)ny-=Math.abs(dy)*1.5;
   if(nx>1940&&nx<2440&&ny>1130&&ny<1530&&player.invincible<=0){player.hp=Math.max(0,player.hp-7);player.invincible=650;showMessage("岩浆灼伤！快离开火焰山岩浆！");}
