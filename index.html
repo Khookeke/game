@@ -407,7 +407,7 @@ function drawWorld(){
  const ocean=ctx.createLinearGradient(0,0,W,H);ocean.addColorStop(0,"#075b83");ocean.addColorStop(.5,"#087eaa");ocean.addColorStop(1,"#063b67");
  ctx.fillStyle=ocean;ctx.fillRect(0,0,W,H);
  for(let i=0;i<70;i++){const wx=(i*173)%WORLD.w-camera.x,wy=(i*97)%WORLD.h-camera.y;ctx.strokeStyle="#9beaff35";ctx.lineWidth=2;ctx.beginPath();ctx.arc(wx,wy,12+(i%5)*5,0,Math.PI*1.5);ctx.stroke();}
- ctx.fillStyle="#548b4a";ctx.fillRect(0,0,W,H);ctx.fillStyle="#075b83";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,560,500,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#548b4a";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,500,445,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#548b4a";ctx.fillRect(0,0,W,H);
  for(const z of zones){
   ctx.fillStyle=z.color;
   ctx.fillRect(z.x-camera.x,z.y-camera.y,z.w,z.h);
@@ -415,6 +415,9 @@ function drawWorld(){
   ctx.font="bold 25px Arial";
   ctx.fillText(z.name,z.x-camera.x+25,z.y-camera.y+42);
  }
+ // 海水环绕花果山岛屿：岛岸放在区域底色之上，形成海中仙山轮廓
+ ctx.fillStyle="#075b83";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,560,500,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#548b4a";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,500,445,0,0,Math.PI*2);ctx.fill();
  // 花果山巨峰：高耸山体与盘山攀登路线
  let mx=450-camera.x,my=330-camera.y;
  ctx.fillStyle="#263f35";ctx.beginPath();ctx.moveTo(mx-360,my+370);ctx.lineTo(mx-245,my+80);ctx.lineTo(mx-155,my-150);ctx.lineTo(mx-60,my-530);ctx.lineTo(mx+35,my-820);ctx.lineTo(mx+155,my-500);ctx.lineTo(mx+250,my-190);ctx.lineTo(mx+370,my+370);ctx.closePath();ctx.fill();
