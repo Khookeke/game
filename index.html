@@ -246,7 +246,7 @@ function attack(){
    e.hp-=25+player.level*5;hit++;
    if(e.hp<=0){
     e.alive=false;gainXP(e.boss?100:25);
-    player.coins+=e.boss?50:5;
+    player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;
     showMessage("击败了 "+e.name+"！");
    }
   }
@@ -273,7 +273,7 @@ function skill(){
    e.hp-=55+player.level*8;
    if(e.hp<=0){
     e.alive=false;gainXP(e.boss?100:25);
-    player.coins+=e.boss?50:5;
+    player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;
     showMessage("技能击败了 "+e.name+"！");
    }
   }
@@ -287,7 +287,7 @@ function pickup(){
  const god=landGods.filter(g=>Math.hypot(g.x-player.x,g.y-player.y)<105).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];
  if(god){openGodDialog(god);return;}
  const chest=chests.find(c=>!c.opened&&Math.hypot(c.x-player.x,c.y-player.y)<75);
- if(chest){chest.opened=true;player.coins+=15;player.peaches++;player.hp=Math.min(player.maxHp,player.hp+12);showMessage("打开宝箱！获得15枚金币、桃子和生命补给！");return;}
+ if(chest){chest.opened=true;player.coins+=15;inventory.金币+=15;inventory.桃子++;player.peaches++;player.hp=Math.min(player.maxHp,player.hp+12);showMessage("打开宝箱！获得15枚金币、桃子和生命补给！");return;}
  let found=false;
  for(const item of items){
   if(item.taken||Math.hypot(item.x-player.x,item.y-player.y)>65)continue;
