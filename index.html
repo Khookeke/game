@@ -597,7 +597,14 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
   if(kind==="hero"){
    ctx.strokeStyle="#fff27a";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-7,-23);ctx.lineTo(-16,-27);if(!side){ctx.moveTo(7,-23);ctx.lineTo(16,-27);}ctx.stroke();
   }
-  ctx.fillStyle="#3b2117";ctx.beginPath();ctx.arc(side?8:0,-17,2,0,Math.PI);ctx.fill();
+  if(kind==="hero"){
+   // 正面与侧面都能看见立体鼻梁、鼻头、鼻孔和嘴部
+   ctx.fillStyle="#e8b47b";ctx.beginPath();ctx.moveTo(side?6:-2,-25);ctx.quadraticCurveTo(side?12:0,-19,side?8:2,-17);ctx.quadraticCurveTo(side?3: -2,-17,side?2:-2,-21);ctx.closePath();ctx.fill();
+   ctx.fillStyle="#6c351d";ctx.beginPath();ctx.ellipse(side?7:0,-17,2.3,1.5,0,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle="#6c2b1b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(side?4:-4,-13);ctx.quadraticCurveTo(side?8:0,-10,side?11:4,-13);ctx.stroke();
+   ctx.fillStyle="#f0c48c";ctx.beginPath();ctx.ellipse(side?9:0,-17,6,4,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#5c2b19";ctx.beginPath();ctx.arc(side?8:0,-17,1.8,0,Math.PI);ctx.fill();
+  }else{ctx.fillStyle="#3b2117";ctx.beginPath();ctx.arc(side?8:0,-17,2,0,Math.PI);ctx.fill();}
  }else{
   // 背面显示头盔后片、发髻和披风纹样
   ctx.fillStyle="#693b20";ctx.beginPath();ctx.ellipse(0,-24,8,10,0,0,Math.PI*2);ctx.fill();
@@ -862,7 +869,9 @@ function renderBag(){
  if(!selectedItem)return;
  const count=inventory[selectedItem]||0;
  const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.appendChild(b);};
- if(selectedItem==="桃子"||selectedItem==="草药"){
+ if(selectedItem==="装备"){
+  add("装备护心甲",()=>{if(!equipment.护甲){showMessage("还没有获得护心甲");return;}showMessage("护心甲已装备！防御提升！");player.maxHp+=20;player.hp=Math.min(player.maxHp,player.hp+20);equipment.护甲=false;updateUI();});
+ }else if(selectedItem==="桃子"||selectedItem==="草药"){
   add("使用",()=>{if(inventory[selectedItem]<1){showMessage("数量不足");return;}if(player.hp>=player.maxHp){showMessage("生命值已满");return;}inventory[selectedItem]--;player.hp=Math.min(player.maxHp,player.hp+(selectedItem==="桃子"?25:45));updateUI();renderBag();showMessage("使用成功，生命恢复！");});
   add("出售（换5金币）",()=>{if(count<1){showMessage("数量不足");return;}inventory[selectedItem]--;inventory.金币+=5;player.coins+=5;updateUI();renderBag();showMessage("出售成功！");});
  }else if(selectedItem==="金币"){
