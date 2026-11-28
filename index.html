@@ -20,6 +20,8 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 #hp{height:100%;width:100%;background:#ed4c4c}
 #xp{height:100%;width:0;background:#53c9ef}
 #area{text-align:right}
+#skillBanner{display:none;position:fixed;z-index:30;left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(28px,7vw,64px);font-weight:1000;color:#ff1717;text-shadow:0 0 8px #ff8a00,3px 4px 0 #650000,0 0 28px #ff2b00;white-space:nowrap;pointer-events:none;}
+@keyframes bannerPop{0%{opacity:0;transform:translate(-50%,-35%) scale(.55)}10%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1.1)}}
 #message{
  position:fixed;top:100px;left:50%;transform:translateX(-50%);
  background:#17251ddd;padding:10px 18px;border-radius:20px;
@@ -112,9 +114,11 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
   <button class="control action" id="climb">攀爬</button>
   <button class="control action" id="attack">⚔️<br>攻击</button>
   <button class="control action" id="skill">巨棒<br>横扫</button>
+  <button class="control action" id="cloneSkill" style="display:none">金箍棒<br>分身</button>
  </div>
 </div>
 
+<div id="skillBanner">这帮孙子吃我一棒</div>
 <div id="start">
  <div id="startBox">
   <div style="font-size:58px">🐵</div>
@@ -145,11 +149,11 @@ addEventListener("resize",resize);resize();
 
 const WORLD={w:3600,h:2700};
 const CAVE={get w(){return W*1.8;},get h(){return H*1.35;}};
-let caveCamX=0,caveCamY=0,climbing=false;
+let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,lairReturn={x:330,y:330};
 let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
  x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160,
- level:1,xp:0,next:100,coins:0,peaches:0,
+ level:1,xp:0,next:100,coins:0,peaches:0,cloneSkillUnlocked:false,cloneSkillTime:0,cloneSkillAnim:0,
  attackTime:0,skillTime:0,invincible:0,
  faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing"
 };
@@ -244,6 +248,7 @@ function updateUI(){
  document.getElementById("peaches").textContent=inventory.桃子;
  document.getElementById("areaName").textContent=sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
+ if(player.level>=3){player.cloneSkillUnlocked=true;document.getElementById("cloneSkill").style.display="flex";}else{document.getElementById("cloneSkill").style.display="none";}
 }
 
 function gainXP(n){
@@ -306,6 +311,16 @@ function skill(){
  }
  showMessage(hit?("巨棒横扫！命中"+hit+"只妖怪，击败"+defeated+"只！"):"巨棒横扫！附近没有妖怪。");
 }
+function cloneSkill(){
+ if(!started||player.level<3||player.cloneSkillTime>0||player.hp<=0){showMessage(player.level<3?"升到3级后解锁金箍棒分身！":"金箍棒分身正在冷却！");return;}
+ player.cloneSkillTime=12000;player.cloneSkillAnim=5000;
+ effects.push({x:player.x,y:player.y,r:520,t:5000,type:"cloneStorm"});
+ for(let i=0;i<220;i++){const a=i*2.399963,rad=65+(i%8)*55;effects.push({x:player.x+Math.cos(a)*rad,y:player.y+Math.sin(a)*rad,r:12,t:5000,type:"flyingRod",phase:i*.12});}
+ let hits=0;
+ for(const e of enemies){if(!e.alive)continue;const d=Math.hypot(e.x-player.x,e.y-player.y);if(d<650){e.hp-=Math.max(160,player.level*65);e.hitFlash=900;const dx=e.x-player.x,dy=e.y-player.y,len=Math.max(1,d);e.x=Math.max(35,Math.min(WORLD.w-35,e.x+dx/len*260));e.y=Math.max(35,Math.min(WORLD.h-35,e.y+dy/len*260));hits++;if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}
+ showMessage("金箍棒分身！击中 "+hits+" 只妖怪！");
+ const banner=document.getElementById("skillBanner");banner.style.display="block";banner.style.animation="bannerPop 5s ease forwards";setTimeout(()=>{banner.style.display="none";banner.style.animation="";},5000);
+}
 function pickup(){
  if(!started)return;
  if(sceneMode==="world"&&Math.hypot(player.x-450,player.y-220)<105){enterCave();return;}
@@ -347,8 +362,9 @@ document.getElementById("dialogClose").onclick=()=>{document.getElementById("dia
 
 function movePlayer(dt){
  let dx=touch.x,dy=touch.y;
- if(sceneMode==="cave"&&player.x<35&&dx<0)dx=0;
- if(sceneMode==="cave"&&player.x>CAVE.w-35&&dx>0)dx=0;
+ if(sceneMode==="cave"&&player.x<72&&dx<0)dx=0;
+ if(sceneMode==="cave"&&player.x>CAVE.w-72&&dx>0)dx=0;
+ if(sceneMode==="cave"&&player.y<65&&dy<0)dy=0;
  if(keys["ArrowUp"]||keys["w"])dy-=1;
  if(keys["ArrowDown"]||keys["s"])dy+=1;
  if(keys["ArrowLeft"]||keys["a"])dx-=1;
@@ -364,8 +380,8 @@ function movePlayer(dt){
  }else{
   player.walkTime=0;
  }
- let nx=Math.max(25,Math.min(sceneMode==="cave"?CAVE.w-28:WORLD.w-25,player.x));
- let ny=Math.max(25,Math.min(sceneMode==="cave"?CAVE.h-30:WORLD.h-25,player.y));
+ let nx=Math.max(sceneMode==="cave"?72:45,Math.min(sceneMode==="cave"?CAVE.w-72:WORLD.w-45,player.x));
+ let ny=Math.max(sceneMode==="cave"?65:45,Math.min(sceneMode==="cave"?CAVE.h-45:WORLD.h-45,player.y));
  if(sceneMode==="world"){
   const onHuaguoRock=Math.hypot(nx-500,ny-260)<175,onVolcanoRock=Math.hypot(nx-1900,ny-1000)<205;
   if((onHuaguoRock||onVolcanoRock)&&!climbing){nx=player.x;ny=player.y;}
@@ -373,6 +389,9 @@ function movePlayer(dt){
   if(nx>1940&&nx<2440&&ny>1130&&ny<1530&&player.invincible<=0){player.hp=Math.max(0,player.hp-7);player.invincible=650;showMessage("岩浆灼伤！快离开火焰山岩浆！");}
  }
  player.x=nx;player.y=ny;
+ swimming=sceneMode==="world"&&((player.x>1120&&player.x<1740&&player.y>240&&player.y<790)||(player.x>2780&&player.x<3500&&player.y>120&&player.y<760));
+ player.speed=swimming?2.0:3.2;
+ if(swimming&&Math.random()<.18)effects.push({x:player.x,y:player.y+12,r:18,t:260,type:"waterSplash"});
 }
 
 function updateEnemies(dt){
@@ -383,22 +402,22 @@ function updateEnemies(dt){
   if(e.name==="铁扇公主"&&d<520&&e.attack<=0){
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);
    effects.push({x:e.x,y:e.y,r:Math.min(520,d+180),t:620,type:"fanWind",angle:Math.atan2(vy,vx)});
-   player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*300));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*300));
+   player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*125));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*125));knockbackUntil=performance.now()+700;
    player.hp=Math.max(0,player.hp-18);player.invincible=900;e.attack=2400;showMessage("铁扇公主挥动芭蕉扇！狂风阻挡并吹飞了你！");
   }else if(e.name==="哥斯拉"&&d<180&&e.attack<=0){
    effects.push({x:player.x,y:player.y,r:190,t:560,type:"impact"});player.hp=Math.max(0,player.hp-32);player.invincible=1100;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*240));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*240));e.attack=2800;showMessage("哥斯拉猛撞过来！大圣被撞飞！");
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*135));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*135));knockbackUntil=performance.now()+700;e.attack=2800;showMessage("哥斯拉猛撞过来！大圣被撞飞！");
   }else if(e.name==="哥斯拉"&&d<700&&e.attack<=0){
    effects.push({x:e.x,y:e.y,r:20,t:420,type:"laser",x2:player.x,y2:player.y});
    player.hp=Math.max(0,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
   }else if(e.name==="金刚"&&d<180&&e.attack<=0){
    effects.push({x:player.x,y:player.y,r:150,t:520,type:"impact"});
    player.hp=Math.max(0,player.hp-30);player.invincible=1100;player.jumpTime=850;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*260));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*260));
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*145));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*145));knockbackUntil=performance.now()+700;
    e.attack=2600;showMessage("金刚重拳砸来！大圣被震飞到半空！");
   }else if(e.name==="牛魔王"&&d<240&&e.attack<=0){
    effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(0,player.hp-35);player.invincible=1100;player.jumpTime=650;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*180));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*180));
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*110));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*110));knockbackUntil=performance.now()+700;
    e.attack=2800;showMessage("牛魔王举起铁棒，从天而降重击！");
   }else if(d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){player.hp=Math.max(0,player.hp-e.damage);player.invincible=900;e.attack=1100;showMessage(e.name+"攻击了你！");}
   e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;
@@ -407,11 +426,13 @@ function updateEnemies(dt){
 }
 function update(dt){
  if(!started||activeDialog)return;
+ if(performance.now()<knockbackUntil)player.invincible=Math.max(player.invincible,100);
  movePlayer(dt);if(sceneMode==="world")updateEnemies(dt);
  player.attackTime=Math.max(0,player.attackTime-dt);
  player.skillTime=Math.max(0,player.skillTime-dt);
  player.jumpTime=Math.max(0,player.jumpTime-dt);
  player.skillAnim=Math.max(0,player.skillAnim-dt);
+ player.cloneSkillTime=Math.max(0,player.cloneSkillTime-dt);player.cloneSkillAnim=Math.max(0,player.cloneSkillAnim-dt);
  player.invincible=Math.max(0,player.invincible-dt);
  for(const ef of effects)ef.t-=dt;
  effects=effects.filter(e=>e.t>0);
@@ -435,9 +456,9 @@ function drawWorld(){
  const ocean=ctx.createLinearGradient(0,0,W,H);ocean.addColorStop(0,"#075b83");ocean.addColorStop(.5,"#087eaa");ocean.addColorStop(1,"#063b67");
  ctx.fillStyle=ocean;ctx.fillRect(0,0,W,H);
  for(let i=0;i<70;i++){const wx=(i*173)%WORLD.w-camera.x,wy=(i*97)%WORLD.h-camera.y;ctx.strokeStyle="#9beaff35";ctx.lineWidth=2;ctx.beginPath();ctx.arc(wx,wy,12+(i%5)*5,0,Math.PI*1.5);ctx.stroke();}
- ctx.fillStyle="#548b4a";ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#075b83";ctx.fillRect(0,0,W,H);
  for(const z of zones){
-  ctx.fillStyle=z.color;
+  ctx.fillStyle=(z.name==="东海龙宫外海"||z.name==="远海群岛")?"#075b83":z.color;
   ctx.fillRect(z.x-camera.x,z.y-camera.y,z.w,z.h);
   ctx.fillStyle="#ffffff22";
   ctx.font="bold 25px Arial";
@@ -802,9 +823,11 @@ function drawPlayer(){
 function drawEffects(){
  for(const ef of effects){
   const x=ef.x-camera.x,y=ef.y-camera.y;
-  const duration=ef.type==="skill"?1150:ef.type==="gold"?900:220;
+  const duration=ef.type==="cloneStorm"||ef.type==="flyingRod"?5000:ef.type==="skill"?1150:ef.type==="gold"?900:220;
   const p=1-ef.t/duration;
-  if(ef.type==="fanWind"){ctx.save();ctx.translate(x,y);ctx.rotate(ef.angle||0);ctx.strokeStyle="#b9efff";ctx.lineWidth=16;ctx.globalAlpha=Math.max(0,1-p);ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
+  if(ef.type==="cloneStorm"){ctx.save();ctx.strokeStyle="#ffdc4a";ctx.lineWidth=8;ctx.globalAlpha=Math.max(0,ef.t/5000);ctx.beginPath();ctx.arc(x,y,ef.r*(1-ef.t/5000),0,Math.PI*2);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
+  }else if(ef.type==="flyingRod"){const q=performance.now()/160+ef.phase;ctx.save();ctx.translate(x+Math.cos(q)*18,y+Math.sin(q)*18);ctx.rotate(q);ctx.strokeStyle="#f5c34b";ctx.lineWidth=4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-12,0);ctx.lineTo(12,0);ctx.moveTo(-9,-4);ctx.lineTo(-9,4);ctx.moveTo(9,-4);ctx.lineTo(9,4);ctx.stroke();ctx.restore();
+  }else if(ef.type==="fanWind"){ctx.save();ctx.translate(x,y);ctx.rotate(ef.angle||0);ctx.strokeStyle="#b9efff";ctx.lineWidth=16;ctx.globalAlpha=Math.max(0,1-p);ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }else if(ef.type==="laser"){ctx.strokeStyle="#65ffef";ctx.shadowColor="#32fff1";ctx.shadowBlur=20;ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ef.x2-camera.x,ef.y2-camera.y);ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=6;ctx.strokeStyle="#eaffff";ctx.stroke();
   }else if(ef.type==="impact"){ctx.strokeStyle="#ffcc75";ctx.lineWidth=12*(1-p);ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.stroke();
   }else if(ef.type==="waterSplash"){ctx.strokeStyle="#c8f7ff";ctx.lineWidth=6;for(let i=0;i<12;i++){let a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*ef.r*p,y+Math.sin(a)*ef.r*p);ctx.stroke();}
@@ -855,6 +878,7 @@ addEventListener("keydown",e=>{
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
  if(k==="j")attack();
  if(k==="k")skill();
+ if(k==="l")cloneSkill();
  if(k===" ")jump();
  if(k==="c"){climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启":"攀爬模式关闭");}
  if(k==="e")pickup();
@@ -901,6 +925,7 @@ pad.addEventListener("pointercancel",resetStick);
 pad.addEventListener("lostpointercapture",resetStick);
 document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
 document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
+document.getElementById("cloneSkill").addEventListener("pointerdown",e=>{e.preventDefault();cloneSkill();});
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
