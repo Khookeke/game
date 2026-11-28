@@ -280,7 +280,7 @@ function attack(){
 function jump(){
  if(!started||player.jumpTime>0)return;
  if(sceneMode==="cave"&&player.x>CAVE.w*.70&&player.y>CAVE.h*.42&&player.y<CAVE.h*.88){
-  effects.push({x:player.x,y:player.y,r:105,t:500,type:"waterSplash"});exitCave();showMessage("大圣跃过瀑布！水花四溅，回到花果山！");return;
+  const splashX=returnPoint.x+65,splashY=returnPoint.y;exitCave();effects.push({x:splashX,y:splashY,r:105,t:500,type:"waterSplash"});showMessage("大圣跃过瀑布！水花四溅，回到花果山！");return;
  }
  player.jumpTime=560;
  player.x=Math.max(25,Math.min(WORLD.w-25,player.x+player.faceX*38));
@@ -385,6 +385,9 @@ function updateEnemies(dt){
    effects.push({x:e.x,y:e.y,r:Math.min(520,d+180),t:620,type:"fanWind",angle:Math.atan2(vy,vx)});
    player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*300));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*300));
    player.hp=Math.max(0,player.hp-18);player.invincible=900;e.attack=2400;showMessage("铁扇公主挥动芭蕉扇！狂风阻挡并吹飞了你！");
+  }else if(e.name==="哥斯拉"&&d<180&&e.attack<=0){
+   effects.push({x:player.x,y:player.y,r:190,t:560,type:"impact"});player.hp=Math.max(0,player.hp-32);player.invincible=1100;
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*240));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*240));e.attack=2800;showMessage("哥斯拉猛撞过来！大圣被撞飞！");
   }else if(e.name==="哥斯拉"&&d<700&&e.attack<=0){
    effects.push({x:e.x,y:e.y,r:20,t:420,type:"laser",x2:player.x,y2:player.y});
    player.hp=Math.max(0,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
