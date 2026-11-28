@@ -28,7 +28,11 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 #dialog{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);width:min(520px,calc(100vw - 28px));background:linear-gradient(145deg,#30251bfa,#17251df5);border:2px solid #d7ad59;border-radius:16px;padding:14px 16px;display:none;z-index:5;box-shadow:0 8px 30px #0009}
 #dialog strong{color:#ffd879;font-size:16px}#dialog p{font-size:14px;line-height:1.7;margin:8px 0 12px}#dialog button{background:#c78d36;color:#24180b;border:0;border-radius:9px;padding:8px 16px;font-weight:bold;margin-right:8px}
 #controls{position:fixed;bottom:18px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-#pad{width:142px;height:142px;border-radius:50%;background:#17251d99;border:2px solid #ffffff66;position:relative;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+#pad{width:148px;height:148px;border-radius:50%;background:#17251dcc;border:2px solid #f4d58a88;position:relative;pointer-events:auto;touch-action:none;display:block;flex:none}
+.dir{position:absolute;width:46px;height:46px;border:1px solid #fff8;border-radius:12px;background:linear-gradient(145deg,#e9c36c,#81551f);color:#fff;font-size:20px;font-weight:bold;touch-action:none;user-select:none}
+.dir:active{filter:brightness(1.35);transform:scale(.96)}
+.dir.up{left:50px;top:5px}.dir.down{left:50px;bottom:5px}.dir.left{left:5px;top:50px}.dir.right{right:5px;top:50px}
+#stick{display:none}
 #stick{width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#f6d16b,#a96d1c);border:2px solid #fff6;box-shadow:0 3px 12px #0008;position:absolute;left:40px;top:40px;pointer-events:none}
 .control{
  border:1px solid #ffffff66;background:#17251dcc;color:white;
@@ -47,7 +51,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 #itemActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #itemActions button,#bagClose{border:0;border-radius:9px;padding:10px 14px;background:#c78d36;color:#24180b;font-weight:bold}
 #bagClose{background:#59685c;color:white;margin-top:12px}
-@media(max-width:520px){#pad{width:126px;height:126px}#stick{left:32px;top:32px}#actions{max-width:205px;gap:6px}.action{width:52px;height:52px}#inventoryBtn{width:52px;height:52px}}
+@media(max-width:520px){#pad{width:132px;height:132px}.dir{width:42px;height:42px}.dir.up{left:44px;top:4px}.dir.down{left:44px;bottom:4px}.dir.left{left:4px;top:44px}.dir.right{right:4px;top:44px}#actions{max-width:205px;gap:6px}.action{width:52px;height:52px}#inventoryBtn{width:52px;height:52px}}
 .action{width:58px;height:58px;border-radius:50%;font-size:12px;font-weight:bold}
 #attack{background:#a33b32dd}
 #skill{background:#286cbbdd}
@@ -95,7 +99,12 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 <div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
 
 <div id="controls">
- <div id="pad" aria-label="拖动摇杆移动"><div id="stick"></div></div>
+ <div id="pad" aria-label="方向控制">
+  <button class="dir up" data-dir="up">▲</button>
+  <button class="dir left" data-dir="left">◀</button>
+  <button class="dir right" data-dir="right">▶</button>
+  <button class="dir down" data-dir="down">▼</button>
+ </div>
  <div id="actions">
   <button class="control action" id="inventoryBtn">🎒<br>物资</button>
   <button class="control action" id="pick">拾取</button>
@@ -218,7 +227,7 @@ function updateUI(){
  document.getElementById("hp").style.width=(player.hp/player.maxHp*100)+"%";
  document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
  document.getElementById("coins").textContent=player.coins;
- document.getElementById("peaches").textContent=player.peaches;
+ document.getElementById("peaches").textContent=inventory.桃子;
  document.getElementById("areaName").textContent=zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
 }
@@ -560,6 +569,43 @@ function drawLandGods(){
  }
 }
 
+
+function drawBeast(x,y,scale,fx,fy,phase,kind,jumpLift=0){
+ ctx.save();ctx.translate(x,y-jumpLift);ctx.scale(scale,scale);
+ const isDragon=kind==="boss", isWolf=kind==="demon", isSpider=kind==="spider";
+ const fur=isDragon?"#273d32":isWolf?"#392b43":kind==="skeleton"?"#c9c3b8":"#173f52";
+ const mane=isDragon?"#a58b50":isWolf?"#b84737":kind==="skeleton"?"#e8e0d2":"#24a6a5";
+ const trim=isDragon?"#e5c16b":"#e9b85d";
+ ctx.fillStyle="#080d0b88";ctx.beginPath();ctx.ellipse(0,25,39,11,0,0,Math.PI*2);ctx.fill();
+ // long body and shoulder hump
+ ctx.fillStyle=fur;ctx.beginPath();ctx.ellipse(-2,-2,36,22,-.08,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(19,-12,24,27,.25,0,Math.PI*2);ctx.fill();
+ // thick mane layers
+ for(let i=0;i<9;i++){let a=-2.6+i*.34;ctx.fillStyle=i%2?mane:fur;ctx.beginPath();ctx.moveTo(12,-17);ctx.quadraticCurveTo(42+Math.cos(a)*8,-34+Math.sin(a)*9,34+Math.cos(a)*16,8+Math.sin(a)*16);ctx.quadraticCurveTo(18,8,12,-17);ctx.fill();}
+ // legs, four articulated limbs
+ ctx.strokeStyle=fur;ctx.lineWidth=10;ctx.lineCap="round";
+ const stride=Math.sin(phase/95)*6;
+ [[-22,7,-28,27+stride],[5,8,8,29-stride],[25,3,29,26+stride],[-2,5,-3,28-stride]].forEach((p,i)=>{ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[2],p[3]);ctx.stroke();ctx.fillStyle=trim;ctx.beginPath();ctx.ellipse(p[2]+2,p[3],7,4,0,0,Math.PI*2);ctx.fill();});
+ // tail with animated curl
+ ctx.strokeStyle=mane;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-30,-9);ctx.quadraticCurveTo(-54,-28+Math.sin(phase/130)*5,-62,-7);ctx.quadraticCurveTo(-68,8,-55,7);ctx.stroke();
+ // head, cheek ruff, muzzle
+ ctx.fillStyle=fur;ctx.beginPath();ctx.ellipse(31,-25,24,22,.15,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=mane;for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(17+i*5,-34);ctx.lineTo(6+i*7,-49+(i%2)*5);ctx.lineTo(25+i*4,-35);ctx.fill();}
+ ctx.fillStyle=fur;ctx.beginPath();ctx.moveTo(42,-28);ctx.lineTo(66,-19);ctx.lineTo(60,-2);ctx.lineTo(39,-5);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#b7a18a";ctx.beginPath();ctx.ellipse(59,-10,12,8,0,0,Math.PI*2);ctx.fill();
+ // glowing eye and open mouth
+ ctx.fillStyle="#ff3328";ctx.shadowColor="#ff2a1d";ctx.shadowBlur=12;ctx.beginPath();ctx.ellipse(43,-29,5,3,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle="#190d12";ctx.beginPath();ctx.ellipse(59,-1,8,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#fff0d2";for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(52+i*6,-4);ctx.lineTo(55+i*6,3);ctx.lineTo(57+i*6,-4);ctx.fill();}
+ // horns and crown plates
+ ctx.fillStyle=trim;ctx.beginPath();ctx.moveTo(27,-39);ctx.quadraticCurveTo(7,-67,24,-66);ctx.quadraticCurveTo(23,-52,38,-40);ctx.fill();
+ ctx.beginPath();ctx.moveTo(47,-39);ctx.quadraticCurveTo(62,-62,67,-48);ctx.quadraticCurveTo(59,-42,52,-34);ctx.fill();
+ ctx.strokeStyle="#f4d88c";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-14,-18);ctx.lineTo(-5,-25);ctx.lineTo(4,-18);ctx.lineTo(13,-25);ctx.stroke();
+ if(isDragon){ctx.fillStyle="#d6b66d";ctx.beginPath();ctx.ellipse(0,-5,42,29,0,0,Math.PI*2);ctx.strokeStyle="#f4d58a";ctx.lineWidth=3;ctx.stroke();}
+ if(isSpider){ctx.strokeStyle=mane;ctx.lineWidth=5;for(let i=0;i<4;i++){let yy=-13+i*9;ctx.beginPath();ctx.moveTo(-4,yy);ctx.lineTo(-32,yy-15);ctx.lineTo(-39,yy+2);ctx.stroke();}}
+ ctx.restore();
+}
+
 function drawEnemies(){
  for(const e of enemies){
   if(!e.alive)continue;
@@ -567,7 +613,7 @@ function drawEnemies(){
   if(x<-70||x>W+70||y<-80||y>H+80)continue;
   const kind=e.boss?"boss":e.name==="白骨精"?"skeleton":e.name==="蜘蛛精"?"spider":"demon";
   const jumpLift=Math.max(0,Math.sin((e.jumpTime/1900)*Math.PI*2))*18;
-  drawHumanoid(x,y-jumpLift,e.boss?1.8:1.35,e.faceX||-1,e.faceY||0,e.walkTime||0,kind,e.attack>700?300:0);
+  drawBeast(x,y,e.boss?1.35:1.0,e.faceX||-1,e.faceY||0,e.walkTime||0,kind,jumpLift);
   ctx.fillStyle="#292929";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50,6);
   ctx.fillStyle="#e34c43";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50*Math.max(0,e.hp/e.maxHp),6);
   ctx.fillStyle="white";ctx.font="11px Arial";ctx.textAlign="center";ctx.fillText(e.name,x,y-65*(e.boss?1.35:1));
@@ -580,8 +626,8 @@ function drawPlayer(){
  const moving=!!(touch.x||touch.y||keys["ArrowUp"]||keys["ArrowDown"]||keys["ArrowLeft"]||keys["ArrowRight"]||keys["w"]||keys["a"]||keys["s"]||keys["d"]);
  const phase=moving?player.walkTime:0;
  const jumping=player.jumpTime>0||player.skillAnim>0;
- const lift=jumping?Math.sin((1-(player.jumpTime||player.skillAnim)/900)*Math.PI)*45:0;
- drawHumanoid(x,y-lift,1.22,player.faceX,player.faceY,phase,"hero",player.attackTime,player.attackMode);
+ const lift=jumping?Math.sin((1-(player.jumpTime||player.skillAnim)/900)*Math.PI)*58:0;
+ drawHumanoid(x,y-lift,1.62,player.faceX,player.faceY,phase,"hero",player.attackTime,player.attackMode);
  ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-68-lift);ctx.textAlign="left";
 }
 function drawEffects(){
@@ -659,6 +705,14 @@ function resetStick(){
  touch.x=0;touch.y=0;padPointer=null;
  stick.style.left="40px";stick.style.top="40px";
 }
+// 四方向按住移动：避免摇杆触控区域太小或向下拖动失灵
+document.querySelectorAll(".dir").forEach(btn=>{
+ const dir=btn.dataset.dir;
+ const set=(v)=>{if(dir==="up")touch.y=v;if(dir==="down")touch.y=v;if(dir==="left")touch.x=v;if(dir==="right")touch.x=v;};
+ btn.addEventListener("pointerdown",e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);set(dir==="up"||dir==="left"?-1:1);});
+ const release=()=>{if(dir==="up"||dir==="down")touch.y=0;else touch.x=0;};
+ btn.addEventListener("pointerup",release);btn.addEventListener("pointercancel",release);btn.addEventListener("lostpointercapture",release);
+});
 pad.addEventListener("pointerdown",e=>{
  e.preventDefault();padPointer=e.pointerId;
  try{pad.setPointerCapture(e.pointerId);}catch(_){}
