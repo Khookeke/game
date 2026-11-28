@@ -110,7 +110,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
   <button class="control action" id="pick">拾取</button>
   <button class="control action" id="jump">跳跃</button>
   <button class="control action" id="attack">⚔️<br>攻击</button>
-  <button class="control action" id="skill">筋斗云<br>技能</button>
+  <button class="control action" id="skill">巨棒<br>横扫</button>
  </div>
 </div>
 
@@ -270,26 +270,25 @@ function jump(){
  player.y=Math.max(25,Math.min(WORLD.h-25,player.y+player.faceY*38));
 }
 function skill(){
- if(!started||player.skillTime>0)return;
- if(player.hp<=0)return;
- player.skillTime=3500;
- player.skillAnim=900;
- effects.push({x:player.x,y:player.y,r:175,t:650,type:"skill",style:"slam"});
- effects.push({x:player.x,y:player.y,r:115,t:520,type:"gold"});
-
+ if(!started||player.skillTime>0||player.hp<=0)return;
+ player.skillTime=5200;player.skillAnim=1450;
+ effects.push({x:player.x,y:player.y,r:290,t:1150,type:"skill",style:"sweep"});
+ effects.push({x:player.x,y:player.y,r:205,t:900,type:"gold"});
+ let hit=0,defeated=0;
  for(const e of enemies){
-  if(e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<175){
-   e.hp-=55+player.level*8;
-   if(e.hp<=0){
-    e.alive=false;gainXP(e.boss?100:25);
-    player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;
-    showMessage("技能击败了 "+e.name+"！");
-   }
+  if(!e.alive)continue;
+  const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);
+  if(d<285){
+   hit++;e.hp-=150+player.level*18;
+   const push=170+(285-d)*.35,dist=Math.max(1,d);
+   e.x=Math.max(30,Math.min(WORLD.w-30,e.x+dx/dist*push));
+   e.y=Math.max(30,Math.min(WORLD.h-30,e.y+dy/dist*push));
+   e.hitFlash=520;
+   if(e.hp<=0){e.alive=false;defeated++;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}
   }
  }
- showMessage("筋斗云！释放范围技能！");
+ showMessage(hit?("巨棒横扫！命中"+hit+"只妖怪，击败"+defeated+"只！"):"巨棒横扫！附近没有妖怪。");
 }
-
 function pickup(){
  if(!started)return;
  // 优先与附近土地公公交谈
@@ -469,7 +468,7 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  // 披风：悟空背后展开的深红战袍，背面也保留披风轮廓
  if(kind==="hero"||kind==="boss"){
   ctx.fillStyle=kind==="hero"?"#8f1e19":"#4a211d";
-  ctx.beginPath();ctx.moveTo(-10,-13);ctx.quadraticCurveTo(-34,-5,-39,18);ctx.quadraticCurveTo(-18,14,-9,8);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(-10,-13);ctx.quadraticCurveTo(-42,-6,-48,17);ctx.quadraticCurveTo(-35,27,-18,13);ctx.quadraticCurveTo(-6,8,-9,5);ctx.closePath();ctx.fill();
   ctx.fillStyle=kind==="hero"?"#c33a27":"#7a3024";
   ctx.beginPath();ctx.moveTo(-8,-12);ctx.quadraticCurveTo(-24,-2,-27,13);ctx.lineTo(-9,5);ctx.closePath();ctx.fill();
  }
@@ -493,6 +492,15 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  // 头和颈部
  ctx.fillStyle=skin;ctx.fillRect(-4,-16,8,8);
  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-24,12,14,0,0,Math.PI*2);ctx.fill();
+ if(kind==="hero"){
+  // 大圣猴脸、短吻部、圆耳、金箍与红色冠缨
+  ctx.fillStyle="#b96f36";ctx.beginPath();ctx.ellipse(0,-23,13,13,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#e9b978";ctx.beginPath();ctx.ellipse(0,-18,8,6,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#6d351d";ctx.beginPath();ctx.arc(0,-18,2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#c98248";ctx.beginPath();ctx.ellipse(-13,-25,5,7,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-25,5,7,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#ffdf55";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-29,13,Math.PI,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#a7191d";ctx.beginPath();ctx.moveTo(0,-41);ctx.quadraticCurveTo(9,-58,17,-52);ctx.quadraticCurveTo(11,-42,4,-37);ctx.fill();
+ }
  // 头盔 / 头冠
  ctx.fillStyle=armor;ctx.beginPath();ctx.arc(0,-28,13,Math.PI,Math.PI*2);ctx.lineTo(13,-23);ctx.lineTo(-13,-23);ctx.closePath();ctx.fill();
  ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.stroke();
@@ -528,15 +536,18 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
    staffX=attackMode==="thrust"?28+Math.sin(p*Math.PI)*18:20;
    staffY=-3;
   }
+  let rodLength=34,rodWidth=7;
   if(player.skillAnim>0){
-   const p=1-player.skillAnim/900;
-   staffAngle=p<.55?-2.4:0.7;
-   staffX=18;staffY=p<.55?-13:2;
+   const p=1-player.skillAnim/1450;
+   staffAngle=-Math.PI/2+p*Math.PI*2;staffX=0;staffY=-8;
+   const grow=Math.sin(Math.min(1,p*5)*Math.PI/2);
+   rodLength=105+grow*105;rodWidth=13+grow*13;
   }
-  ctx.save();ctx.translate(staffX,staffY);ctx.rotate(staffAngle);
-  ctx.strokeStyle="#693b12";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
-  ctx.strokeStyle="#ffdf55";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-31);ctx.lineTo(0,34);ctx.stroke();
-  ctx.fillStyle="#fff1a2";ctx.fillRect(-4,-32,8,7);ctx.fillRect(-4,27,8,7);
+  ctx.save();ctx.translate(staffX,staffY);ctx.rotate(staffAngle);ctx.lineCap="round";
+  ctx.strokeStyle="#4b210b";ctx.lineWidth=rodWidth+7;ctx.beginPath();ctx.moveTo(0,-rodLength);ctx.lineTo(0,rodLength);ctx.stroke();
+  ctx.strokeStyle="#e9a928";ctx.lineWidth=rodWidth;ctx.beginPath();ctx.moveTo(0,-rodLength);ctx.lineTo(0,rodLength);ctx.stroke();
+  ctx.strokeStyle="#fff0a0";ctx.lineWidth=Math.max(3,rodWidth*.28);ctx.beginPath();ctx.moveTo(0,-rodLength+8);ctx.lineTo(0,rodLength-8);ctx.stroke();
+  ctx.fillStyle="#fff1a2";ctx.fillRect(-rodWidth,-rodLength-5,rodWidth*2,12);ctx.fillRect(-rodWidth,rodLength-7,rodWidth*2,12);
   ctx.restore();
  }else if(kind==="boss"||kind==="demon"){
   ctx.strokeStyle="#4a251b";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(18,3);ctx.lineTo(31,24);ctx.stroke();
@@ -626,20 +637,23 @@ function drawPlayer(){
  const moving=!!(touch.x||touch.y||keys["ArrowUp"]||keys["ArrowDown"]||keys["ArrowLeft"]||keys["ArrowRight"]||keys["w"]||keys["a"]||keys["s"]||keys["d"]);
  const phase=moving?player.walkTime:0;
  const jumping=player.jumpTime>0||player.skillAnim>0;
- const lift=jumping?Math.sin((1-(player.jumpTime||player.skillAnim)/900)*Math.PI)*58:0;
+ const lift=player.skillAnim>0?Math.sin((1-player.skillAnim/1450)*Math.PI)*20:(player.jumpTime>0?Math.sin((1-player.jumpTime/560)*Math.PI)*58:0);
  drawHumanoid(x,y-lift,1.62,player.faceX,player.faceY,phase,"hero",player.attackTime,player.attackMode);
  ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-68-lift);ctx.textAlign="left";
 }
 function drawEffects(){
  for(const ef of effects){
   const x=ef.x-camera.x,y=ef.y-camera.y;
-  const duration=ef.type==="skill"?650:ef.type==="gold"?520:220;
+  const duration=ef.type==="skill"?1150:ef.type==="gold"?900:220;
   const p=1-ef.t/duration;
   if(ef.type==="skill"){
-   // 金箍棒砸地：冲击波、金色裂纹和扬尘
-   ctx.strokeStyle="#8deaff";ctx.lineWidth=7;ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.stroke();
-   ctx.strokeStyle="#ffe16a";ctx.lineWidth=3;
-   for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*24,y+Math.sin(a)*24);ctx.lineTo(x+Math.cos(a)*ef.r*p,y+Math.sin(a)*ef.r*p);ctx.stroke();}
+   for(let ring=0;ring<3;ring++){
+    const rp=Math.max(0,p-ring*.16);ctx.strokeStyle=ring===1?"#fff2a0":"#63eaff";
+    ctx.globalAlpha=Math.max(0,1-rp*.72);ctx.lineWidth=ring===1?8:5;
+    ctx.beginPath();ctx.arc(x,y,ef.r*rp,0,Math.PI*2);ctx.stroke();
+   }
+   ctx.globalAlpha=1;ctx.strokeStyle="#ffe16a";ctx.lineWidth=4;
+   for(let i=0;i<16;i++){const a=i*Math.PI/8+p*2.4;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*35,y+Math.sin(a)*35);ctx.lineTo(x+Math.cos(a)*ef.r*p,y+Math.sin(a)*ef.r*p);ctx.stroke();}
   }else if(ef.type==="gold"){
    ctx.strokeStyle="#fff28a";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.stroke();
    for(let i=0;i<12;i++){const a=i*Math.PI/6+p;ctx.fillStyle="#ffe36b";ctx.fillRect(x+Math.cos(a)*ef.r*p-2,y+Math.sin(a)*ef.r*p-2,5,5);}
@@ -734,7 +748,7 @@ document.getElementById("startBtn").onclick=()=>{
  }
  started=true;
  document.getElementById("start").style.display="none";
- showMessage("冒险开始！摇杆向下正面走，向上背面走；靠近土地公公按拾取键交谈。");
+ showMessage("冒险开始！使用巨棒横扫，让金箍棒巨大化并旋转一圈！");
 };
 
 updateUI();
