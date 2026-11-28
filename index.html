@@ -53,7 +53,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 #itemActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #itemActions button,#bagClose{border:0;border-radius:9px;padding:10px 14px;background:#c78d36;color:#24180b;font-weight:bold}
 #bagClose{background:#59685c;color:white;margin-top:12px}
-@media(max-width:520px){#pad{width:132px;height:132px}.dir{width:42px;height:42px}.dir.up{left:44px;top:4px}.dir.down{left:44px;bottom:4px}.dir.left{left:4px;top:44px}.dir.right{right:4px;top:44px}#actions{max-width:205px;gap:6px}.action{width:52px;height:52px}#inventoryBtn{width:52px;height:52px}}
+@media(max-width:520px){#pad{width:142px;height:142px}.dir{width:46px;height:46px}.dir.up{left:44px;top:4px}.dir.down{left:44px;bottom:4px}.dir.left{left:4px;top:44px}.dir.right{right:4px;top:44px}#actions{max-width:205px;gap:6px}.action{width:52px;height:52px}#inventoryBtn{width:52px;height:52px}}
 .action{width:58px;height:58px;border-radius:50%;font-size:12px;font-weight:bold}
 #attack{background:#a33b32dd}
 #skill{background:#286cbbdd}
@@ -246,7 +246,7 @@ function updateUI(){
  document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
  document.getElementById("coins").textContent=player.coins;
  document.getElementById("peaches").textContent=inventory.桃子;
- document.getElementById("areaName").textContent=sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":sceneMode==="dragonPalace"?"东海龙宫":sceneMode==="lair"?lairName:zoneAt(player.x,player.y).name;
+ document.getElementById("areaName").textContent=swimming?"游泳中 · "+zoneAt(player.x,player.y).name:sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":sceneMode==="dragonPalace"?"东海龙宫":sceneMode==="lair"?lairName:zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
  if(player.level>=3){player.cloneSkillUnlocked=true;document.getElementById("cloneSkill").style.display="flex";}else{document.getElementById("cloneSkill").style.display="none";}
 }
@@ -325,7 +325,7 @@ function pickup(){
  if(!started)return;
  if(sceneMode==="world"&&Math.hypot(player.x-3100,player.y-360)<145){lairReturn={x:player.x,y:player.y};sceneMode="dragonPalace";player.x=W*.18;player.y=H*.72;showMessage("进入东海龙宫！");return;}
  if(sceneMode==="world"){const lairs=[{name:"牛魔王巢穴",x:1900,y:1500,r:160},{name:"哥斯拉巢穴",x:3000,y:1950,r:150},{name:"金刚巢穴",x:2600,y:2250,r:150},{name:"白骨洞",x:1900,y:330,r:140},{name:"铁扇公主芭蕉洞",x:2100,y:1100,r:140}];const foundLair=lairs.find(l=>Math.hypot(player.x-l.x,player.y-l.y)<l.r);if(foundLair){lairReturn={x:player.x,y:player.y};lairName=foundLair.name;sceneMode="lair";player.x=W*.18;player.y=H*.72;showMessage("进入"+lairName+"！");return;}}
- if(sceneMode==="lair"){if(Math.hypot(player.x-W*.88,player.y-H*.78)<120){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("离开巢穴！");return;}document.getElementById("dialogName").textContent=lairName+"的小妖";document.getElementById("dialogText").textContent="这里有许多巡逻小妖、宝箱和藏起来的法宝。按攻击键可以战斗，按拾取可搜寻宝箱。";document.getElementById("dialog").style.display="block";activeDialog=null;return;}
+ if(sceneMode==="lair"){if(Math.hypot(player.x-W*.88,player.y-H*.78)<120){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("离开巢穴！");return;}if(Math.hypot(player.x-W*.5,player.y-H*.53)<125){document.getElementById("dialogName").textContent=lairName+"的小妖";document.getElementById("dialogText").textContent="这里是巢穴深处，宝箱里可能藏着法宝。";document.getElementById("dialog").style.display="block";activeDialog=null;return;}inventory.金币+=5;player.coins+=5;if(Math.random()<.35){inventory.法宝=(inventory.法宝||0)+1;showMessage("搜寻巢穴宝箱！发现一件随机法宝！");}else{inventory.灵石++;showMessage("搜寻到灵石和5枚金币！");}updateUI();return;}
  if(sceneMode==="dragonPalace"){if(Math.hypot(player.x-W*.5,player.y-H*.53)<120){document.getElementById("dialogName").textContent="东海龙王";document.getElementById("dialogText").textContent="龙王：支付20金币，可换取随机法宝。再次按拾取确认交易。";document.getElementById("dialog").style.display="block";activeDialog=null;if(player.coins>=20){player.coins-=20;inventory.法宝=(inventory.法宝||0)+1;inventory.灵石++;showMessage("交易成功！获得龙宫法宝和灵石！");}else showMessage("金币不足20枚，暂时无法交易。");return;}if(Math.hypot(player.x-W*.88,player.y-H*.78)<120){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("离开龙宫，回到东海！");return;}return;}
  if(sceneMode==="world"&&Math.hypot(player.x-450,player.y-220)<105){enterCave();return;}
  if(sceneMode==="world"&&Math.hypot(player.x-2100,player.y-1100)<100){enterFanCave();return;}
@@ -468,6 +468,10 @@ function drawWorld(){
   ctx.font="bold 25px Arial";
   ctx.fillText(z.name,z.x-camera.x+25,z.y-camera.y+42);
  }
+ // 河流与湖泊：以水面渐变、波纹和岸边泡沫表现真实水形
+ const river=ctx.createLinearGradient(1050-camera.x,250-camera.y,1690-camera.x,760-camera.y);river.addColorStop(0,"#42c9ed");river.addColorStop(.45,"#087eae");river.addColorStop(1,"#07517d");
+ ctx.fillStyle=river;ctx.beginPath();ctx.moveTo(1080-camera.x,265-camera.y);ctx.bezierCurveTo(1240-camera.x,330-camera.y,1270-camera.x,500-camera.y,1410-camera.x,470-camera.y);ctx.bezierCurveTo(1530-camera.x,440-camera.y,1580-camera.x,650-camera.y,1730-camera.x,720-camera.y);ctx.lineTo(1680-camera.x,790-camera.y);ctx.bezierCurveTo(1510-camera.x,720-camera.y,1490-camera.x,560-camera.y,1390-camera.x,550-camera.y);ctx.bezierCurveTo(1260-camera.x,560-camera.y,1220-camera.x,400-camera.y,1050-camera.x,345-camera.y);ctx.closePath();ctx.fill();
+ for(let i=0;i<34;i++){const x=1100+(i*53)%560-camera.x,y=310+(i*79)%420-camera.y;ctx.strokeStyle="#c8f6ff99";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,12+(i%4)*4,4,Math.sin(i)*.2,0,Math.PI*2);ctx.stroke();}
  // 海水环绕花果山岛屿：岛岸放在区域底色之上，形成海中仙山轮廓
  ctx.fillStyle="#075b83";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,560,500,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#548b4a";ctx.beginPath();ctx.ellipse(420-camera.x,330-camera.y,500,445,0,0,Math.PI*2);ctx.fill();
@@ -947,7 +951,6 @@ document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDe
 document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
 document.getElementById("cloneSkill").addEventListener("pointerdown",e=>{e.preventDefault();cloneSkill();});
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
-document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
 
