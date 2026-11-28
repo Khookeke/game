@@ -36,7 +36,18 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
  user-select:none;touch-action:none
 }
 .control:active{background:#b77b28}
-#actions{display:flex;gap:8px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:flex-end;max-width:230px}
+#actions{display:flex;gap:8px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
+#inventoryBtn{background:#6b5728dd;width:58px;height:58px;border-radius:14px;font-size:12px;font-weight:bold}
+#inventory{position:fixed;inset:0;background:#07130dcc;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
+#bag{width:min(560px,100%);max-height:82dvh;overflow:auto;background:linear-gradient(145deg,#293b2d,#171f1a);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b}
+#bag h2{margin:0 0 10px;color:#ffd879}
+#bagItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bagItem{background:#ffffff12;border:1px solid #ffffff33;border-radius:10px;padding:10px;text-align:left;color:white}
+.bagItem.selected{border-color:#ffd36b;background:#9d762633}
+#itemActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#itemActions button,#bagClose{border:0;border-radius:9px;padding:10px 14px;background:#c78d36;color:#24180b;font-weight:bold}
+#bagClose{background:#59685c;color:white;margin-top:12px}
+@media(max-width:520px){#pad{width:126px;height:126px}#stick{left:32px;top:32px}#actions{max-width:205px;gap:6px}.action{width:52px;height:52px}#inventoryBtn{width:52px;height:52px}}
 .action{width:58px;height:58px;border-radius:50%;font-size:12px;font-weight:bold}
 #attack{background:#a33b32dd}
 #skill{background:#286cbbdd}
@@ -78,6 +89,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 </div>
 
 <div id="message"></div>
+<div id="inventory"><div id="bag"><h2>🎒 大圣的物资背包</h2><p class="small">选择物品后，可使用、购买或出售。暂不可使用的物品会显示对应操作。</p><div id="bagItems"></div><div id="itemActions"></div><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
 
 <div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
@@ -85,6 +97,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 <div id="controls">
  <div id="pad" aria-label="拖动摇杆移动"><div id="stick"></div></div>
  <div id="actions">
+  <button class="control action" id="inventoryBtn">🎒<br>物资</button>
   <button class="control action" id="pick">拾取</button>
   <button class="control action" id="jump">跳跃</button>
   <button class="control action" id="attack">⚔️<br>攻击</button>
@@ -131,6 +144,8 @@ let camera={x:0,y:0};
 let keys={};
 let touch={x:0,y:0};
 let enemies=[],items=[],effects=[],landGods=[],chests=[];
+const inventory={桃子:2,草药:1,金币:0,灵石:0,装备:0};
+let selectedItem=null;
 let activeDialog=null,dialogLine=0;
 let started=false;
 let last=0;
@@ -151,9 +166,9 @@ function zoneAt(x,y){
 }
 
 function addEnemy(name,x,y,hp,damage,color,boss=false){
- enemies.push({name,x,y,r:boss?29:19,hp,maxHp:hp,damage,color,boss,
+ enemies.push({name,x,y,r:boss?35:25,hp,maxHp:hp,damage,color,boss,
   speed:boss?0.75:0.85+Math.random()*.45,
-  attack:0,alive:true,faceX:-1,faceY:0,walkTime:0});
+  attack:0,alive:true,faceX:-1,faceY:0,walkTime:0,jumpTime:Math.random()*1800,jumpPhase:Math.random()*Math.PI*2});
 }
 
 function addItem(type,x,y){
@@ -277,9 +292,9 @@ function pickup(){
  for(const item of items){
   if(item.taken||Math.hypot(item.x-player.x,item.y-player.y)>65)continue;
   item.taken=true;found=true;
-  if(item.type==="桃子"){player.peaches++;player.hp=Math.min(player.maxHp,player.hp+8);showMessage("获得桃子！恢复生命");}
-  if(item.type==="草药"){player.hp=Math.min(player.maxHp,player.hp+25);showMessage("采集草药！恢复生命");}
-  if(item.type==="金币"){player.coins+=5;showMessage("获得5枚金币！");}
+  if(item.type==="桃子"){inventory.桃子++;player.peaches++;showMessage("桃子已放入背包！");}
+  if(item.type==="草药"){inventory.草药++;showMessage("草药已放入背包！");}
+  if(item.type==="金币"){inventory.金币+=5;player.coins+=5;showMessage("获得5枚金币！");}
  }
  if(!found)showMessage("附近没有可以拾取的物品");
 }
@@ -331,6 +346,7 @@ function updateEnemies(dt){
    }
   }
   e.attack=Math.max(0,e.attack-dt);
+  e.jumpTime=(e.jumpTime+dt)%1900;
  }
 }
 
@@ -419,7 +435,8 @@ function drawItems(){
 }
 
 function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
- // 每个角色由头盔、脸、躯干、肩甲、手臂、双腿和武器组成
+ // 原创高细节神话角色剪影：盔甲、披风、鬃毛、角冠与四向姿态
+
  const back=fy<-.38;
  const side=Math.abs(fx)>.72&&Math.abs(fy)<.55;
  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
@@ -440,6 +457,13 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  ctx.fillStyle=armor;
  ctx.beginPath();ctx.roundRect(-15+Math.sin(leg)*8,23,13,7,3);ctx.fill();
  ctx.beginPath();ctx.roundRect(2-Math.sin(leg)*8,23,13,7,3);ctx.fill();
+ // 披风：悟空背后展开的深红战袍，背面也保留披风轮廓
+ if(kind==="hero"||kind==="boss"){
+  ctx.fillStyle=kind==="hero"?"#8f1e19":"#4a211d";
+  ctx.beginPath();ctx.moveTo(-10,-13);ctx.quadraticCurveTo(-34,-5,-39,18);ctx.quadraticCurveTo(-18,14,-9,8);ctx.closePath();ctx.fill();
+  ctx.fillStyle=kind==="hero"?"#c33a27":"#7a3024";
+  ctx.beginPath();ctx.moveTo(-8,-12);ctx.quadraticCurveTo(-24,-2,-27,13);ctx.lineTo(-9,5);ctx.closePath();ctx.fill();
+ }
  // 胴甲、腰带、护心镜
  ctx.fillStyle=armor;ctx.beginPath();ctx.roundRect(-14,-10,28,26,7);ctx.fill();
  ctx.strokeStyle=trim;ctx.lineWidth=2.2;ctx.stroke();
@@ -511,7 +535,7 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  }
  // 怪物特征
  if(kind==="spider"){
-  ctx.strokeStyle=armor;ctx.lineWidth=4;
+  ctx.strokeStyle=armor;ctx.lineWidth=5;
   for(let i=0;i<4;i++){let sy=-5+i*5;ctx.beginPath();ctx.moveTo(-8,sy);ctx.lineTo(-22,sy-8);ctx.lineTo(-27,sy+3);ctx.stroke();ctx.beginPath();ctx.moveTo(8,sy);ctx.lineTo(22,sy-8);ctx.lineTo(27,sy+3);ctx.stroke();}
  }
  if(kind==="boss"){
@@ -542,7 +566,8 @@ function drawEnemies(){
   const x=e.x-camera.x,y=e.y-camera.y;
   if(x<-70||x>W+70||y<-80||y>H+80)continue;
   const kind=e.boss?"boss":e.name==="白骨精"?"skeleton":e.name==="蜘蛛精"?"spider":"demon";
-  drawHumanoid(x,y, e.boss?1.55:1.05,e.faceX||-1,e.faceY||0,e.walkTime||0,kind,e.attack>700?300:0);
+  const jumpLift=Math.max(0,Math.sin((e.jumpTime/1900)*Math.PI*2))*18;
+  drawHumanoid(x,y-jumpLift,e.boss?1.8:1.35,e.faceX||-1,e.faceY||0,e.walkTime||0,kind,e.attack>700?300:0);
   ctx.fillStyle="#292929";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50,6);
   ctx.fillStyle="#e34c43";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50*Math.max(0,e.hp/e.maxHp),6);
   ctx.fillStyle="white";ctx.font="11px Arial";ctx.textAlign="center";ctx.fillText(e.name,x,y-65*(e.boss?1.35:1));
@@ -635,7 +660,9 @@ function resetStick(){
  stick.style.left="40px";stick.style.top="40px";
 }
 pad.addEventListener("pointerdown",e=>{
- e.preventDefault();padPointer=e.pointerId;pad.setPointerCapture(e.pointerId);setStick(e);
+ e.preventDefault();padPointer=e.pointerId;
+ try{pad.setPointerCapture(e.pointerId);}catch(_){}
+ setStick(e);
 });
 pad.addEventListener("pointermove",e=>{if(e.pointerId===padPointer){e.preventDefault();setStick(e);}});
 pad.addEventListener("pointerup",e=>{if(e.pointerId===padPointer)resetStick();});
@@ -655,6 +682,37 @@ document.getElementById("startBtn").onclick=()=>{
  document.getElementById("start").style.display="none";
  showMessage("冒险开始！摇杆向下正面走，向上背面走；靠近土地公公按拾取键交谈。");
 };
+
+updateUI();
+
+// 背包：物品分为可使用、可出售、可购买或暂不可使用
+function renderBag(){
+ const list=document.getElementById("bagItems");
+ list.innerHTML="";
+ Object.entries(inventory).forEach(([name,count])=>{
+  const b=document.createElement("button");b.className="bagItem"+(selectedItem===name?" selected":"");
+  b.textContent=(name==="桃子"?"🍑 ":name==="草药"?"🌿 ":name==="金币"?"🪙 ":name==="灵石"?"💎 ":"🛡️ ")+name+" × "+count;
+  b.onclick=()=>{selectedItem=name;renderBag();};list.appendChild(b);
+ });
+ const actions=document.getElementById("itemActions");actions.innerHTML="";
+ if(!selectedItem)return;
+ const count=inventory[selectedItem]||0;
+ const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.appendChild(b);};
+ if(selectedItem==="桃子"||selectedItem==="草药"){
+  add("使用",()=>{if(inventory[selectedItem]<1){showMessage("数量不足");return;}if(player.hp>=player.maxHp){showMessage("生命值已满");return;}inventory[selectedItem]--;player.hp=Math.min(player.maxHp,player.hp+(selectedItem==="桃子"?25:45));updateUI();renderBag();showMessage("使用成功，生命恢复！");});
+  add("出售（换5金币）",()=>{if(count<1){showMessage("数量不足");return;}inventory[selectedItem]--;inventory.金币+=5;player.coins+=5;updateUI();renderBag();showMessage("出售成功！");});
+ }else if(selectedItem==="金币"){
+  add("购买桃子（10金币）",()=>{if(player.coins<10){showMessage("金币不足");return;}player.coins-=10;inventory.桃子++;updateUI();renderBag();});
+  add("购买草药（15金币）",()=>{if(player.coins<15){showMessage("金币不足");return;}player.coins-=15;inventory.草药++;updateUI();renderBag();});
+ }else{
+  add("暂不可使用",()=>showMessage("该物品暂不可使用"));
+  add("支付5金币解锁鉴定",()=>{if(player.coins<5){showMessage("金币不足");return;}player.coins-=5;inventory.灵石++;updateUI();renderBag();showMessage("鉴定完成，获得灵石！");});
+ }
+}
+document.getElementById("inventoryBtn").onclick=()=>{renderBag();document.getElementById("inventory").style.display="flex";};
+document.getElementById("bagClose").onclick=()=>document.getElementById("inventory").style.display="none";
+document.getElementById("inventory").addEventListener("pointerdown",e=>{if(e.target.id==="inventory")document.getElementById("inventory").style.display="none";});
+document.getElementById("inventory").addEventListener("touchmove",e=>e.stopPropagation(),{passive:true});
 
 updateUI();
 </script>
