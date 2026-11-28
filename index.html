@@ -109,6 +109,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
   <button class="control action" id="inventoryBtn">🎒<br>物资</button>
   <button class="control action" id="pick">拾取</button>
   <button class="control action" id="jump">跳跃</button>
+  <button class="control action" id="climb">攀爬</button>
   <button class="control action" id="attack">⚔️<br>攻击</button>
   <button class="control action" id="skill">巨棒<br>横扫</button>
  </div>
@@ -142,10 +143,12 @@ function resize(){
 }
 addEventListener("resize",resize);resize();
 
-const WORLD={w:2400,h:1800};
+const WORLD={w:3600,h:2700};
+const CAVE={get w(){return W*1.8;},get h(){return H*1.35;}};
+let caveCamX=0,caveCamY=0,climbing=false;
 let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
- x:330,y:330,r:19,speed:3.2,hp:100,maxHp:100,
+ x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160;
  level:1,xp:0,next:100,coins:0,peaches:0,
  attackTime:0,skillTime:0,invincible:0,
  faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing"
@@ -161,14 +164,16 @@ let started=false;
 let last=0;
 
 const zones=[
- {name:"花果山",x:0,y:0,w:800,h:650,color:"#548b4a"},
- {name:"碧水潭",x:800,y:0,w:800,h:650,color:"#398d91"},
- {name:"白骨洞",x:1600,y:0,w:800,h:650,color:"#77736e"},
- {name:"桃林",x:0,y:650,w:800,h:600,color:"#699b4d"},
- {name:"迷雾森林",x:800,y:650,w:800,h:600,color:"#3d754b"},
- {name:"火焰山",x:1600,y:650,w:800,h:600,color:"#a45b35"},
- {name:"西行古道",x:0,y:1250,w:1200,h:550,color:"#a18b56"},
- {name:"牛魔王领地",x:1200,y:1250,w:1200,h:550,color:"#704b42"}
+ {name:"花果山",x:0,y:0,w:900,h:850,color:"#548b4a"},
+ {name:"碧水潭",x:900,y:0,w:900,h:850,color:"#398d91"},
+ {name:"白骨洞",x:1800,y:0,w:900,h:850,color:"#77736e"},
+ {name:"桃林",x:0,y:850,w:900,h:850,color:"#699b4d"},
+ {name:"迷雾森林",x:900,y:850,w:900,h:850,color:"#3d754b"},
+ {name:"火焰山",x:1800,y:850,w:900,h:850,color:"#a45b35"},
+ {name:"西行古道",x:0,y:1700,w:1800,h:1000,color:"#a18b56"},
+ {name:"牛魔王领地",x:1800,y:1700,w:1800,h:1000,color:"#704b42"},
+ {name:"东海龙宫外海",x:2700,y:0,w:900,h:850,color:"#176f9b"},
+ {name:"远海群岛",x:2700,y:850,w:900,h:850,color:"#287f83"}
 ];
 
 function zoneAt(x,y){
@@ -176,7 +181,7 @@ function zoneAt(x,y){
 }
 
 function addEnemy(name,x,y,hp,damage,color,boss=false){
- enemies.push({name,x,y,r:boss?35:25,hp,maxHp:hp,damage,color,boss,
+ enemies.push({name,x,y,r:boss?46:29,hp:Math.round(hp*(boss?3.2:1.9)),maxHp:Math.round(hp*(boss?3.2:1.9)),damage:Math.round(damage*1.35),color,boss,
   speed:boss?0.75:0.85+Math.random()*.45,
   attack:0,alive:true,faceX:-1,faceY:0,walkTime:0,jumpTime:Math.random()*1800,jumpPhase:Math.random()*Math.PI*2});
 }
@@ -187,7 +192,15 @@ function addItem(type,x,y){
 
 function setup(){
  enemies=[];items=[];effects=[];landGods=[];chests=[];
- addEnemy("小妖兵",570,360,35,7,"#d1a64e");
+ addEnemy("小妖兵",570,360,65,9,"#d1a64e");
+ addEnemy("石甲妖",820,610,115,12,"#8b9a80");
+ addEnemy("夜叉",1450,730,145,14,"#4c6e8b");
+ addEnemy("海妖",2860,420,190,17,"#2ca6b0");
+ addEnemy("海妖",3200,1320,210,18,"#257b9a");
+ addEnemy("火焰巨妖",2200,1300,220,20,"#e85a27");
+ addEnemy("哥斯拉",3000,1950,650,28,"#347c64",true);
+ addEnemy("金刚",2600,2250,580,25,"#72513a",true);
+ addEnemy("铁扇公主",1780,1050,420,24,"#b52e45",true);
  addEnemy("山精",690,520,45,8,"#7fc16b");
  addEnemy("蜘蛛精",1120,300,65,11,"#b18ad5");
  addEnemy("蜘蛛精",1370,490,65,11,"#b18ad5");
@@ -195,21 +208,21 @@ function setup(){
  addEnemy("白骨精",2140,500,100,13,"#ded6d1");
  addEnemy("火焰小妖",1850,900,75,12,"#e47a35");
  addEnemy("火焰小妖",2150,1050,75,12,"#e47a35");
- addEnemy("牛魔王",1900,1500,300,20,"#b74b43",true);
+ addEnemy("牛魔王",1900,1500,950,30,"#b74b43",true);
 
- for(let i=0;i<65;i++){
-  let x=80+Math.random()*2240,y=80+Math.random()*1640;
+ for(let i=0;i<130;i++){
+  let x=80+Math.random()*3440,y=80+Math.random()*2540;
   addItem(Math.random()<.48?"桃子":Math.random()<.5?"草药":"金币",x,y);
  }
  // 宝箱和土地公公在不同区域随机出现
- for(let i=0;i<9;i++)chests.push({x:100+Math.random()*2200,y:100+Math.random()*1550,opened:false});
+ for(let i=0;i<18;i++)chests.push({x:100+Math.random()*3400,y:100+Math.random()*2500,opened:false});
  const godLines=[
   ["大圣，你若想离开这片山林，沿着西行古道向南走，便能找到通往下一处地域的路。","前方有妖怪把守，记得备好生命和技能。","地图上不同颜色的区域，就是不同的地方。"],
   ["此地并非出口。往地图下方走，寻找西行古道。","若想去火焰山，往东南方向走；若想回花果山，往西北方向走。","看好右上角的区域名称，便知道自己身在何处。"],
   ["大圣，路就在脚下。沿着古道前行，莫要只在林中打转。","遇到宝箱便靠近按拾取，里面有金币和补给。","打不过妖怪时，先拉开距离，再用筋斗云技能。"]
  ];
- for(let i=0;i<5;i++){
-  const x=160+Math.random()*2080,y=140+Math.random()*1450;
+ for(let i=0;i<8;i++){
+  const x=160+Math.random()*3280,y=140+Math.random()*2400;
   landGods.push({x,y,lines:godLines[i%godLines.length],talked:false});
  }
 }
@@ -229,7 +242,7 @@ function updateUI(){
  document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
  document.getElementById("coins").textContent=player.coins;
  document.getElementById("peaches").textContent=inventory.桃子;
- document.getElementById("areaName").textContent=sceneMode==="cave"?"水帘洞":zoneAt(player.x,player.y).name;
+ document.getElementById("areaName").textContent=sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
 }
 
@@ -266,6 +279,9 @@ function attack(){
 
 function jump(){
  if(!started||player.jumpTime>0)return;
+ if(sceneMode==="cave"&&player.x>CAVE.w*.70&&player.y>CAVE.h*.42&&player.y<CAVE.h*.88){
+  effects.push({x:player.x,y:player.y,r:105,t:500,type:"waterSplash"});exitCave();showMessage("大圣跃过瀑布！水花四溅，回到花果山！");return;
+ }
  player.jumpTime=560;
  player.x=Math.max(25,Math.min(WORLD.w-25,player.x+player.faceX*38));
  player.y=Math.max(25,Math.min(WORLD.h-25,player.y+player.faceY*38));
@@ -321,10 +337,10 @@ function pickup(){
 }
 function enterFanCave(){fireReturnPoint={x:player.x,y:player.y};sceneMode="fanCave";player.x=W*.18;player.y=H*.72;camera.x=0;camera.y=0;showMessage("进入铁扇公主的芭蕉洞！");}
 function enterCave(){
- returnPoint={x:player.x,y:player.y};sceneMode="cave";player.x=110;player.y=360;camera.x=0;camera.y=0;
+ returnPoint={x:player.x,y:player.y};sceneMode="cave";player.x=150;player.y=CAVE.h*.62;camera.x=0;camera.y=0;caveCamX=0;caveCamY=Math.max(0,player.y-H*.5);
  showMessage("穿过瀑布，进入水帘洞！");
 }
-function exitCave(){sceneMode="world";player.x=returnPoint.x+65;player.y=returnPoint.y;showMessage("离开水帘洞，回到花果山！");}
+function exitCave(){sceneMode="world";player.x=returnPoint.x+65;player.y=returnPoint.y;camera.x=0;camera.y=0;showMessage("离开水帘洞，回到花果山！");}
 function openGodDialog(god){activeDialog=god;dialogLine=0;document.getElementById("dialogName").textContent="土地公公";document.getElementById("dialogText").textContent=god.lines[0];document.getElementById("dialog").style.display="block";}
 document.getElementById("dialogNext").onclick=()=>{if(!activeDialog){document.getElementById("dialog").style.display="none";document.getElementById("dialogNext").textContent="继续";return;}dialogLine++;if(dialogLine>=activeDialog.lines.length){document.getElementById("dialogText").textContent="路上小心，大圣！";document.getElementById("dialogNext").textContent="知道了";activeDialog=null;return;}document.getElementById("dialogText").textContent=activeDialog.lines[dialogLine];};
 document.getElementById("dialogClose").onclick=()=>{document.getElementById("dialog").style.display="none";activeDialog=null;document.getElementById("dialogNext").textContent="继续";};
@@ -332,7 +348,7 @@ document.getElementById("dialogClose").onclick=()=>{document.getElementById("dia
 function movePlayer(dt){
  let dx=touch.x,dy=touch.y;
  if(sceneMode==="cave"&&player.x<35&&dx<0)dx=0;
- if(sceneMode==="cave"&&player.x>W-35&&dx>0)dx=0;
+ if(sceneMode==="cave"&&player.x>CAVE.w-35&&dx>0)dx=0;
  if(keys["ArrowUp"]||keys["w"])dy-=1;
  if(keys["ArrowDown"]||keys["s"])dy+=1;
  if(keys["ArrowLeft"]||keys["a"])dx-=1;
@@ -348,37 +364,44 @@ function movePlayer(dt){
  }else{
   player.walkTime=0;
  }
- player.x=Math.max(sceneMode==="cave"?28:25,Math.min(sceneMode==="cave"?W-28:WORLD.w-25,player.x));
- player.y=Math.max(25,Math.min(sceneMode==="cave"?H-30:WORLD.h-25,player.y));
+ let nx=Math.max(25,Math.min(sceneMode==="cave"?CAVE.w-28:WORLD.w-25,player.x));
+ let ny=Math.max(25,Math.min(sceneMode==="cave"?CAVE.h-30:WORLD.h-25,player.y));
+ if(sceneMode==="world"){
+  const onHuaguoRock=Math.hypot(nx-500,ny-260)<175,onVolcanoRock=Math.hypot(nx-2180,ny-1220)<205;
+  if((onHuaguoRock||onVolcanoRock)&&!climbing){nx=player.x;ny=player.y;}
+  if(climbing&&Math.hypot(nx-500,ny-260)<260)ny-=Math.abs(dy)*1.5;
+  if(nx>1940&&nx<2440&&ny>1130&&ny<1530&&player.invincible<=0){player.hp=Math.max(0,player.hp-7);player.invincible=650;showMessage("岩浆灼伤！快离开火焰山岩浆！");}
+ }
+ player.x=nx;player.y=ny;
 }
 
 function updateEnemies(dt){
  for(const e of enemies){
   if(!e.alive)continue;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  if(d<330&&d>e.r+player.r+4){
-   const vx=(player.x-e.x)/d,vy=(player.y-e.y)/d;
-   e.faceX=vx;e.faceY=vy;e.walkTime+=dt;
-   e.x+=vx*e.speed*dt/16.67;
-   e.y+=vy*e.speed*dt/16.67;
-  }
-  if(d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){
-   player.hp-=e.damage;
-   player.invincible=900;e.attack=1100;
-   showMessage(e.name+"靠近了！");
-   if(player.hp<=0){
-    player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");
-    started=false;
-    document.getElementById("start").style.display="flex";
-    document.querySelector("#start h1").textContent="冒险暂时结束";
-    document.getElementById("startBtn").textContent="重新开始";
-   }
-  }
-  e.attack=Math.max(0,e.attack-dt);
-  e.jumpTime=(e.jumpTime+dt)%1900;
+  if(d<470&&d>e.r+player.r+4){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;e.x+=vx*e.speed*dt/16.67;e.y+=vy*e.speed*dt/16.67;}
+  if(e.name==="铁扇公主"&&d<520&&e.attack<=0){
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);
+   effects.push({x:e.x,y:e.y,r:Math.min(520,d+180),t:620,type:"fanWind",angle:Math.atan2(vy,vx)});
+   player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*300));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*300));
+   player.hp=Math.max(0,player.hp-18);player.invincible=900;e.attack=2400;showMessage("铁扇公主挥动芭蕉扇！狂风阻挡并吹飞了你！");
+  }else if(e.name==="哥斯拉"&&d<700&&e.attack<=0){
+   effects.push({x:e.x,y:e.y,r:20,t:420,type:"laser",x2:player.x,y2:player.y});
+   player.hp=Math.max(0,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
+  }else if(e.name==="金刚"&&d<180&&e.attack<=0){
+   effects.push({x:player.x,y:player.y,r:150,t:520,type:"impact"});
+   player.hp=Math.max(0,player.hp-30);player.invincible=1100;player.jumpTime=850;
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*260));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*260));
+   e.attack=2600;showMessage("金刚重拳砸来！大圣被震飞到半空！");
+  }else if(e.name==="牛魔王"&&d<240&&e.attack<=0){
+   effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(0,player.hp-35);player.invincible=1100;player.jumpTime=650;
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(25,Math.min(WORLD.w-25,player.x+vx*180));player.y=Math.max(25,Math.min(WORLD.h-25,player.y+vy*180));
+   e.attack=2800;showMessage("牛魔王举起铁棒，从天而降重击！");
+  }else if(d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){player.hp=Math.max(0,player.hp-e.damage);player.invincible=900;e.attack=1100;showMessage(e.name+"攻击了你！");}
+  e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;
+  if(player.hp<=0){player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");started=false;document.getElementById("start").style.display="flex";document.querySelector("#start h1").textContent="冒险暂时结束";document.getElementById("startBtn").textContent="重新开始";break;}
  }
 }
-
 function update(dt){
  if(!started||activeDialog)return;
  movePlayer(dt);if(sceneMode==="world")updateEnemies(dt);
@@ -389,7 +412,9 @@ function update(dt){
  player.invincible=Math.max(0,player.invincible-dt);
  for(const ef of effects)ef.t-=dt;
  effects=effects.filter(e=>e.t>0);
- if(sceneMode==="world"){camera.x=Math.max(0,Math.min(WORLD.w-W,(player.x-W/2)));camera.y=Math.max(0,Math.min(WORLD.h-H,(player.y-H/2)));}else{camera.x=0;camera.y=0;}
+ if(sceneMode==="world"){camera.x=Math.max(0,Math.min(WORLD.w-W,(player.x-W/2)));camera.y=Math.max(0,Math.min(WORLD.h-H,(player.y-H/2)));}
+ else if(sceneMode==="cave"){caveCamX=Math.max(0,Math.min(CAVE.w-W,player.x-W*.45));caveCamY=Math.max(0,Math.min(CAVE.h-H,player.y-H*.5));camera.x=caveCamX;camera.y=caveCamY;}
+ else{camera.x=0;camera.y=0;}
  updateUI();
 }
 
@@ -469,19 +494,21 @@ function drawFanCave(){
  ctx.fillStyle="#b33d39";ctx.fillRect(W*.35,H*.48,W*.3,H*.2);ctx.fillStyle="#f1c36c";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText("芭蕉洞·内殿",W/2,H*.4);ctx.font="14px Arial";ctx.fillText("岩浆池与热风通道",W/2,H*.45);ctx.fillText("靠近右下出口按拾取离开",W/2,H*.93);ctx.textAlign="left";
 }
 function drawCaveScene(){
- const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#102e43");bg.addColorStop(.55,"#31566a");bg.addColorStop(1,"#182b30");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- ctx.fillStyle="#263b42";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*.18,H*.12);ctx.lineTo(W*.34,0);ctx.lineTo(W*.55,H*.1);ctx.lineTo(W*.74,0);ctx.lineTo(W,0);ctx.lineTo(W,H*.22);ctx.lineTo(0,H*.25);ctx.closePath();ctx.fill();
- for(let i=0;i<13;i++){let x=i*W/12;ctx.fillStyle="#718b88";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+18,0);ctx.lineTo(x+9,28+(i%3)*15);ctx.closePath();ctx.fill();}
- const wx=W*.76;ctx.fillStyle="#9ceaffbb";ctx.fillRect(wx,0,W*.24,H*.72);
- for(let i=0;i<16;i++){let x=wx+(i*31)%Math.max(1,W*.23);ctx.strokeStyle=i%2?"#e3fbff":"#4ab6d8";ctx.lineWidth=4+(i%3);ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x-12,H*.2,x+12,H*.4,x,H*.72);ctx.stroke();}
- ctx.fillStyle="#d7f8ff";ctx.beginPath();ctx.ellipse(wx+W*.12,H*.73,W*.16,22,0,0,Math.PI*2);ctx.fill();
- for(let i=0;i<24;i++){let x=wx+(i*47)%Math.max(1,W*.22),y=H*.7+Math.sin(performance.now()/210+i)*12;ctx.fillStyle="#c9f5ff99";ctx.beginPath();ctx.arc(x,y,3+(i%3),0,Math.PI*2);ctx.fill();}
- ctx.fillStyle="#778b8b";ctx.beginPath();ctx.roundRect(W*.12,H*.65,W*.2,34,12);ctx.fill();ctx.fillStyle="#d7e5df";ctx.fillRect(W*.14,H*.62,W*.16,8);
- ctx.fillStyle="#ffe0a0";ctx.font="15px Arial";ctx.fillText("石床",W*.21,H*.61);
- ctx.fillStyle="#76543b";ctx.fillRect(W*.08,H*.76,W*.23,16);ctx.fillStyle="#d8c39b";ctx.beginPath();ctx.ellipse(W*.15,H*.74,18,8,0,0,Math.PI*2);ctx.fill();ctx.font="22px Arial";ctx.fillText("🍑 🍌",W*.2,H*.75);ctx.fillText("食碗",W*.2,H*.81);
- ctx.fillStyle="#65452e";ctx.fillRect(W*.57,H*.48,9,H*.22);ctx.fillRect(W*.68,H*.48,9,H*.22);ctx.fillRect(W*.56,H*.49,W*.13,8);ctx.fillStyle="#e5c16c";ctx.font="14px Arial";ctx.fillText("装备架（靠近拾取）",W*.55,H*.45);
+ const CW=CAVE.w,CH=CAVE.h;ctx.save();ctx.translate(-caveCamX,-caveCamY);
+ const bg=ctx.createLinearGradient(0,0,0,CH);bg.addColorStop(0,"#102e43");bg.addColorStop(.55,"#31566a");bg.addColorStop(1,"#182b30");ctx.fillStyle=bg;ctx.fillRect(0,0,CW,CH);
+ ctx.fillStyle="#263b42";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(CW*.18,CH*.12);ctx.lineTo(CW*.34,0);ctx.lineTo(CW*.55,CH*.1);ctx.lineTo(CW*.74,0);ctx.lineTo(CW,0);ctx.lineTo(CW,CH*.22);ctx.lineTo(0,CH*.25);ctx.closePath();ctx.fill();
+ for(let i=0;i<24;i++){let x=i*CW/23;ctx.fillStyle="#718b88";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+18,0);ctx.lineTo(x+9,28+(i%3)*15);ctx.closePath();ctx.fill();}
+ const wx=CW*.76;ctx.fillStyle="#9ceaffbb";ctx.fillRect(wx,0,CW*.24,CH*.72);
+ for(let i=0;i<35;i++){let x=wx+(i*31)%(CW*.23);ctx.strokeStyle=i%2?"#e3fbff":"#4ab6d8";ctx.lineWidth=4+(i%3);ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x-12,CH*.2,x+12,CH*.4,x,CH*.72);ctx.stroke();}
+ ctx.fillStyle="#d7f8ff";ctx.beginPath();ctx.ellipse(wx+CW*.12,CH*.73,CW*.16,22,0,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<42;i++){let x=wx+(i*47)%(CW*.22),y=CH*.7+Math.sin(performance.now()/210+i)*12;ctx.fillStyle="#c9f5ff99";ctx.beginPath();ctx.arc(x,y,3+(i%3),0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle="#778b8b";ctx.beginPath();ctx.roundRect(CW*.12,CH*.65,CW*.2,34,12);ctx.fill();ctx.fillStyle="#d7e5df";ctx.fillRect(CW*.14,CH*.62,CW*.16,8);
+ ctx.fillStyle="#ffe0a0";ctx.font="15px Arial";ctx.fillText("石床",CW*.21,CH*.61);
+ ctx.fillStyle="#76543b";ctx.fillRect(CW*.08,CH*.76,CW*.23,16);ctx.fillStyle="#d8c39b";ctx.beginPath();ctx.ellipse(CW*.15,CH*.74,18,8,0,0,Math.PI*2);ctx.fill();ctx.font="22px Arial";ctx.fillText("🍑 🍌",CW*.2,CH*.75);ctx.fillText("食碗",CW*.2,CH*.81);
+ ctx.fillStyle="#65452e";ctx.fillRect(CW*.57,CH*.48,9,CH*.22);ctx.fillRect(CW*.68,CH*.48,9,CH*.22);ctx.fillRect(CW*.56,CH*.49,CW*.13,8);ctx.fillStyle="#e5c16c";ctx.font="14px Arial";ctx.fillText("装备架（靠近拾取）",CW*.55,CH*.45);
  caveMonkeys.forEach(m=>{ctx.fillStyle="#7b482b";ctx.beginPath();ctx.ellipse(m.x,m.y,19,24,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#c98b56";ctx.beginPath();ctx.arc(m.x,m.y-26,15,0,Math.PI*2);ctx.fill();ctx.fillStyle="#24160f";ctx.beginPath();ctx.arc(m.x-5,m.y-28,2,0,Math.PI*2);ctx.arc(m.x+5,m.y-28,2,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText(m.name,m.x,m.y-49);});
- ctx.fillStyle="#fff0c7";ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.fillText("水帘洞",W/2,42);ctx.font="13px Arial";ctx.fillText("穿过右侧瀑布离开 · 靠近猴子按拾取对话",W/2,66);ctx.textAlign="left";
+ for(let i=0;i<6;i++){let x=CW*.38+i*95,y=CH*.55+(i%2)*38;ctx.fillStyle="#805b3c";ctx.beginPath();ctx.ellipse(x,y,23,15,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#d7a84e";ctx.beginPath();ctx.ellipse(x,y-12,13,8,0,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle="#fff0c7";ctx.font="bold 22px Arial";ctx.textAlign="center";ctx.fillText("水帘洞·深处",CW/2,42);ctx.font="13px Arial";ctx.fillText("走到最右侧瀑布前，按跳跃离开 · 靠近猴子按拾取对话",CW/2,66);ctx.textAlign="left";ctx.restore();
 }
 function drawBuilding(x,y,name){
  let sx=x-camera.x,sy=y-camera.y;
@@ -723,6 +750,30 @@ function drawBullKing(x,y,lift=0,attacking=false){
  ctx.fillStyle="#e9c56d";ctx.fillRect(-16,-62,32,20);ctx.fillRect(-16,59,32,20);ctx.restore();
  ctx.fillStyle="#fff1bd";ctx.font="13px Arial";ctx.textAlign="center";ctx.fillText("牛魔王",0,-115);ctx.restore();
 }
+function drawIronFan(x,y,attacking=false){
+ ctx.save();ctx.translate(x,y);ctx.fillStyle="#1b0d19aa";ctx.beginPath();ctx.ellipse(0,34,36,10,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#9e203c";ctx.beginPath();ctx.moveTo(-23,-8);ctx.lineTo(23,-8);ctx.lineTo(31,35);ctx.lineTo(-31,35);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#e8c29f";ctx.beginPath();ctx.ellipse(0,-30,18,22,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#17121c";ctx.beginPath();ctx.arc(0,-39,20,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-18,-39,36,10);
+ ctx.fillStyle="#f8f1df";ctx.beginPath();ctx.arc(-7,-31,3,0,Math.PI*2);ctx.arc(7,-31,3,0,Math.PI*2);ctx.fill();ctx.fillStyle="#29121a";ctx.beginPath();ctx.arc(-7,-31,1.5,0,Math.PI*2);ctx.arc(7,-31,1.5,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#b72d3d";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-8,-10);ctx.lineTo(-16,18);ctx.moveTo(8,-10);ctx.lineTo(16,18);ctx.stroke();
+ ctx.save();ctx.translate(24,-14);ctx.rotate(attacking?-.9:-.3);ctx.fillStyle="#d7b45e";ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(55,-48,66,0);ctx.quadraticCurveTo(42,35,0,0);ctx.fill();ctx.strokeStyle="#fff0b0";ctx.lineWidth=3;ctx.stroke();for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(12*i,-20+Math.abs(2-i)*8);ctx.stroke();}ctx.restore();
+ ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText("铁扇公主",0,-65);ctx.restore();
+}
+function drawGodzilla(x,y,lift=0){
+ ctx.save();ctx.translate(x,y-lift);ctx.fillStyle="#173e37";ctx.beginPath();ctx.ellipse(0,0,45,32,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#397f68";ctx.beginPath();ctx.moveTo(-15,-18);ctx.lineTo(-35,-65);ctx.lineTo(-5,-44);ctx.lineTo(8,-82);ctx.lineTo(23,-43);ctx.lineTo(42,-60);ctx.lineTo(35,-15);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#57977a";ctx.beginPath();ctx.ellipse(39,-24,24,18,-.3,0,Math.PI*2);ctx.fill();ctx.fillStyle="#f2df88";ctx.beginPath();ctx.arc(47,-28,3,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#9cc8b5";ctx.beginPath();ctx.moveTo(55,-17);ctx.lineTo(78,-10);ctx.lineTo(55,-3);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#24483e";ctx.lineWidth=14;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-35,5);ctx.lineTo(-43,32);ctx.moveTo(18,9);ctx.lineTo(24,34);ctx.stroke();
+ ctx.strokeStyle="#5fe7d8";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-34,-6);ctx.lineTo(-57,-18);ctx.lineTo(-78,-7);ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText("哥斯拉",0,-94);ctx.restore();
+}
+function drawKong(x,y,lift=0,attacking=false){
+ ctx.save();ctx.translate(x,y-lift);ctx.fillStyle="#5d3927";ctx.beginPath();ctx.ellipse(0,-3,38,45,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#986343";ctx.beginPath();ctx.ellipse(0,-50,27,25,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#241713";ctx.beginPath();ctx.arc(-9,-54,4,0,Math.PI*2);ctx.arc(9,-54,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#d3a078";ctx.beginPath();ctx.ellipse(0,-40,15,9,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#5d3927";ctx.lineWidth:17;
+ ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-25,-20);ctx.lineTo(-46,attacking?8:-3);ctx.lineTo(-52,attacking?26:10);ctx.moveTo(25,-20);ctx.lineTo(46,attacking?8:-3);ctx.lineTo(52,attacking?26:10);ctx.stroke();
+ ctx.strokeStyle="#3c251b";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-13,30);ctx.lineTo(-19,52);ctx.moveTo(13,30);ctx.lineTo(19,52);ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText("金刚",0,-91);ctx.restore();
+}
 function drawEnemies(){
  for(const e of enemies){
   if(!e.alive)continue;
@@ -730,10 +781,13 @@ function drawEnemies(){
   if(x<-70||x>W+70||y<-80||y>H+80)continue;
   const kind=e.boss?"boss":e.name==="白骨精"?"skeleton":e.name==="蜘蛛精"?"spider":"demon";
   const jumpLift=Math.max(0,Math.sin((e.jumpTime/1900)*Math.PI*2))*18;
-  if(e.name==="牛魔王"){drawBullKing(x,y,jumpLift,e.attack>0);}else{drawBeast(x,y,e.boss?1.35:1.0,e.faceX||-1,e.faceY||0,e.walkTime||0,kind,jumpLift);}
-  ctx.fillStyle="#292929";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50,6);
-  ctx.fillStyle="#e34c43";ctx.fillRect(x-25,y-58*(e.boss?1.4:1),50*Math.max(0,e.hp/e.maxHp),6);
-  ctx.fillStyle="white";ctx.font="11px Arial";ctx.textAlign="center";ctx.fillText(e.name,x,y-65*(e.boss?1.35:1));
+  if(e.name==="牛魔王"){drawBullKing(x,y,jumpLift,e.attack>0);}
+  else if(e.name==="铁扇公主"){drawIronFan(x,y,e.attack>0);}
+  else if(e.name==="哥斯拉"){drawGodzilla(x,y,jumpLift);}
+  else if(e.name==="金刚"){drawKong(x,y,jumpLift,e.attack>0);}
+  else{drawBeast(x,y,e.boss?1.35:1.0,e.faceX||-1,e.faceY||0,e.walkTime||0,kind,jumpLift);}
+  const bw=e.boss?86:58,by=y-(e.boss?105:66);ctx.fillStyle="#171717";ctx.fillRect(x-bw/2,by,bw,8);ctx.fillStyle=e.name==="哥斯拉"?"#48e4d4":"#e34c43";ctx.fillRect(x-bw/2,by,bw*Math.max(0,e.hp/e.maxHp),8);ctx.strokeStyle="#f5dca0";ctx.lineWidth=1;ctx.strokeRect(x-bw/2,by,bw,8);
+  ctx.fillStyle="white";ctx.font=e.boss?"bold 13px Arial":"11px Arial";ctx.textAlign="center";ctx.fillText(e.name,x,by-7);
  }
  ctx.textAlign="left";
 }
@@ -752,7 +806,11 @@ function drawEffects(){
   const x=ef.x-camera.x,y=ef.y-camera.y;
   const duration=ef.type==="skill"?1150:ef.type==="gold"?900:220;
   const p=1-ef.t/duration;
-  if(ef.type==="skill"){
+  if(ef.type==="fanWind"){ctx.save();ctx.translate(x,y);ctx.rotate(ef.angle||0);ctx.strokeStyle="#b9efff";ctx.lineWidth=16;ctx.globalAlpha=Math.max(0,1-p);ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
+  }else if(ef.type==="laser"){ctx.strokeStyle="#65ffef";ctx.shadowColor="#32fff1";ctx.shadowBlur=20;ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ef.x2-camera.x,ef.y2-camera.y);ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=6;ctx.strokeStyle="#eaffff";ctx.stroke();
+  }else if(ef.type==="impact"){ctx.strokeStyle="#ffcc75";ctx.lineWidth=12*(1-p);ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.stroke();
+  }else if(ef.type==="waterSplash"){ctx.strokeStyle="#c8f7ff";ctx.lineWidth=6;for(let i=0;i<12;i++){let a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*ef.r*p,y+Math.sin(a)*ef.r*p);ctx.stroke();}
+  }else if(ef.type==="skill"){
    for(let ring=0;ring<3;ring++){
     const rp=Math.max(0,p-ring*.16);ctx.strokeStyle=ring===1?"#fff2a0":"#63eaff";
     ctx.globalAlpha=Math.max(0,1-rp*.72);ctx.lineWidth=ring===1?8:5;
@@ -800,6 +858,7 @@ addEventListener("keydown",e=>{
  if(k==="j")attack();
  if(k==="k")skill();
  if(k===" ")jump();
+ if(k==="c"){climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启":"攀爬模式关闭");}
  if(k==="e")pickup();
 });
 addEventListener("keyup",e=>{
@@ -845,6 +904,8 @@ pad.addEventListener("lostpointercapture",resetStick);
 document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
 document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
+document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
+document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
 
 document.getElementById("startBtn").onclick=()=>{
