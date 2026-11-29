@@ -94,7 +94,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 
 <div id="top">
  <div class="panel" id="stats">
-  <div>🐵 齐天大圣　等级 <span id="level">1</span></div>
+  <div>🐵 <span id="heroName">齐天大圣</span>　等级 <span id="level">1</span></div>
   <div>❤️ 生命 <span id="hpText">100</span>/100</div>
   <div class="bar"><div id="hp"></div></div>
   <div>⭐ 经验</div>
@@ -263,6 +263,7 @@ function showMessage(t){
 }
 
 function updateUI(){
+ const nameNode=document.getElementById("heroName");if(nameNode)nameNode.textContent=heroName||"齐天大圣";
  document.getElementById("level").textContent=player.level;
  document.getElementById("hpText").textContent=Math.ceil(player.hp);
  document.getElementById("hp").style.width=(player.hp/player.maxHp*100)+"%";
