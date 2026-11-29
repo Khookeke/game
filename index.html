@@ -433,18 +433,17 @@ function movePlayer(dt){
 
 function sceneBounds(){if(sceneMode==="cave")return {w:CAVE.w,h:CAVE.h};if(sceneMode==="lair")return {w:LAIR.w,h:LAIR.h};if(sceneMode==="world")return WORLD;return {w:W,h:H};}
 function applyKnockback(vx,vy,distance,duration=900){
- // 取消击飞：只向受击反方向轻微挪动几像素，不跳起、不飞出画面。
- const b=sceneBounds(),len=Math.hypot(vx,vy)||1,step=8;
+ // 怪物碰撞只允许极轻微位移：最多2个地图像素，绝不击飞或打断玩家操作。
+ const b=sceneBounds(),len=Math.hypot(vx,vy)||1,step=2;
  const nx=player.x+(vx/len)*step,ny=player.y+(vy/len)*step;
  player.x=Math.max(72,Math.min(b.w-72,nx));
  player.y=Math.max(65,Math.min(b.h-45,ny));
- touch.x=0;touch.y=0;keys={};player.jumpTime=0;
- knockbackUntil=performance.now()+250;
+ knockbackUntil=0;
  knockbackDisplayUntil=0;
  player.invincible=Math.max(player.invincible,1200);
  player.hp=Math.max(1,player.hp);
  lastSafePosition={x:player.x,y:player.y,scene:sceneMode};
- showMessage("受到攻击！大圣只是短暂后退了一小步！");
+ showMessage("怪物碰到大圣了，只轻轻移动了2个像素！");
 }
 function drawKnockbackMarker(){
  if(performance.now()>knockbackDisplayUntil)return;
@@ -471,11 +470,11 @@ function updateEnemies(dt){
    player.hp=Math.max(1,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
   }else if(player.flyingTime<=0&&player.invincible<=0&&e.name==="金刚"&&d<180&&e.attack<=0){
    effects.push({x:player.x,y:player.y,r:150,t:520,type:"impact"});
-   player.hp=Math.max(1,player.hp-18);player.invincible=1600;player.jumpTime=850;
+   player.hp=Math.max(1,player.hp-18);player.invincible=1600;
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,110,1400);
    e.attack=2600;showMessage("金刚重拳砸来！大圣只是后退了一小步！");
   }else if(player.flyingTime<=0&&player.invincible<=0&&e.name==="牛魔王"&&d<240&&e.attack<=0){
-   effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(1,player.hp-20);player.invincible=1600;player.jumpTime=650;
+   effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(1,player.hp-20);player.invincible=1600;
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,100,1400);
    e.attack=2800;showMessage("牛魔王举起铁棒重击！大圣只是后退了一小步！");
   }else if(player.flyingTime<=0&&d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){player.hp=Math.max(1,player.hp-e.damage);player.invincible=900;e.attack=1100;showMessage(e.name+"攻击了你！");}
