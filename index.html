@@ -80,6 +80,14 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 #playerName,#screenScale{width:100%;padding:11px;border-radius:10px;border:1px solid #d9b77a88;background:#101b1a;color:#fff;font-size:16px}
 .start-actions{display:flex;gap:10px;margin-top:14px}.start-actions button{flex:1}
 #start .secondary-start{background:#4e6659;color:#fff}
+#start .secondary-start:disabled{opacity:.38;filter:grayscale(1)}
+.save-preview{display:flex;align-items:center;gap:11px;text-align:left;margin:14px 0 4px;padding:11px 13px;border:1px solid #d8b57966;border-radius:13px;background:#101b1acc}
+.save-preview-icon{font-size:26px}.save-preview-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.save-preview-text strong{font-size:14px;color:#f6d99f}.save-preview-text span{font-size:11px;color:#c9c4b9;line-height:1.4}
+.save-dot{width:9px;height:9px;border-radius:50%;background:#7d887e;box-shadow:0 0 0 4px #7d887e22}
+.save-dot.ready{background:#73d49b;box-shadow:0 0 0 4px #73d49b22}
+#saveProgressBtn{min-width:145px;font-size:15px;box-shadow:0 2px 10px #0004}
+
 .save-note{margin:10px 0 0;color:#c6c6bd}
 @keyframes mistDrift{to{translate:6vw 12px;scale:1.08}}
 @keyframes artBreath{to{filter:saturate(1.18) brightness(1.08)}}
@@ -145,8 +153,9 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
   <input id="playerName" maxlength="14" placeholder="给孙悟空起个名字" autocomplete="nickname">
   <label class="start-label" for="screenScale">屏幕大小</label>
   <select id="screenScale"><option value="0.82">标准视野</option><option value="0.72">画面缩小</option><option value="0.92">画面放大</option></select>
-  <div class="start-actions"><button id="startBtn">开始冒险</button><button id="continueBtn" class="secondary-start">继续上次</button></div>
-  <p class="small save-note" id="saveHint">进度保存在当前设备的浏览器中。</p>
+  <div class="save-preview" id="savePreview"><div class="save-preview-icon">💾</div><div class="save-preview-text"><strong id="saveTitle">本机冒险存档</strong><span id="saveDetail">尚未发现存档 · 开始游戏后自动保存</span></div><span class="save-dot" id="saveDot"></span></div>
+  <div class="start-actions"><button id="startBtn">⚔️ 开始新冒险</button><button id="continueBtn" class="secondary-start">▶ 继续上次</button></div>
+  <p class="small save-note" id="saveHint">存档只保存在这台设备的浏览器中，不会上传到云端。</p>
  </div>
 </div>
 
@@ -1098,11 +1107,20 @@ document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefa
 // 本地存档：保存角色、物资、等级和所在场景/坐标
 const SAVE_KEY="xiyou_qitian_save_v1";
 let heroName="齐天大圣";
+function updateSavePreview(){
+ const btn=document.getElementById("continueBtn");const title=document.getElementById("saveTitle"),detail=document.getElementById("saveDetail"),dot=document.getElementById("saveDot");
+ let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");}catch(_){}
+ const ready=!!(d&&d.player);
+ if(btn)btn.disabled=!ready;
+ if(title)title.textContent=ready?"已找到上次的冒险记录":"还没有游戏存档";
+ if(detail)detail.textContent=ready?((d.name||"齐天大圣")+" · 等级 "+(d.player.level||1)+" · "+new Date(d.savedAt||Date.now()).toLocaleString()):"开始游戏后会自动建立本机存档";
+ if(dot)dot.classList.toggle("ready",ready);
+}
 function saveProgress(show=true){
  try{
   const data={name:heroName,player:{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,level:player.level,xp:player.xp,next:player.next,coins:player.coins,peaches:player.peaches},inventory:{...inventory},sceneMode,lairName,lairReturn:{...lairReturn},returnPoint:{...returnPoint},fireReturnPoint:{...fireReturnPoint},equipment:{...equipment},screenScale:document.getElementById("screenScale")?.value||"0.82",savedAt:Date.now()};
-  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
-  if(show)showMessage("已保存！下次可在初始页面继续冒险。");
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));updateSavePreview();
+  if(show)showMessage("💾 存档成功！下次可继续上次冒险。");
   return true;
  }catch(err){if(show)showMessage("保存失败：浏览器存储空间可能不足。");return false;}
 }
@@ -1126,7 +1144,8 @@ function applyScreenScale(){
 document.getElementById("screenScale").addEventListener("change",applyScreenScale);
 document.getElementById("playerName").addEventListener("input",e=>{heroName=e.target.value.trim()||"齐天大圣";});
 const hasSavedProgress=!!localStorage.getItem(SAVE_KEY);
-if(hasSavedProgress){try{const old=JSON.parse(localStorage.getItem(SAVE_KEY));document.getElementById("playerName").value=old.name||"";document.getElementById("saveHint").textContent="发现上次的冒险记录，可以继续上次进度。";}catch(_){}}
+if(hasSavedProgress){try{const old=JSON.parse(localStorage.getItem(SAVE_KEY));document.getElementById("playerName").value=old.name||"";}catch(_){}}
+updateSavePreview();
 document.getElementById("continueBtn").onclick=()=>{
  if(!restoreProgress()){showMessage("没有找到可继续的存档");return;}
  heroName=document.getElementById("playerName").value.trim()||heroName;
