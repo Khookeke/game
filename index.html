@@ -29,7 +29,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 }
 #dialog{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);width:min(520px,calc(100vw - 28px));background:linear-gradient(145deg,#30251bfa,#17251df5);border:2px solid #d7ad59;border-radius:16px;padding:14px 16px;display:none;z-index:5;box-shadow:0 8px 30px #0009}
 #dialog strong{color:#ffd879;font-size:16px}#dialog p{font-size:14px;line-height:1.7;margin:8px 0 12px}#dialog button{background:#c78d36;color:#24180b;border:0;border-radius:9px;padding:8px 16px;font-weight:bold;margin-right:8px}
-#controls{position:fixed;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#controls{position:fixed;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;zoom:var(--screen-zoom,.82)}
 #pad{width:188px;height:188px;border-radius:50%;background:#17251dcc;border:2px solid #f4d58a88;position:relative;pointer-events:auto;touch-action:none;display:block;flex:none}
 .dir{position:absolute;width:60px;height:60px;border:1px solid #fff8;border-radius:12px;background:linear-gradient(145deg,#e9c36c,#81551f);color:#fff;font-size:20px;font-weight:bold;touch-action:none;user-select:none}
 .dir:active{filter:brightness(1.35);transform:scale(.96)}
@@ -52,7 +52,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 .bagItem.selected{border-color:#ffd36b;background:#9d762633}
 #itemActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #itemActions button,#bagClose{border:0;border-radius:9px;padding:10px 14px;background:#c78d36;color:#24180b;font-weight:bold}
-#bagClose{background:#59685c;color:white;margin-top:12px}
+#bagClose{background:#59685c;color:white;margin-top:12px}#saveProgressBtn{border:0;border-radius:9px;padding:10px 14px;background:#d6ad57;color:#24180b;font-weight:bold;margin:12px 8px 0 0}
 @media(max-width:520px){#pad{width:154px;height:154px}.dir{width:48px;height:48px}.dir.up{left:53px;top:4px}.dir.down{left:53px;bottom:4px}.dir.left{left:4px;top:53px}.dir.right{right:4px;top:53px}#actions{max-width:250px;gap:7px}.action{width:56px;height:56px}#inventoryBtn{width:56px;height:56px}}
 .action{width:70px;height:70px;border-radius:50%;font-size:14px;font-weight:bold}
 #attack{background:#a33b32dd}
@@ -64,13 +64,27 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
  color:white;background:#17251dbb;border-radius:10px;padding:7px 12px;
  font-size:12px;text-align:center;pointer-events:none;white-space:nowrap
 }
-#start{
- position:fixed;inset:0;background:#10251ddd;display:flex;align-items:center;
- justify-content:center;text-align:center;padding:24px
-}
-#startBox{max-width:440px;background:#203c2c;border:1px solid #ffffff55;border-radius:22px;padding:28px}
-#start h1{font-size:28px;color:#ffd36b}
-#start button{border:0;border-radius:14px;background:#e7a93c;padding:14px 30px;font-size:18px;font-weight:bold}
+#start{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 25%,#b76b52 0,#663c39 38%,#101a20 100%);display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;z-index:50;overflow:auto}
+#start:before,#start:after{content:"";position:absolute;width:65vw;height:18vh;border:2px solid #e9c99a33;border-radius:50%;filter:blur(2px);transform:rotate(-18deg);animation:mistDrift 8s ease-in-out infinite alternate;pointer-events:none}
+#start:after{width:90vw;height:26vh;animation-delay:-4s;transform:rotate(17deg)}
+#startBox{position:relative;z-index:1;width:min(460px,100%);max-height:96dvh;overflow:auto;background:linear-gradient(155deg,#2b2925ee,#18251fee);border:1px solid #d8b579aa;border-radius:22px;padding:18px;box-shadow:0 16px 55px #000a}
+#start h1{font-size:clamp(23px,5vw,30px);color:#ffd783;margin:12px 0 5px;text-shadow:0 2px 8px #000}
+#start button{border:0;border-radius:14px;background:linear-gradient(135deg,#f3ca75,#a66a2b);color:#28190c;padding:13px 20px;font-size:17px;font-weight:bold}
+.start-art{height:210px;position:relative;overflow:hidden;border-radius:16px;border:1px solid #e5c28b88;background:radial-gradient(ellipse at 50% 78%,#66818a 0 12%,transparent 13%),radial-gradient(ellipse at 52% 40%,#9e493b 0 24%,transparent 25%),linear-gradient(145deg,#d6a18d,#8c5149 55%,#171c22);animation:artBreath 5s ease-in-out infinite alternate}
+.ink-sun{position:absolute;width:170px;height:170px;border-radius:50%;background:#a93f32aa;left:50%;top:18px;transform:translateX(-50%);filter:blur(1px)}
+.ink-cloud{position:absolute;width:180px;height:45px;border:8px solid #eee0cf99;border-left-color:transparent;border-right-color:transparent;border-radius:50%;filter:blur(1px);animation:cloudFloat 7s ease-in-out infinite alternate}
+.cloud-a{left:-25px;bottom:30px}.cloud-b{right:-40px;top:45px;animation-delay:-3s}
+.hero-mark{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);width:78px;height:100px;border-radius:45% 45% 20% 20%;background:linear-gradient(90deg,#473b32,#b38a4d 48%,#3b3330);border:3px solid #e4c27b;box-shadow:0 0 22px #f4d28a77;color:#fff0c8;font-weight:900;font-size:21px;display:flex;align-items:center;justify-content:center;text-shadow:0 2px 5px #000;animation:heroFloat 2.8s ease-in-out infinite}
+.start-caption{position:absolute;left:0;right:0;top:10px;color:#fff0d9;letter-spacing:5px;font-size:12px;text-shadow:0 2px 5px #000}
+.start-label{display:block;text-align:left;margin:10px 0 5px;color:#f4d69a;font-size:13px}
+#playerName,#screenScale{width:100%;padding:11px;border-radius:10px;border:1px solid #d9b77a88;background:#101b1a;color:#fff;font-size:16px}
+.start-actions{display:flex;gap:10px;margin-top:14px}.start-actions button{flex:1}
+#start .secondary-start{background:#4e6659;color:#fff}
+.save-note{margin:10px 0 0;color:#c6c6bd}
+@keyframes mistDrift{to{translate:6vw 12px;scale:1.08}}
+@keyframes artBreath{to{filter:saturate(1.18) brightness(1.08)}}
+@keyframes cloudFloat{to{translate:28px -8px}}
+@keyframes heroFloat{50%{translate:0 -5px}}
 .small{font-size:13px;line-height:1.8;color:#ddd}
 @media(min-width:800px){#controls{opacity:.8}#hint{bottom:18px;left:50%;}}
 </style>
@@ -95,7 +109,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 </div>
 
 <div id="message"></div>
-<div id="inventory"><div id="bag"><h2>🎒 大圣的物资背包</h2><p class="small">选择物品后，可使用、购买或出售。暂不可使用的物品会显示对应操作。</p><div id="bagItems"></div><div id="itemActions"></div><button id="bagClose">关闭背包</button></div></div>
+<div id="inventory"><div id="bag"><h2>🎒 大圣的物资背包</h2><p class="small">选择物品后，可使用、购买或出售。暂不可使用的物品会显示对应操作。</p><div id="bagItems"></div><div id="itemActions"></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
 
 <div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
@@ -123,15 +137,15 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 <div id="skillBanner">这帮孙子吃我一棒</div>
 <div id="start">
  <div id="startBox">
-  <div style="font-size:58px">🐵</div>
+  <div class="start-art"><div class="ink-sun"></div><div class="ink-cloud cloud-a"></div><div class="ink-cloud cloud-b"></div><div class="hero-mark">齐天<br>大圣</div><div class="start-caption">云海翻涌 · 大圣归来</div></div>
   <h1>西游世界：齐天大圣</h1>
-  <p>踏上西游之旅，探索神秘世界！</p>
-  <p class="small">
-   探索花果山、碧水潭、白骨洞和火焰山。<br>
-   收集桃子、草药和金币，挑战各路妖怪。<br>
-   找到牛魔王，成为真正的齐天大圣！
-  </p>
-  <button id="startBtn">开始冒险</button>
+  <p class="small">踏云海、闯妖窟、寻宝物。每一次冒险都从这里继续。</p>
+  <label class="start-label" for="playerName">角色名字</label>
+  <input id="playerName" maxlength="14" placeholder="给孙悟空起个名字" autocomplete="nickname">
+  <label class="start-label" for="screenScale">屏幕大小</label>
+  <select id="screenScale"><option value="0.82">标准视野</option><option value="0.72">画面缩小</option><option value="0.92">画面放大</option></select>
+  <div class="start-actions"><button id="startBtn">开始冒险</button><button id="continueBtn" class="secondary-start">继续上次</button></div>
+  <p class="small save-note" id="saveHint">进度保存在当前设备的浏览器中。</p>
  </div>
 </div>
 
@@ -591,6 +605,10 @@ function drawDragonPalace(){
 function drawLairScene(){
  const LW=LAIR.w,LH=LAIR.h;ctx.save();ctx.translate(-camera.x,-camera.y);
  const g=ctx.createLinearGradient(0,0,0,LH);g.addColorStop(0,"#21182b");g.addColorStop(.55,"#493047");g.addColorStop(1,"#17131e");ctx.fillStyle=g;ctx.fillRect(0,0,LW,LH);
+ // 巢穴四周连续石墙，右下角预留一道明确的金色出口门
+ ctx.fillStyle="#302632";ctx.fillRect(0,0,LW,34);ctx.fillRect(0,0,34,LH);ctx.fillRect(LW-34,0,34,LH);ctx.fillRect(34,LH-34,LW*.84-34,34);ctx.fillRect(LW*.96,LH-34,LW*.04,34);
+ ctx.strokeStyle="#987b73";ctx.lineWidth=5;for(let x=45;x<LW-35;x+=82){ctx.beginPath();ctx.moveTo(x,3);ctx.lineTo(x,31);ctx.stroke();}for(let y=60;y<LH-35;y+=75){ctx.beginPath();ctx.moveTo(3,y);ctx.lineTo(31,y);ctx.moveTo(LW-31,y);ctx.lineTo(LW-3,y);ctx.stroke();}
+ ctx.fillStyle="#d6aa53";ctx.fillRect(LW*.84,LH-42,LW*.12,8);ctx.fillStyle="#ffe6a2";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.fillText("出口通道",LW*.90,LH-52);
  for(let i=0;i<34;i++){const x=i*LW/33;ctx.fillStyle="#66505c";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+35,0);ctx.lineTo(x+18,LH*.28);ctx.closePath();ctx.fill();}
  for(let i=0;i<28;i++){const x=90+(i*197)%(LW-180),y=LH*.22+(i%5)*LH*.12;ctx.fillStyle=i%2?"#5c4054":"#77505a";ctx.beginPath();ctx.moveTo(x-26,y+40);ctx.lineTo(x,y-35-(i%3)*14);ctx.lineTo(x+28,y+40);ctx.closePath();ctx.fill();ctx.fillStyle="#d8a65b";ctx.beginPath();ctx.arc(x,y-10,4,0,Math.PI*2);ctx.fill();}
  ctx.fillStyle="#d5a64b";ctx.font="bold 30px Arial";ctx.textAlign="center";ctx.fillText(lairName+" · 深层洞窟",LW/2,90);
@@ -1068,14 +1086,51 @@ document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefa
 document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
 
+// 本地存档：保存角色、物资、等级和所在场景/坐标
+const SAVE_KEY="xiyou_qitian_save_v1";
+let heroName="齐天大圣";
+function saveProgress(show=true){
+ try{
+  const data={name:heroName,player:{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,level:player.level,xp:player.xp,next:player.next,coins:player.coins,peaches:player.peaches},inventory:{...inventory},sceneMode,lairName,lairReturn:{...lairReturn},returnPoint:{...returnPoint},fireReturnPoint:{...fireReturnPoint},equipment:{...equipment},screenScale:document.getElementById("screenScale")?.value||"0.82",savedAt:Date.now()};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  if(show)showMessage("已保存！下次可在初始页面继续冒险。");
+  return true;
+ }catch(err){if(show)showMessage("保存失败：浏览器存储空间可能不足。");return false;}
+}
+function restoreProgress(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const d=JSON.parse(raw);if(!d||!d.player)return false;
+  heroName=d.name||"齐天大圣";Object.assign(player,d.player);Object.assign(inventory,d.inventory||{});
+  sceneMode=d.sceneMode||"world";lairName=d.lairName||"妖王巢穴";
+  if(d.lairReturn)lairReturn=d.lairReturn;if(d.returnPoint)returnPoint=d.returnPoint;if(d.fireReturnPoint)fireReturnPoint=d.fireReturnPoint;
+  if(d.equipment)Object.assign(equipment,d.equipment);
+  const scale=document.getElementById("screenScale");if(scale&&d.screenScale)scale.value=d.screenScale;
+  applyScreenScale();updateUI();return true;
+ }catch(err){return false;}
+}
+function applyScreenScale(){
+ const v=Number(document.getElementById("screenScale")?.value||"0.82");
+ document.documentElement.style.setProperty("--screen-zoom",String(Math.max(.68,Math.min(.98,v))));
+}
+
+document.getElementById("screenScale").addEventListener("change",applyScreenScale);
+document.getElementById("playerName").addEventListener("input",e=>{heroName=e.target.value.trim()||"齐天大圣";});
+const hasSavedProgress=!!localStorage.getItem(SAVE_KEY);
+if(hasSavedProgress){try{const old=JSON.parse(localStorage.getItem(SAVE_KEY));document.getElementById("playerName").value=old.name||"";document.getElementById("saveHint").textContent="发现上次的冒险记录，可以继续上次进度。";}catch(_){}}
+document.getElementById("continueBtn").onclick=()=>{
+ if(!restoreProgress()){showMessage("没有找到可继续的存档");return;}
+ heroName=document.getElementById("playerName").value.trim()||heroName;
+ started=true;document.getElementById("start").style.display="none";
+ showMessage("欢迎回来，"+heroName+"！已回到上次保存的位置。");
+};
 document.getElementById("startBtn").onclick=()=>{
- if(player.hp<=0){
-  player.hp=player.maxHp;player.x=330;player.y=330;
-  enemies.forEach(e=>e.alive=true);
- }
- started=true;
- document.getElementById("start").style.display="none";
- showMessage("冒险开始！使用巨棒横扫，让金箍棒巨大化并旋转一圈！");
+ heroName=document.getElementById("playerName").value.trim()||"齐天大圣";
+ applyScreenScale();
+ if(player.hp<=0){player.hp=player.maxHp;player.x=330;player.y=330;sceneMode="world";enemies.forEach(e=>e.alive=true);}
+ started=true;document.getElementById("start").style.display="none";
+ saveProgress(false);
+ showMessage(heroName+"，冒险开始！祝你一路顺利！");
 };
 
 updateUI();
@@ -1108,6 +1163,9 @@ function renderBag(){
 }
 document.getElementById("inventoryBtn").onclick=()=>{renderBag();document.getElementById("inventory").style.display="flex";};
 document.getElementById("bagClose").onclick=()=>document.getElementById("inventory").style.display="none";
+document.getElementById("saveProgressBtn").onclick=()=>saveProgress(true);
+setInterval(()=>{if(started)saveProgress(false);},10000);
+addEventListener("pagehide",()=>{if(started)saveProgress(false);});
 document.getElementById("inventory").addEventListener("pointerdown",e=>{if(e.target.id==="inventory")document.getElementById("inventory").style.display="none";});
 document.getElementById("inventory").addEventListener("touchmove",e=>e.stopPropagation(),{passive:true});
 
