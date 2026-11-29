@@ -423,18 +423,18 @@ function movePlayer(dt){
 
 function sceneBounds(){if(sceneMode==="cave")return {w:CAVE.w,h:CAVE.h};if(sceneMode==="lair")return {w:LAIR.w,h:LAIR.h};if(sceneMode==="world")return WORLD;return {w:W,h:H};}
 function applyKnockback(vx,vy,distance,duration=900){
- // 受击只播放震动与短暂无敌，不改变坐标，避免被大型怪物撞出地图或镜头。
- const b=sceneBounds();knockbackOrigin={x:player.x,y:player.y,scene:sceneMode};
- if(!Number.isFinite(player.x)||!Number.isFinite(player.y)){
-  const safe=lastSafePosition.scene===sceneMode?lastSafePosition:{x:Math.min(330,b.w/2),y:Math.min(330,b.h/2),scene:sceneMode};
-  player.x=safe.x;player.y=safe.y;
- }
+ // 取消击飞：只向受击反方向轻微挪动几像素，不跳起、不飞出画面。
+ const b=sceneBounds(),len=Math.hypot(vx,vy)||1,step=8;
+ const nx=player.x+(vx/len)*step,ny=player.y+(vy/len)*step;
+ player.x=Math.max(72,Math.min(b.w-72,nx));
+ player.y=Math.max(65,Math.min(b.h-45,ny));
  touch.x=0;touch.y=0;keys={};player.jumpTime=0;
- knockbackUntil=performance.now()+500;knockbackDisplayUntil=performance.now()+1500;
- player.invincible=Math.max(player.invincible,1600);
+ knockbackUntil=performance.now()+250;
+ knockbackDisplayUntil=0;
+ player.invincible=Math.max(player.invincible,1200);
  player.hp=Math.max(1,player.hp);
  lastSafePosition={x:player.x,y:player.y,scene:sceneMode};
- showMessage("受到重击！大圣留在原地，没有被撞走！");
+ showMessage("受到攻击！大圣只是短暂后退了一小步！");
 }
 function drawKnockbackMarker(){
  if(performance.now()>knockbackDisplayUntil)return;
@@ -455,7 +455,7 @@ function updateEnemies(dt){
    player.hp=Math.max(1,player.hp-7);player.invincible=1150;e.attack=8200;showMessage("芭蕉扇只发动了一次！大圣已瞬移到安全落点。");
   }else if(player.invincible<=0&&e.name==="哥斯拉"&&d<180&&e.attack<=0){
    effects.push({x:player.x,y:player.y,r:190,t:560,type:"impact"});player.hp=Math.max(1,player.hp-18);player.invincible=1600;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,105,1400);e.attack=2800;showMessage("哥斯拉猛撞过来！大圣被撞飞！");
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,105,1400);e.attack=2800;showMessage("哥斯拉猛撞过来！大圣只是后退了一小步！");
   }else if(player.invincible<=0&&e.name==="哥斯拉"&&d<700&&e.attack<=0){
    effects.push({x:e.x,y:e.y,r:20,t:420,type:"laser",x2:player.x,y2:player.y});
    player.hp=Math.max(1,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
@@ -463,11 +463,11 @@ function updateEnemies(dt){
    effects.push({x:player.x,y:player.y,r:150,t:520,type:"impact"});
    player.hp=Math.max(1,player.hp-18);player.invincible=1600;player.jumpTime=850;
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,110,1400);
-   e.attack=2600;showMessage("金刚重拳砸来！大圣被震飞到半空！");
+   e.attack=2600;showMessage("金刚重拳砸来！大圣只是后退了一小步！");
   }else if(player.invincible<=0&&e.name==="牛魔王"&&d<240&&e.attack<=0){
    effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(1,player.hp-20);player.invincible=1600;player.jumpTime=650;
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,100,1400);
-   e.attack=2800;showMessage("牛魔王举起铁棒，从天而降重击！");
+   e.attack=2800;showMessage("牛魔王举起铁棒重击！大圣只是后退了一小步！");
   }else if(d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){player.hp=Math.max(1,player.hp-e.damage);player.invincible=900;e.attack=1100;showMessage(e.name+"攻击了你！");}
   e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;
   if(player.hp<=0){player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");started=false;document.getElementById("start").style.display="flex";document.querySelector("#start h1").textContent="冒险暂时结束";document.getElementById("startBtn").textContent="重新开始";break;}
@@ -959,7 +959,7 @@ function drawMiniMap(){
 function render(){
  ctx.clearRect(0,0,W,H);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(VIEW_ZOOM,VIEW_ZOOM);ctx.translate(-W/2,-H/2);
- drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();drawKnockbackMarker();
+ drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();
  ctx.restore();
  if(sceneMode==="world")drawMiniMap();
 }
