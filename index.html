@@ -150,7 +150,7 @@ addEventListener("resize",resize);resize();
 const WORLD={w:3600,h:2700};
 const CAVE={get w(){return W*2.6;},get h(){return H*2.2;}};
 const LAIR={get w(){return W*2.2;},get h(){return H*1.8;}};
-let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,lairReturn={x:330,y:330},lairName="妖王巢穴";
+let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,knockbackDisplayUntil=0,lastSafePosition={x:330,y:330,scene:"world"},knockbackOrigin={x:330,y:330},lairReturn={x:330,y:330},lairName="妖王巢穴";
 let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
  x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160,
@@ -405,6 +405,20 @@ function movePlayer(dt){
  if(swimming&&Math.random()<.18)effects.push({x:player.x,y:player.y+12,r:18,t:260,type:"waterSplash"});
 }
 
+function sceneBounds(){if(sceneMode==="cave")return {w:CAVE.w,h:CAVE.h};if(sceneMode==="lair")return {w:LAIR.w,h:LAIR.h};if(sceneMode==="world")return WORLD;return {w:W,h:H};}
+function applyKnockback(vx,vy,distance,duration=1100){
+ const b=sceneBounds();knockbackOrigin={x:player.x,y:player.y};
+ player.x=Math.max(72,Math.min(b.w-72,player.x+vx*distance));player.y=Math.max(65,Math.min(b.h-45,player.y+vy*distance));
+ knockbackUntil=performance.now()+duration;knockbackDisplayUntil=performance.now()+2600;player.invincible=Math.max(player.invincible,duration);player.jumpTime=Math.max(player.jumpTime,420);
+ showMessage("大圣被吹飞了！位置追踪已开启。");
+}
+function drawKnockbackMarker(){
+ if(performance.now()>knockbackDisplayUntil)return;
+ const x=player.x-camera.x,y=player.y-camera.y,visible=x>28&&x<W-28&&y>28&&y<H-28;
+ ctx.save();
+ if(!visible){const cx=W/2,cy=H/2,dx=x-cx,dy=y-cy,scale=Math.min(W*.43/Math.max(1,Math.abs(dx)),H*.40/Math.max(1,Math.abs(dy)));ctx.translate(cx+dx*scale,cy+dy*scale);ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle="#fff06a";ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-12,-11);ctx.lineTo(-8,0);ctx.lineTo(-12,11);ctx.closePath();ctx.fill();}
+ ctx.fillStyle="#1b1710dd";ctx.fillRect(W/2-118,12,236,38);ctx.strokeStyle="#ffd75b";ctx.lineWidth=2;ctx.strokeRect(W/2-118,12,236,38);ctx.fillStyle="#fff0a3";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.fillText("大圣位置："+Math.round(player.x)+", "+Math.round(player.y),W/2,36);ctx.restore();
+}
 function updateEnemies(dt){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
@@ -413,22 +427,22 @@ function updateEnemies(dt){
   if(player.invincible<=0&&e.name==="铁扇公主"&&d<520&&e.attack<=0){
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);
    effects.push({x:e.x,y:e.y,r:Math.min(520,d+180),t:620,type:"fanWind",angle:Math.atan2(vy,vx)});
-   player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*24));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*24));knockbackUntil=performance.now()+1600;
+   applyKnockback(vx,vy,115,1400);
    player.hp=Math.max(0,player.hp-12);player.invincible=1600;e.attack=2400;showMessage("铁扇公主挥动芭蕉扇！狂风阻挡并吹飞了你！");
   }else if(player.invincible<=0&&e.name==="哥斯拉"&&d<180&&e.attack<=0){
    effects.push({x:player.x,y:player.y,r:190,t:560,type:"impact"});player.hp=Math.max(0,player.hp-18);player.invincible=1600;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*24));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*24));knockbackUntil=performance.now()+1600;e.attack=2800;showMessage("哥斯拉猛撞过来！大圣被撞飞！");
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,105,1400);e.attack=2800;showMessage("哥斯拉猛撞过来！大圣被撞飞！");
   }else if(player.invincible<=0&&e.name==="哥斯拉"&&d<700&&e.attack<=0){
    effects.push({x:e.x,y:e.y,r:20,t:420,type:"laser",x2:player.x,y2:player.y});
    player.hp=Math.max(0,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
   }else if(player.invincible<=0&&e.name==="金刚"&&d<180&&e.attack<=0){
    effects.push({x:player.x,y:player.y,r:150,t:520,type:"impact"});
    player.hp=Math.max(0,player.hp-18);player.invincible=1600;player.jumpTime=850;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*24));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*24));knockbackUntil=performance.now()+1600;
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,110,1400);
    e.attack=2600;showMessage("金刚重拳砸来！大圣被震飞到半空！");
   }else if(player.invincible<=0&&e.name==="牛魔王"&&d<240&&e.attack<=0){
    effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(0,player.hp-20);player.invincible=1600;player.jumpTime=650;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);player.x=Math.max(65,Math.min(WORLD.w-65,player.x+vx*22));player.y=Math.max(65,Math.min(WORLD.h-65,player.y+vy*22));knockbackUntil=performance.now()+1600;
+   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,100,1400);
    e.attack=2800;showMessage("牛魔王举起铁棒，从天而降重击！");
   }else if(d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){player.hp=Math.max(0,player.hp-e.damage);player.invincible=900;e.attack=1100;showMessage(e.name+"攻击了你！");}
   e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;
@@ -438,6 +452,8 @@ function updateEnemies(dt){
 function update(dt){
  if(!started||activeDialog)return;
  if(performance.now()<knockbackUntil)player.invincible=Math.max(player.invincible,100);
+ const bounds=sceneBounds();if(!Number.isFinite(player.x)||!Number.isFinite(player.y)||player.x<0||player.y<0||player.x>bounds.w||player.y>bounds.h){player.x=Math.max(72,Math.min(bounds.w-72,lastSafePosition.x));player.y=Math.max(65,Math.min(bounds.h-45,lastSafePosition.y));knockbackDisplayUntil=performance.now()+3000;showMessage("已将大圣从地图边缘安全找回！");}
+ if(performance.now()>knockbackUntil&&Math.hypot(player.x-lastSafePosition.x,player.y-lastSafePosition.y)<420)lastSafePosition={x:player.x,y:player.y,scene:sceneMode};
  movePlayer(dt);updateEnemies(dt);
  player.attackTime=Math.max(0,player.attackTime-dt);
  for(const ef of effects){if(ef.type!=="flyingRod")continue;ef.x+=ef.vx*dt/16.67;ef.y+=ef.vy*dt/16.67;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;if(Math.hypot(e.x-ef.x,e.y-ef.y)<e.r+22){e.hp-=95;e.burnUntil=performance.now()+5000;e.burnTick=500;e.hitFlash=300;ef.t=0;effects.push({x:ef.x,y:ef.y,r:30,t:450,type:"impact"});if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}break;}}}
@@ -607,8 +623,8 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  // 采用固定的四方向角色视图，不再把整个人物按移动角度旋转：向下正面、向上背面、左右侧面。
  if(side&&fx<0)ctx.scale(-1,1);
  const leg=Math.sin(phase/75)*.72;
- const armor=kind==="hero"?"#e8b332":kind==="boss"?"#873b32":kind==="skeleton"?"#c8c2b9":kind==="spider"?"#71469b":"#4d8c48";
- const trim=kind==="hero"?"#fff0a0":kind==="boss"?"#f3a15a":"#d9d0bd";
+ const armor=kind==="hero"?"#252a31":kind==="boss"?"#873b32":kind==="skeleton"?"#c8c2b9":kind==="spider"?"#71469b":"#4d8c48";
+ const trim=kind==="hero"?"#b78a48":kind==="boss"?"#f3a15a":"#d9d0bd";
  const skin=kind==="hero"?"#b66b32":kind==="skeleton"?"#e1d9cc":kind==="spider"?"#9b6ab0":"#8d613b";
  // 双腿和护胫
  ctx.lineCap="round";
@@ -620,21 +636,21 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  ctx.beginPath();ctx.roundRect(2-Math.sin(leg)*8,23,13,7,3);ctx.fill();
  // 披风：悟空背后展开的深红战袍，背面也保留披风轮廓
  if(kind==="hero"||kind==="boss"){
-  ctx.fillStyle=kind==="hero"?"#8f1e19":"#4a211d";
+  ctx.fillStyle=kind==="hero"?"#641b20":"#4a211d";
   ctx.beginPath();ctx.moveTo(-10,-13);ctx.quadraticCurveTo(-42,-6,-48,17);ctx.quadraticCurveTo(-35,27,-18,13);ctx.quadraticCurveTo(-6,8,-9,5);ctx.closePath();ctx.fill();
-  ctx.fillStyle=kind==="hero"?"#c33a27":"#7a3024";
+  ctx.fillStyle=kind==="hero"?"#a72a2d":"#7a3024";
   ctx.beginPath();ctx.moveTo(-8,-12);ctx.quadraticCurveTo(-24,-2,-27,13);ctx.lineTo(-9,5);ctx.closePath();ctx.fill();
  }
  // 胴甲、腰带、护心镜
  ctx.fillStyle=armor;ctx.beginPath();ctx.roundRect(-14,-10,28,26,7);ctx.fill();
  ctx.strokeStyle=trim;ctx.lineWidth=2.2;ctx.stroke();
- ctx.fillStyle=trim;ctx.beginPath();ctx.moveTo(-11,-5);ctx.lineTo(0,1);ctx.lineTo(11,-5);ctx.lineTo(8,7);ctx.lineTo(0,12);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#b58a50";ctx.beginPath();ctx.moveTo(-11,-5);ctx.lineTo(0,1);ctx.lineTo(11,-5);ctx.lineTo(8,7);ctx.lineTo(0,12);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.strokeStyle="#171a20";ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle="#b98e55";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-10,-2);ctx.lineTo(-5,8);ctx.moveTo(10,-2);ctx.lineTo(5,8);ctx.stroke();
  ctx.fillStyle="#8b421e";ctx.fillRect(-14,12,28,4);
  ctx.fillStyle="#f7d76a";ctx.fillRect(-3,11,6,6);
  // 肩甲和手臂
  ctx.fillStyle=armor;
- ctx.beginPath();ctx.ellipse(-15,-7,8,7,-.25,0,Math.PI*2);ctx.fill();
- ctx.beginPath();ctx.ellipse(15,-7,8,7,.25,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(-15,-7,9,8,-.25,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#b78a48";ctx.lineWidth=2;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(15,-7,9,8,.25,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#b78a48";ctx.lineWidth=2;ctx.stroke();
  ctx.strokeStyle=skin;ctx.lineWidth=7;
  const swing=action>0?Math.sin((1-action/430)*Math.PI*2)*1.1:leg*.35;
  ctx.beginPath();ctx.moveTo(-13,-5);ctx.lineTo(-19+Math.sin(swing)*3,7);ctx.stroke();
@@ -644,7 +660,7 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  ctx.beginPath();ctx.arc(19+Math.sin(swing)*3,8,4,0,Math.PI*2);ctx.fill();
  // 头和颈部
  ctx.fillStyle=skin;ctx.fillRect(-4,-16,8,8);
- ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-24,12,14,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(0,-24,12,14,0,0,Math.PI*2);ctx.fill();if(kind==="hero"){ctx.fillStyle="#7a482c";for(let i=0;i<9;i++){const a=Math.PI+(i/8)*Math.PI;ctx.beginPath();ctx.arc(Math.cos(a)*13,-24+Math.sin(a)*13,2.2,0,Math.PI*2);ctx.fill();}}
  if(kind==="hero"){
   // 立体猴王面部：眉骨、眼球高光、鼻梁鼻孔、嘴唇与毛发层次
   ctx.fillStyle="#d99555";ctx.beginPath();ctx.ellipse(0,-24,14,15,0,0,Math.PI*2);ctx.fill();
@@ -662,7 +678,7 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
   ctx.fillStyle="#6d351d";ctx.beginPath();ctx.arc(0,-18,2,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#c98248";ctx.beginPath();ctx.ellipse(-13,-25,5,7,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-25,5,7,0,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle="#ffdf55";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-29,13,Math.PI,Math.PI*2);ctx.stroke();
-  ctx.fillStyle="#a7191d";ctx.beginPath();ctx.moveTo(0,-41);ctx.quadraticCurveTo(9,-58,17,-52);ctx.quadraticCurveTo(11,-42,4,-37);ctx.fill();
+  ctx.fillStyle="#75171d";ctx.beginPath();ctx.moveTo(0,-41);ctx.quadraticCurveTo(9,-58,17,-52);ctx.quadraticCurveTo(11,-42,4,-37);ctx.fill();ctx.strokeStyle="#c08b4b";ctx.lineWidth=1.5;ctx.stroke();
  }
  // 头盔 / 头冠
  ctx.fillStyle=armor;ctx.beginPath();ctx.arc(0,-28,13,Math.PI,Math.PI*2);ctx.lineTo(13,-23);ctx.lineTo(-13,-23);ctx.closePath();ctx.fill();
@@ -849,7 +865,7 @@ function drawEnemies(){
 }
 function drawPlayer(){
  const x=player.x-camera.x,y=player.y-camera.y;
- if(player.invincible>0&&Math.floor(player.invincible/100)%2===0)return;
+ if(player.invincible>0&&Math.floor(player.invincible/100)%2===0)ctx.globalAlpha=.48;
  const moving=!!(touch.x||touch.y||keys["ArrowUp"]||keys["ArrowDown"]||keys["ArrowLeft"]||keys["ArrowRight"]||keys["w"]||keys["a"]||keys["s"]||keys["d"]);
  const phase=moving?player.walkTime:0;
  const jumping=player.jumpTime>0||player.skillAnim>0;
@@ -859,7 +875,7 @@ function drawPlayer(){
   const spin=performance.now()/75,handX=x+player.faceX*27-player.faceY*5,handY=y-lift-28+player.faceY*18;
   ctx.save();ctx.translate(handX,handY);ctx.rotate(spin);ctx.strokeStyle="#ffd84d";ctx.lineWidth=8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(34,0);ctx.stroke();ctx.strokeStyle="#fff5b2";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-25,-5);ctx.lineTo(-25,5);ctx.moveTo(25,-5);ctx.lineTo(25,5);ctx.stroke();ctx.restore();
  }
- ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-68-lift);ctx.textAlign="left";
+ ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-68-lift);ctx.textAlign="left";ctx.globalAlpha=1;
 }
 function drawEffects(){
  for(const ef of effects){
@@ -903,7 +919,7 @@ function drawMiniMap(){
 
 function render(){
  ctx.clearRect(0,0,W,H);
- drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();if(sceneMode==="world")drawMiniMap();
+ drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();drawKnockbackMarker();if(sceneMode==="world")drawMiniMap();
 }
 
 function loop(t){
