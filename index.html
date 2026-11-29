@@ -322,7 +322,7 @@ function skill(){
 }
 function cloneSkill(){
  if(!started||player.level<3||player.cloneSkillTime>0||player.hp<=0){showMessage(player.level<3?"升到3级后解锁金箍棒分身！":"金箍棒分身正在冷却！");return;}
- player.cloneSkillTime=12000;player.cloneSkillAnim=5000;
+ player.cloneSkillTime=30000;player.cloneSkillAnim=5000;
  effects.push({x:player.x,y:player.y,r:520,t:5000,type:"cloneStorm"});
  for(let i=0;i<480;i++){const a=Math.random()*Math.PI*2,speed=7+Math.random()*5;effects.push({x:player.x,y:player.y,r:13,t:1900,type:"flyingRod",vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,fire:true});}
  showMessage("金箍棒分身十倍增援！480根如意金箍棒同时飞出！");
@@ -423,8 +423,18 @@ function movePlayer(dt){
 
 function sceneBounds(){if(sceneMode==="cave")return {w:CAVE.w,h:CAVE.h};if(sceneMode==="lair")return {w:LAIR.w,h:LAIR.h};if(sceneMode==="world")return WORLD;return {w:W,h:H};}
 function applyKnockback(vx,vy,distance,duration=900){
- const b=sceneBounds();knockbackOrigin={x:player.x,y:player.y,scene:sceneMode};const len=Math.hypot(vx,vy)||1,travel=Math.min(24,Math.max(10,distance*.1));
- player.x=Math.max(90,Math.min(b.w-90,player.x+(vx/len)*travel));player.y=Math.max(80,Math.min(b.h-65,player.y+(vy/len)*travel));touch.x=0;touch.y=0;keys={};player.jumpTime=0;knockbackUntil=performance.now()+500;knockbackDisplayUntil=performance.now()+1500;player.invincible=Math.max(player.invincible,1100);lastSafePosition={x:player.x,y:player.y,scene:sceneMode};showMessage("受到重击！大圣稳稳落地，没有被撞飞！");
+ // 受击只播放震动与短暂无敌，不改变坐标，避免被大型怪物撞出地图或镜头。
+ const b=sceneBounds();knockbackOrigin={x:player.x,y:player.y,scene:sceneMode};
+ if(!Number.isFinite(player.x)||!Number.isFinite(player.y)){
+  const safe=lastSafePosition.scene===sceneMode?lastSafePosition:{x:Math.min(330,b.w/2),y:Math.min(330,b.h/2),scene:sceneMode};
+  player.x=safe.x;player.y=safe.y;
+ }
+ touch.x=0;touch.y=0;keys={};player.jumpTime=0;
+ knockbackUntil=performance.now()+500;knockbackDisplayUntil=performance.now()+1500;
+ player.invincible=Math.max(player.invincible,1600);
+ player.hp=Math.max(1,player.hp);
+ lastSafePosition={x:player.x,y:player.y,scene:sceneMode};
+ showMessage("受到重击！大圣留在原地，没有被撞走！");
 }
 function drawKnockbackMarker(){
  if(performance.now()>knockbackDisplayUntil)return;
