@@ -591,6 +591,10 @@ function drawFanCave(){
  for(let i=0;i<12;i++){let x=i*W/11;ctx.fillStyle="#9b4b27";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+50,0);ctx.lineTo(x+25,H*.3);ctx.closePath();ctx.fill();}
  ctx.fillStyle="#ed4c18";ctx.beginPath();ctx.ellipse(W*.52,H*.83,W*.48,H*.12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#ffbd32";ctx.beginPath();ctx.ellipse(W*.52,H*.83,W*.35,H*.06,0,0,Math.PI*2);ctx.fill();
  for(let i=0;i<8;i++){let x=W*.18+i*W*.09;ctx.strokeStyle="#ff9b29";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x,H*.7);ctx.bezierCurveTo(x-20,H*.55,x+20,H*.45,x,H*.25);ctx.stroke();}
+ // 芭蕉洞石墙与出口门：四边围合，右下角留出可通行的门洞
+ ctx.fillStyle="#2a171b";ctx.fillRect(0,0,W,24);ctx.fillRect(0,0,24,H);ctx.fillRect(W-24,0,24,H);ctx.fillRect(24,H-24,W*.80-24,24);ctx.fillRect(W*.96,H-24,W*.04,24);
+ ctx.strokeStyle="#bd7850";ctx.lineWidth=4;for(let x=35;x<W-25;x+=64){ctx.beginPath();ctx.moveTo(x,2);ctx.lineTo(x,22);ctx.stroke();}for(let y=45;y<H-25;y+=62){ctx.beginPath();ctx.moveTo(2,y);ctx.lineTo(22,y);ctx.moveTo(W-22,y);ctx.lineTo(W-2,y);ctx.stroke();}
+ ctx.fillStyle="#e7b85a";ctx.fillRect(W*.84,H-31,W*.12,7);ctx.fillStyle="#fff0b5";ctx.font="bold 13px Arial";ctx.textAlign="center";ctx.fillText("出口",W*.90,H-40);
  ctx.fillStyle="#b33d39";ctx.fillRect(W*.35,H*.48,W*.3,H*.2);ctx.fillStyle="#f1c36c";ctx.font="bold 20px Arial";ctx.textAlign="center";ctx.fillText("芭蕉洞·内殿",W/2,H*.4);ctx.font="14px Arial";ctx.fillText("岩浆池与热风通道",W/2,H*.45);ctx.fillText("靠近右下出口按拾取离开",W/2,H*.93);ctx.textAlign="left";
 }
 function drawDragonPalace(){
@@ -621,6 +625,9 @@ function drawCaveScene(){
  const bg=ctx.createLinearGradient(0,0,0,CH);bg.addColorStop(0,"#102e43");bg.addColorStop(.55,"#31566a");bg.addColorStop(1,"#182b30");ctx.fillStyle=bg;ctx.fillRect(0,0,CW,CH);
  ctx.fillStyle="#263b42";ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(CW*.18,CH*.12);ctx.lineTo(CW*.34,0);ctx.lineTo(CW*.55,CH*.1);ctx.lineTo(CW*.74,0);ctx.lineTo(CW,0);ctx.lineTo(CW,CH*.22);ctx.lineTo(0,CH*.25);ctx.closePath();ctx.fill();
  for(let i=0;i<24;i++){let x=i*CW/23;ctx.fillStyle="#718b88";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+18,0);ctx.lineTo(x+9,28+(i%3)*15);ctx.closePath();ctx.fill();}
+ // 水帘洞石砌围墙，瀑布侧留出通往外界的宽出口
+ ctx.fillStyle="#263b42";ctx.fillRect(0,0,CW,30);ctx.fillRect(0,0,30,CH);ctx.fillRect(0,CH-30,CW*.82,30);ctx.fillRect(CW-30,0,30,CH*.55);ctx.fillRect(CW-30,CH*.88,30,CH*.12);
+ ctx.strokeStyle="#91aaa5";ctx.lineWidth=4;for(let x=42;x<CW-35;x+=90){ctx.beginPath();ctx.moveTo(x,2);ctx.lineTo(x,28);ctx.stroke();}for(let y=45;y<CH-35;y+=80){ctx.beginPath();ctx.moveTo(2,y);ctx.lineTo(28,y);ctx.stroke();}
  const wx=CW*.76;ctx.fillStyle="#9ceaffbb";ctx.fillRect(wx,0,CW*.24,CH*.72);
  for(let i=0;i<35;i++){let x=wx+(i*31)%(CW*.23);ctx.strokeStyle=i%2?"#e3fbff":"#4ab6d8";ctx.lineWidth=4+(i%3);ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x-12,CH*.2,x+12,CH*.4,x,CH*.72);ctx.stroke();}
  ctx.fillStyle="#d7f8ff";ctx.beginPath();ctx.ellipse(wx+CW*.12,CH*.73,CW*.16,22,0,0,Math.PI*2);ctx.fill();
