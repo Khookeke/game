@@ -14,8 +14,8 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
  display:flex;justify-content:space-between;align-items:flex-start;
  pointer-events:none;gap:8px
 }
-.panel{background:#17251ddd;border:1px solid #ffffff55;border-radius:12px;padding:9px 12px;font-size:13px}
-#stats{min-width:170px}
+.panel{background:#17251eee;border:1px solid #ffffff66;border-radius:14px;padding:11px 14px;font-size:15px;box-shadow:0 3px 12px #0005}
+#stats{min-width:190px}
 .bar{height:10px;background:#444;border-radius:8px;overflow:hidden;margin:5px 0}
 #hp{height:100%;width:100%;background:#ed4c4c}
 #xp{height:100%;width:0;background:#53c9ef}
@@ -30,8 +30,8 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 #dialog{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);width:min(520px,calc(100vw - 28px));background:linear-gradient(145deg,#30251bfa,#17251df5);border:2px solid #d7ad59;border-radius:16px;padding:14px 16px;display:none;z-index:5;box-shadow:0 8px 30px #0009}
 #dialog strong{color:#ffd879;font-size:16px}#dialog p{font-size:14px;line-height:1.7;margin:8px 0 12px}#dialog button{background:#c78d36;color:#24180b;border:0;border-radius:9px;padding:8px 16px;font-weight:bold;margin-right:8px}
 #controls{position:fixed;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
-#pad{width:172px;height:172px;border-radius:50%;background:#17251dcc;border:2px solid #f4d58a88;position:relative;pointer-events:auto;touch-action:none;display:block;flex:none}
-.dir{position:absolute;width:54px;height:54px;border:1px solid #fff8;border-radius:12px;background:linear-gradient(145deg,#e9c36c,#81551f);color:#fff;font-size:20px;font-weight:bold;touch-action:none;user-select:none}
+#pad{width:188px;height:188px;border-radius:50%;background:#17251dcc;border:2px solid #f4d58a88;position:relative;pointer-events:auto;touch-action:none;display:block;flex:none}
+.dir{position:absolute;width:60px;height:60px;border:1px solid #fff8;border-radius:12px;background:linear-gradient(145deg,#e9c36c,#81551f);color:#fff;font-size:20px;font-weight:bold;touch-action:none;user-select:none}
 .dir:active{filter:brightness(1.35);transform:scale(.96)}
 .dir.up{left:58px;top:5px}.dir.down{left:58px;bottom:5px}.dir.left{left:5px;top:58px}.dir.right{right:5px;top:58px}
 #stick{display:none}
@@ -42,8 +42,8 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
  user-select:none;touch-action:none
 }
 .control:active{background:#b77b28}
-#actions{display:flex;gap:9px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:flex-end;max-width:340px}
-#inventoryBtn{background:#6b5728dd;width:58px;height:58px;border-radius:14px;font-size:12px;font-weight:bold}
+#actions{display:flex;gap:10px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:flex-end;max-width:390px}
+#inventoryBtn{background:#6b5728dd;width:64px;height:64px;border-radius:14px;font-size:13px;font-weight:bold}
 #inventory{position:fixed;inset:0;background:#07130dcc;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
 #bag{width:min(560px,100%);max-height:82dvh;overflow:auto;background:linear-gradient(145deg,#293b2d,#171f1a);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b}
 #bag h2{margin:0 0 10px;color:#ffd879}
@@ -54,13 +54,13 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 #itemActions button,#bagClose{border:0;border-radius:9px;padding:10px 14px;background:#c78d36;color:#24180b;font-weight:bold}
 #bagClose{background:#59685c;color:white;margin-top:12px}
 @media(max-width:520px){#pad{width:154px;height:154px}.dir{width:48px;height:48px}.dir.up{left:53px;top:4px}.dir.down{left:53px;bottom:4px}.dir.left{left:4px;top:53px}.dir.right{right:4px;top:53px}#actions{max-width:250px;gap:7px}.action{width:56px;height:56px}#inventoryBtn{width:56px;height:56px}}
-.action{width:64px;height:64px;border-radius:50%;font-size:13px;font-weight:bold}
+.action{width:70px;height:70px;border-radius:50%;font-size:14px;font-weight:bold}
 #attack{background:#a33b32dd}
 #skill{background:#286cbbdd}
-#pick{background:#997329dd;width:50px;height:50px}
-#jump{background:#8b5bb8dd;width:50px;height:50px}
+#pick{background:#997329dd;width:56px;height:56px}
+#jump{background:#8b5bb8dd;width:56px;height:56px}
 #hint{
- position:fixed;bottom:145px;left:50%;transform:translateX(-50%);
+ position:fixed;bottom:155px;left:50%;transform:translateX(-50%);
  color:white;background:#17251dbb;border-radius:10px;padding:7px 12px;
  font-size:12px;text-align:center;pointer-events:none;white-space:nowrap
 }
@@ -138,6 +138,8 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 let W=0,H=0;
+// 画面缩放：让角色和场景在 iPad 上更清楚，同时保持画面居中
+const VIEW_ZOOM=1.12;
 function resize(){
  W=canvas.width=innerWidth*devicePixelRatio;
  H=canvas.height=innerHeight*devicePixelRatio;
@@ -477,9 +479,9 @@ function update(dt){
  player.invincible=Math.max(0,player.invincible-dt);
  for(const ef of effects)ef.t-=dt;
  effects=effects.filter(e=>e.t>0);
- if(sceneMode==="world"){camera.x=Math.max(0,Math.min(WORLD.w-W,(player.x-W/2)));camera.y=Math.max(0,Math.min(WORLD.h-H,(player.y-H/2)));}
- else if(sceneMode==="cave"){caveCamX=Math.max(0,Math.min(CAVE.w-W,player.x-W*.45));caveCamY=Math.max(0,Math.min(CAVE.h-H,player.y-H*.5));camera.x=caveCamX;camera.y=caveCamY;}
- else if(sceneMode==="lair"){camera.x=Math.max(0,Math.min(LAIR.w-W,player.x-W*.45));camera.y=Math.max(0,Math.min(LAIR.h-H,player.y-H*.5));}
+ if(sceneMode==="world"){const vw=W/VIEW_ZOOM,vh=H/VIEW_ZOOM;camera.x=Math.max(0,Math.min(WORLD.w-vw,player.x-vw/2));camera.y=Math.max(0,Math.min(WORLD.h-vh,player.y-vh/2));}
+ else if(sceneMode==="cave"){const vw=W/VIEW_ZOOM,vh=H/VIEW_ZOOM;caveCamX=Math.max(0,Math.min(CAVE.w-vw,player.x-vw*.45));caveCamY=Math.max(0,Math.min(CAVE.h-vh,player.y-vh*.5));camera.x=caveCamX;camera.y=caveCamY;}
+ else if(sceneMode==="lair"){const vw=W/VIEW_ZOOM,vh=H/VIEW_ZOOM;camera.x=Math.max(0,Math.min(LAIR.w-vw,player.x-vw*.45));camera.y=Math.max(0,Math.min(LAIR.h-vh,player.y-vh*.5));}
  else{camera.x=0;camera.y=0;}
  updateUI();
 }
@@ -933,7 +935,7 @@ function drawEffects(){
 }
 
 function drawMiniMap(){
- const mw=125,mh=94,x=W-mw-12,y=H-120;
+ const mw=160,mh=120,x=W-mw-14,y=H-145;
  ctx.fillStyle="#14251dcc";ctx.fillRect(x,y,mw,mh);
  ctx.strokeStyle="#ffffff99";ctx.strokeRect(x,y,mw,mh);
  for(const z of zones){
@@ -946,7 +948,10 @@ function drawMiniMap(){
 
 function render(){
  ctx.clearRect(0,0,W,H);
- drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();drawKnockbackMarker();if(sceneMode==="world")drawMiniMap();
+ ctx.save();ctx.translate(W/2,H/2);ctx.scale(VIEW_ZOOM,VIEW_ZOOM);ctx.translate(-W/2,-H/2);
+ drawWorld();if(sceneMode==="world"){drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();drawKnockbackMarker();
+ ctx.restore();
+ if(sceneMode==="world")drawMiniMap();
 }
 
 function loop(t){
