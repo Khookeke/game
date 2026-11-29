@@ -115,6 +115,7 @@ body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei"
   <button class="control action" id="attack">⚔️<br>攻击</button>
   <button class="control action" id="skill">巨棒<br>横扫</button>
   <button class="control action" id="cloneSkill" style="display:none">金箍棒<br>分身</button>
+  <button class="control action" id="thunderSkill" style="display:none;background:#155b9bdd">⚡天雷</button>
  </div>
 </div>
 
@@ -154,7 +155,7 @@ let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,knockba
 let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const player={
  x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160,
- level:1,xp:0,next:100,coins:0,peaches:0,cloneSkillUnlocked:false,cloneSkillTime:0,cloneSkillAnim:0,
+ level:1,xp:0,next:100,coins:0,peaches:0,cloneSkillUnlocked:false,cloneSkillTime:0,cloneSkillAnim:0,lightningSkillTime:0,lightningAnim:0,
  attackTime:0,skillTime:0,invincible:0,
  faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing"
 };
@@ -250,6 +251,7 @@ function updateUI(){
  document.getElementById("areaName").textContent=swimming?"游泳中 · "+zoneAt(player.x,player.y).name:sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":sceneMode==="dragonPalace"?"东海龙宫":sceneMode==="lair"?lairName:zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
  if(player.level>=3){player.cloneSkillUnlocked=true;document.getElementById("cloneSkill").style.display="flex";}else{document.getElementById("cloneSkill").style.display="none";}
+ document.getElementById("thunderSkill").style.display=player.level>=10?"flex":"none";
 }
 
 function gainXP(n){
@@ -316,9 +318,16 @@ function cloneSkill(){
  if(!started||player.level<3||player.cloneSkillTime>0||player.hp<=0){showMessage(player.level<3?"升到3级后解锁金箍棒分身！":"金箍棒分身正在冷却！");return;}
  player.cloneSkillTime=12000;player.cloneSkillAnim=5000;
  effects.push({x:player.x,y:player.y,r:520,t:5000,type:"cloneStorm"});
- for(let i=0;i<48;i++){const a=Math.random()*Math.PI*2,speed=5+Math.random()*5;effects.push({x:player.x,y:player.y,r:18,t:5000,type:"flyingRod",vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,fire:true});}
- showMessage("如意金箍棒分身！碗口粗的烈焰金箍棒随机飞射！");
- const banner=document.getElementById("skillBanner");banner.style.display="block";banner.style.animation="bannerPop 5s ease forwards";setTimeout(()=>{banner.style.display="none";banner.style.animation="";},5000);
+ for(let i=0;i<480;i++){const a=Math.random()*Math.PI*2,speed=7+Math.random()*5;effects.push({x:player.x,y:player.y,r:13,t:1900,type:"flyingRod",vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,fire:true});}
+ showMessage("金箍棒分身十倍增援！480根如意金箍棒同时飞出！");
+ const banner=document.getElementById("skillBanner");banner.style.display="block";banner.style.animation="bannerPop 1900ms ease forwards";setTimeout(()=>{banner.style.display="none";banner.style.animation="";},1900);
+}
+function lightningSkill(){
+ if(!started||player.level<10||player.lightningSkillTime>0||player.hp<=0){showMessage(player.level<10?"升到10级解锁天雷！":"天雷正在蓄力！");return;}
+ player.lightningSkillTime=15000;player.lightningAnim=1100;
+ const targets=enemies.filter(e=>e.alive&&e.scene===sceneMode).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y)).slice(0,5);
+ for(let i=0;i<5;i++){const target=targets[i];const tx=target?target.x:player.x+(i-2)*105,ty=target?target.y:player.y-180;effects.push({x:tx,y:ty,r:115,t:950,type:"lightning",seed:i});if(target){target.hp-=9999;target.hitFlash=900;if(target.hp<=0){target.alive=false;gainXP(target.boss?100:25);player.coins+=target.boss?50:5;inventory.金币+=target.boss?50:5;}}}
+ effects.push({x:player.x,y:player.y,r:270,t:900,type:"blueAura"});showMessage("天雷降世！五道巨型雷霆同时轰向敌阵！");
 }
 function pickup(){
  if(!started)return;
@@ -406,11 +415,14 @@ function movePlayer(dt){
 }
 
 function sceneBounds(){if(sceneMode==="cave")return {w:CAVE.w,h:CAVE.h};if(sceneMode==="lair")return {w:LAIR.w,h:LAIR.h};if(sceneMode==="world")return WORLD;return {w:W,h:H};}
-function applyKnockback(vx,vy,distance,duration=1100){
+function applyKnockback(vx,vy,distance,duration=900){
  const b=sceneBounds();knockbackOrigin={x:player.x,y:player.y};
- player.x=Math.max(72,Math.min(b.w-72,player.x+vx*distance));player.y=Math.max(65,Math.min(b.h-45,player.y+vy*distance));
- knockbackUntil=performance.now()+duration;knockbackDisplayUntil=performance.now()+2600;player.invincible=Math.max(player.invincible,duration);player.jumpTime=Math.max(player.jumpTime,420);
- showMessage("大圣被吹飞了！位置追踪已开启。");
+ const len=Math.hypot(vx,vy)||1,travel=Math.min(175,Math.max(105,distance));
+ player.x=Math.max(82,Math.min(b.w-82,player.x+(vx/len)*travel));
+ player.y=Math.max(72,Math.min(b.h-55,player.y+(vy/len)*travel));
+ touch.x=0;touch.y=0;knockbackUntil=performance.now()+duration;knockbackDisplayUntil=performance.now()+2200;
+ player.invincible=Math.max(player.invincible,duration);player.jumpTime=0;
+ showMessage("狂风将大圣瞬移到安全落点！");
 }
 function drawKnockbackMarker(){
  if(performance.now()>knockbackDisplayUntil)return;
@@ -424,11 +436,11 @@ function updateEnemies(dt){
   if(!e.alive||e.scene!==sceneMode)continue;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
   if(d<470&&d>e.r+player.r+4){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;e.x+=vx*e.speed*dt/16.67;e.y+=vy*e.speed*dt/16.67;}
-  if(player.invincible<=0&&e.name==="铁扇公主"&&d<520&&e.attack<=0){
+  if(player.invincible<=0&&e.name==="铁扇公主"&&d<285&&e.attack<=0){
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);
-   effects.push({x:e.x,y:e.y,r:Math.min(520,d+180),t:620,type:"fanWind",angle:Math.atan2(vy,vx)});
-   applyKnockback(vx,vy,115,1400);
-   player.hp=Math.max(0,player.hp-12);player.invincible=1600;e.attack=2400;showMessage("铁扇公主挥动芭蕉扇！狂风阻挡并吹飞了你！");
+   effects.push({x:e.x,y:e.y,r:Math.min(300,d+90),t:420,type:"fanWind",angle:Math.atan2(vy,vx)});
+   applyKnockback(vx,vy,155,950);
+   player.hp=Math.max(0,player.hp-7);player.invincible=1150;e.attack=8200;showMessage("芭蕉扇只发动了一次！大圣已瞬移到安全落点。");
   }else if(player.invincible<=0&&e.name==="哥斯拉"&&d<180&&e.attack<=0){
    effects.push({x:player.x,y:player.y,r:190,t:560,type:"impact"});player.hp=Math.max(0,player.hp-18);player.invincible=1600;
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,105,1400);e.attack=2800;showMessage("哥斯拉猛撞过来！大圣被撞飞！");
@@ -461,7 +473,7 @@ function update(dt){
  player.skillTime=Math.max(0,player.skillTime-dt);
  player.jumpTime=Math.max(0,player.jumpTime-dt);
  player.skillAnim=Math.max(0,player.skillAnim-dt);
- player.cloneSkillTime=Math.max(0,player.cloneSkillTime-dt);player.cloneSkillAnim=Math.max(0,player.cloneSkillAnim-dt);
+ player.cloneSkillTime=Math.max(0,player.cloneSkillTime-dt);player.cloneSkillAnim=Math.max(0,player.cloneSkillAnim-dt);player.lightningSkillTime=Math.max(0,player.lightningSkillTime-dt);player.lightningAnim=Math.max(0,player.lightningAnim-dt);
  player.invincible=Math.max(0,player.invincible-dt);
  for(const ef of effects)ef.t-=dt;
  effects=effects.filter(e=>e.t>0);
@@ -670,6 +682,9 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
   ctx.strokeStyle="#7a351e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-8,-29);ctx.quadraticCurveTo(-4,-33,0,-29);ctx.quadraticCurveTo(4,-33,8,-29);ctx.stroke();
   ctx.fillStyle="#fff5d8";ctx.beginPath();ctx.ellipse(-5,-25,3.8,4.2,0,0,Math.PI*2);ctx.ellipse(5,-25,3.8,4.2,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#d83b22";ctx.beginPath();ctx.arc(-5,-25,2,0,Math.PI*2);ctx.arc(5,-25,2,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#6b351f";ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(-10,-31);ctx.quadraticCurveTo(-5,-35,0,-31);ctx.quadraticCurveTo(5,-35,10,-31);ctx.stroke();
+  ctx.fillStyle="#6a3826";for(let i=0;i<7;i++){const xx=-12+i*4;ctx.beginPath();ctx.arc(xx,-11+(i%2)*2,1.2,0,Math.PI*2);ctx.fill();}
+  ctx.strokeStyle="#d4ad69";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-10,3);ctx.lineTo(-5,8);ctx.lineTo(0,3);ctx.lineTo(5,8);ctx.lineTo(10,3);ctx.stroke();
   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-5.7,-26,1,0,Math.PI*2);ctx.arc(4.3,-26,1,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#b96f36";ctx.beginPath();ctx.ellipse(-13,-24,6,8,-.2,0,Math.PI*2);ctx.ellipse(13,-24,6,8,.2,0,Math.PI*2);ctx.fill();
   // 大圣猴脸、短吻部、圆耳、金箍与红色冠缨
@@ -800,6 +815,11 @@ function drawBeast(x,y,scale,fx,fy,phase,kind,jumpLift=0){
  ctx.strokeStyle="#f4d88c";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-14,-18);ctx.lineTo(-5,-25);ctx.lineTo(4,-18);ctx.lineTo(13,-25);ctx.stroke();
  if(isDragon){ctx.fillStyle="#d6b66d";ctx.beginPath();ctx.ellipse(0,-5,42,29,0,0,Math.PI*2);ctx.strokeStyle="#f4d58a";ctx.lineWidth=3;ctx.stroke();}
  if(isSpider){ctx.strokeStyle=mane;ctx.lineWidth=5;for(let i=0;i<4;i++){let yy=-13+i*9;ctx.beginPath();ctx.moveTo(-4,yy);ctx.lineTo(-32,yy-15);ctx.lineTo(-39,yy+2);ctx.stroke();}}
+ // 妖怪面部纹路、獠牙、甲片与爪尖，增强不同妖怪的辨识度
+ ctx.strokeStyle=trim;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(22,-38);ctx.lineTo(31,-31);ctx.lineTo(42,-36);ctx.stroke();
+ ctx.fillStyle=isDragon?"#ffcf57":"#ff5144";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=9;ctx.beginPath();ctx.ellipse(42,-29,4,2.8,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle="#fff0d8";ctx.beginPath();ctx.moveTo(48,-10);ctx.lineTo(52,1);ctx.lineTo(56,-10);ctx.fill();
+ ctx.strokeStyle=trim;ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-14+i*9,-18);ctx.lineTo(-10+i*9,-27-(i%2)*5);ctx.stroke();}
  ctx.restore();
 }
 
@@ -873,7 +893,7 @@ function drawPlayer(){
  drawHumanoid(x,y-lift,1.62,player.faceX,player.faceY,phase,"hero",player.attackTime,player.attackMode);
  if(player.cloneSkillAnim>0){
   const spin=performance.now()/75,handX=x+player.faceX*27-player.faceY*5,handY=y-lift-28+player.faceY*18;
-  ctx.save();ctx.translate(handX,handY);ctx.rotate(spin);ctx.strokeStyle="#ffd84d";ctx.lineWidth=8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(34,0);ctx.stroke();ctx.strokeStyle="#fff5b2";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-25,-5);ctx.lineTo(-25,5);ctx.moveTo(25,-5);ctx.lineTo(25,5);ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(handX,handY);ctx.rotate(spin);ctx.strokeStyle=player.lightningAnim>0?"#42cfff":"#ffd84d";ctx.lineWidth=8;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-34,0);ctx.lineTo(34,0);ctx.stroke();ctx.strokeStyle="#fff5b2";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-25,-5);ctx.lineTo(-25,5);ctx.moveTo(25,-5);ctx.lineTo(25,5);ctx.stroke();ctx.restore();
  }
  ctx.fillStyle="#fff";ctx.font="12px Arial";ctx.textAlign="center";ctx.fillText("孙悟空",x,y-68-lift);ctx.textAlign="left";ctx.globalAlpha=1;
 }
@@ -884,6 +904,8 @@ function drawEffects(){
   const p=1-ef.t/duration;
   if(ef.type==="cloneStorm"){ctx.save();ctx.strokeStyle="#ffdc4a";ctx.lineWidth=8;ctx.globalAlpha=Math.max(0,ef.t/5000);ctx.beginPath();ctx.arc(x,y,ef.r*(1-ef.t/5000),0,Math.PI*2);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }else if(ef.type==="flyingRod"){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(ef.vy,ef.vx));ctx.shadowColor="#ff5a16";ctx.shadowBlur=18;ctx.strokeStyle="#743515";ctx.lineWidth=24;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(30,0);ctx.stroke();ctx.strokeStyle="#f5bd43";ctx.lineWidth=17;ctx.beginPath();ctx.moveTo(-29,0);ctx.lineTo(29,0);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle="#fff0a0";ctx.font="bold 8px Arial";ctx.textAlign="center";ctx.fillText("如意金箍棒",0,-9);ctx.fillStyle="#ff641c";for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(-22+i*9,Math.sin(performance.now()/65+i)*8-15,4,0,Math.PI*2);ctx.fill();}ctx.restore();
+  }else if(ef.type==="lightning"){ctx.save();ctx.globalAlpha=Math.max(0,ef.t/950);ctx.shadowColor="#53caff";ctx.shadowBlur=36;ctx.strokeStyle="#a8f4ff";ctx.lineWidth=26;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y-520);let seed=ef.seed||0;for(let k=0;k<9;k++){const yy=y-520+k*58,xx=x+Math.sin(k*2.1+seed*3)*42;ctx.lineTo(xx,yy);}ctx.lineTo(x,y);ctx.stroke();ctx.strokeStyle="#ffffff";ctx.lineWidth=9;ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle="#5bdfff55";ctx.beginPath();ctx.ellipse(x,y+18,105,28,0,0,Math.PI*2);ctx.fill();ctx.restore();ctx.globalAlpha=1;
+  }else if(ef.type==="blueAura"){ctx.save();ctx.strokeStyle="#46cfff";ctx.shadowColor="#39aaff";ctx.shadowBlur=30;ctx.lineWidth=10;ctx.globalAlpha=ef.t/900;ctx.beginPath();ctx.arc(x,y,ef.r*(1-ef.t/900),0,Math.PI*2);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }else if(ef.type==="fanWind"){ctx.save();ctx.translate(x,y);ctx.rotate(ef.angle||0);ctx.strokeStyle="#b9efff";ctx.lineWidth=16;ctx.globalAlpha=Math.max(0,1-p);ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }else if(ef.type==="laser"){ctx.strokeStyle="#65ffef";ctx.shadowColor="#32fff1";ctx.shadowBlur=20;ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ef.x2-camera.x,ef.y2-camera.y);ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=6;ctx.strokeStyle="#eaffff";ctx.stroke();
   }else if(ef.type==="impact"){ctx.strokeStyle="#ffcc75";ctx.lineWidth=12*(1-p);ctx.beginPath();ctx.arc(x,y,ef.r*p,0,Math.PI*2);ctx.stroke();
@@ -983,6 +1005,7 @@ pad.addEventListener("lostpointercapture",resetStick);
 document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
 document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
 document.getElementById("cloneSkill").addEventListener("pointerdown",e=>{e.preventDefault();cloneSkill();});
+document.getElementById("thunderSkill").addEventListener("pointerdown",e=>{e.preventDefault();lightningSkill();});
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
