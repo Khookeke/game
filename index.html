@@ -258,10 +258,7 @@ function setup(){
   ["此地并非出口。往地图下方走，寻找西行古道。","若想去火焰山，往东南方向走；若想回花果山，往西北方向走。","看好右上角的区域名称，便知道自己身在何处。"],
   ["大圣，路就在脚下。沿着古道前行，莫要只在林中打转。","遇到宝箱便靠近按拾取，里面有金币和补给。","打不过妖怪时，先拉开距离，再用筋斗云技能。"]
  ];
- for(let i=0;i<3;i++){
-  const x=160+Math.random()*3280,y=140+Math.random()*2400;
-  landGods.push({x,y,lines:godLines[i%godLines.length],talked:false});
- }
+ landGods.push({x:760,y:690,lines:godLines[0],talked:false});
 }
 setup();
 
@@ -474,7 +471,7 @@ function updateEnemies(dt){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  if(d<(player.flyingTime>0?850:470)&&d>e.r+player.r+4){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;e.x+=vx*e.speed*chaseBoost*dt/16.67;e.y+=vy*e.speed*chaseBoost*dt/16.67;}
+  const keepAway=e.r+player.r+76; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;e.x+=vx*e.speed*chaseBoost*dt/16.67;e.y+=vy*e.speed*chaseBoost*dt/16.67;}
   if(player.flyingTime<=0&&player.invincible<=0&&e.name==="铁扇公主"&&d<285&&e.attack<=0){
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);
    effects.push({x:e.x,y:e.y,r:Math.min(300,d+90),t:420,type:"fanWind",angle:Math.atan2(vy,vx)});
@@ -495,7 +492,7 @@ function updateEnemies(dt){
    effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(1,player.hp-20);player.invincible=1600;
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,0,0);
    e.attack=2800;showMessage("牛魔王抡起混铁棍砸地！碎石与火花飞溅，大圣不会位移。");
-  }else if(player.flyingTime<=0&&d<e.r+player.r+7&&e.attack<=0&&player.invincible<=0){player.hp=Math.max(1,player.hp-e.damage);player.invincible=900;e.attack=1100;effects.push({x:player.x,y:player.y,r:56,t:360,type:"impact"});for(let k=0;k<8;k++){const a=k*Math.PI/4;effects.push({x:player.x+Math.cos(a)*15,y:player.y+Math.sin(a)*15,r:10,t:240,type:"spark"});}showMessage(e.name+"近身攻击！火花四溅，大圣不会被撞飞。");}
+  }else if(player.flyingTime<=0&&d<145&&d>e.r+player.r+28&&e.attack<=0&&player.invincible<=0){const a=Math.atan2(player.y-e.y,player.x-e.x);effects.push({x:player.x,y:player.y,r:68,t:420,type:"impact"});for(let k=0;k<12;k++){const q=a+(k-5.5)*.18;effects.push({x:player.x+Math.cos(q)*22,y:player.y+Math.sin(q)*22,r:12,t:300,type:"spark"});}player.hp=Math.max(1,player.hp-e.damage);player.invincible=900;e.attack=1800;showMessage(e.name+"发动招式！冲击波与火花迸发，大圣不会被碰撞推走。");}
   e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;
   if(player.hp<=0){player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");started=false;document.getElementById("start").style.display="flex";document.querySelector("#start h1").textContent="冒险暂时结束";document.getElementById("startBtn").textContent="重新开始";break;}
  }
@@ -577,6 +574,11 @@ function drawWorld(){
  ctx.fillStyle="#62c3c7";
  ctx.beginPath();ctx.ellipse(1160-camera.x,280-camera.y,180,95,.1,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle="#b8f2ed";ctx.lineWidth=4;ctx.stroke();
+ // 水墨山岚：远近山脊以半透明渐变叠色，不使用生硬色块
+ for(let layer=0;layer<3;layer++){const gy=H*(.18+layer*.105);const haze=ctx.createLinearGradient(0,gy-90,0,gy+180);haze.addColorStop(0,layer===0?"#d9e5cf22":"#182e3020");haze.addColorStop(1,"#d9e5cf00");ctx.fillStyle=haze;ctx.beginPath();ctx.moveTo(0,H);for(let px=0;px<=W+40;px+=40){const wx=px+camera.x;const yy=gy+Math.sin(wx*.003+layer*1.7)*38+Math.sin(wx*.008+layer)*17;ctx.lineTo(px,yy);}ctx.lineTo(W,H);ctx.closePath();ctx.fill();}
+ // 草丛、野花与散落石块：分层绘制，增加地表细节
+ for(let i=0;i<180;i++){const wx=(i*173+51)%WORLD.w-camera.x,wy=(i*127+83)%WORLD.h-camera.y;if(wx<-20||wx>W+20||wy<-20||wy>H+20)continue;ctx.save();ctx.translate(wx,wy);ctx.strokeStyle="#244c3488";ctx.lineWidth=2;for(let j=0;j<4;j++){ctx.beginPath();ctx.moveTo(0,8);ctx.quadraticCurveTo(-5+j*4,-1,Math.sin(i+j)*7,-13-(j%2)*4);ctx.stroke();}if(i%4===0){ctx.fillStyle=i%8===0?"#f3c5cf":"#f4df9a";for(let j=0;j<5;j++){ctx.beginPath();ctx.arc(Math.cos(j*1.256)*5,Math.sin(j*1.256)*5-13,2.5,0,Math.PI*2);ctx.fill();}ctx.fillStyle="#a87842";ctx.beginPath();ctx.arc(0,-13,2.4,0,Math.PI*2);ctx.fill();}ctx.restore();}
+ for(let i=0;i<55;i++){const wx=(i*251+97)%WORLD.w-camera.x,wy=(i*181+63)%WORLD.h-camera.y;if(wx<-30||wx>W+30||wy<-25||wy>H+25)continue;ctx.save();ctx.translate(wx,wy);ctx.fillStyle="#777c6d";ctx.beginPath();ctx.moveTo(-13,7);ctx.lineTo(-8,-5);ctx.lineTo(2,-12);ctx.lineTo(15,-4);ctx.lineTo(19,8);ctx.closePath();ctx.fill();ctx.strokeStyle="#c7c3a8aa";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(2,-10);ctx.lineTo(10,-4);ctx.stroke();ctx.restore();}
  // 树木
  for(let i=0;i<70;i++){
   let x=((i*317+130)%2300)-camera.x;
@@ -586,6 +588,9 @@ function drawWorld(){
  for(let i=0;i<95;i++){const wx=(i*137+73)%WORLD.w-camera.x,wy=(i*211+91)%WORLD.h-camera.y;if(wx<-20||wx>W+20||wy<-20||wy>H+20)continue;ctx.save();ctx.translate(wx,wy);ctx.strokeStyle=i%3===0?"#d9d0a088":"#274d3488";ctx.lineWidth=2;for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(0,7);ctx.quadraticCurveTo(-7+j*7,-5,Math.sin(i+j)*8,-13);ctx.stroke();}if(i%5===0){ctx.fillStyle="#e7b6a8bb";ctx.beginPath();ctx.arc(2,-12,3,0,Math.PI*2);ctx.fill();}ctx.restore();}
  for(let i=0;i<38;i++){const wx=(i*229+140)%WORLD.w-camera.x,wy=(i*163+110)%WORLD.h-camera.y;if(wx<-40||wx>W+40||wy<-30||wy>H+30)continue;const rg=ctx.createRadialGradient(wx,wy,2,wx,wy,24);rg.addColorStop(0,"#a7a18a99");rg.addColorStop(1,"#57594c00");ctx.fillStyle=rg;ctx.beginPath();ctx.ellipse(wx,wy,25,15,Math.sin(i),0,Math.PI*2);ctx.fill();}
  // 铁扇公主作为可战斗首领，由 drawEnemies 绘制
+ // 多座山峰：山脚、岩层、积雪/雾气与盘山路径
+ const peaks=[[760,1260,210,330],[1450,2050,260,390],[3330,2050,230,360],[4050,1830,280,420],[3920,2780,220,300]];
+ for(const [px,py,rise,wide] of peaks){const sx=px-camera.x,sy=py-camera.y;if(sx<-wide-40||sx>W+wide+40||sy<-rise-40||sy>H+wide+40)continue;const rock=ctx.createLinearGradient(sx-wide,sy-rise,sx+wide,sy+wide);rock.addColorStop(0,"#aeb6a4");rock.addColorStop(.28,"#65766c");rock.addColorStop(.7,"#35483f");rock.addColorStop(1,"#202f2b");ctx.fillStyle=rock;ctx.beginPath();ctx.moveTo(sx-wide,sy+wide*.55);ctx.lineTo(sx-wide*.62,sy-rise*.48);ctx.lineTo(sx-wide*.18,sy-rise);ctx.lineTo(sx+wide*.08,sy-rise*.72);ctx.lineTo(sx+wide*.48,sy-rise*.22);ctx.lineTo(sx+wide,sy+wide*.55);ctx.closePath();ctx.fill();ctx.strokeStyle="#d6d8c4aa";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(sx-wide*.18,sy-rise);ctx.lineTo(sx+wide*.08,sy-rise*.72);ctx.lineTo(sx+wide*.48,sy-rise*.22);ctx.stroke();ctx.strokeStyle="#c4ad7a";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(sx-wide*.62,sy+wide*.35);ctx.quadraticCurveTo(sx-wide*.12,sy+wide*.05,sx+wide*.12,sy-rise*.35);ctx.quadraticCurveTo(sx+wide*.4,sy-rise*.55,sx+wide*.08,sy-rise*.78);ctx.stroke();}
  // 地点建筑
  drawBuilding(450,220,"水帘洞入口（靠近瀑布按拾取）",camera);
  drawBuilding(1900,230,"白骨洞",camera);
@@ -1030,6 +1035,7 @@ function render(){
   drawWorld();if(sceneMode==="world"){drawRegionDetails();drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();ctx.restore();
  ctx.restore();
  const ink=ctx.createLinearGradient(0,0,W,H);ink.addColorStop(0,"rgba(20,28,27,.10)");ink.addColorStop(.48,"rgba(235,224,198,.07)");ink.addColorStop(1,"rgba(18,27,28,.20)");ctx.fillStyle=ink;ctx.fillRect(0,0,W,H);
+ const windT=performance.now()/1800;const wind=ctx.createLinearGradient(Math.sin(windT)*W*.25,0,W+Math.cos(windT)*W*.2,H);wind.addColorStop(0,"rgba(218,230,213,.015)");wind.addColorStop(.42,"rgba(226,216,190,.075)");wind.addColorStop(1,"rgba(111,157,151,.025)");ctx.fillStyle=wind;ctx.fillRect(0,0,W,H);
  const vignette=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.22,W/2,H/2,Math.max(W,H)*.72);vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(12,18,20,.28)");ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
  if(sceneMode==="world")drawMiniMap();
 }
