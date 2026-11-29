@@ -8,7 +8,9 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei",sans-serif;overflow:hidden;touch-action:none}
-#game{display:block;width:100vw;height:100dvh;background:#477c45}
+#game{display:block;width:100vw;height:100dvh;background:#e7e3d7;filter:grayscale(1) sepia(.16) contrast(1.22) brightness(1.04);}
+/* 全画面水墨纸感：压低原有彩色绘制，统一为墨、灰、宣纸层次 */
+body{background:#e7e3d7;color:#292823}
 #top{
  position:fixed;top:10px;left:10px;right:10px;
  display:flex;justify-content:space-between;align-items:flex-start;
@@ -696,9 +698,11 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  // 采用固定的四方向角色视图，不再把整个人物按移动角度旋转：向下正面、向上背面、左右侧面。
  if(side&&fx<0)ctx.scale(-1,1);
  const leg=Math.sin(phase/75)*.72;
- const armor=kind==="hero"?"#252a31":kind==="boss"?"#873b32":kind==="skeleton"?"#c8c2b9":kind==="spider"?"#71469b":"#4d8c48";
- const trim=kind==="hero"?"#b78a48":kind==="boss"?"#f3a15a":"#d9d0bd";
- const skin=kind==="hero"?"#b66b32":kind==="skeleton"?"#e1d9cc":kind==="spider"?"#9b6ab0":"#8d613b";
+ const armor=kind==="hero"?"#34332f":kind==="boss"?"#49443e":kind==="skeleton"?"#c8c2b9":kind==="spider"?"#625d65":"#4d5148";
+ const trim=kind==="hero"?"#aaa18e":kind==="boss"?"#b4a48c":"#d9d0bd";
+ const skin=kind==="hero"?"#8d8170":kind==="skeleton"?"#e1d9cc":kind==="spider"?"#9b6ab0":"#8d8170";
+ // 大圣专属层叠护肩与毛束轮廓，增强猴王战甲体积
+ if(kind==="hero"){ctx.fillStyle="#555149";ctx.beginPath();ctx.moveTo(-18,-12);ctx.lineTo(-29,-25);ctx.lineTo(-18,-31);ctx.lineTo(-7,-19);ctx.lineTo(0,-25);ctx.lineTo(8,-19);ctx.lineTo(19,-31);ctx.lineTo(30,-23);ctx.lineTo(18,-8);ctx.closePath();ctx.fill();ctx.strokeStyle="#c4b99f";ctx.lineWidth=1.7;ctx.stroke();}
  // 双腿和护胫
  ctx.lineCap="round";
  ctx.strokeStyle=kind==="hero"?"#9b5b16":"#382d2a";ctx.lineWidth=8;
@@ -709,9 +713,9 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  ctx.beginPath();ctx.roundRect(2-Math.sin(leg)*8,23,13,7,3);ctx.fill();
  // 披风：悟空背后展开的深红战袍，背面也保留披风轮廓
  if(kind==="hero"||kind==="boss"){
-  ctx.fillStyle=kind==="hero"?"#641b20":"#4a211d";
+  ctx.fillStyle=kind==="hero"?"#34312d":"#38322e";
   ctx.beginPath();ctx.moveTo(-10,-13);ctx.quadraticCurveTo(-42,-6,-48,17);ctx.quadraticCurveTo(-35,27,-18,13);ctx.quadraticCurveTo(-6,8,-9,5);ctx.closePath();ctx.fill();
-  ctx.fillStyle=kind==="hero"?"#a72a2d":"#7a3024";
+  ctx.fillStyle=kind==="hero"?"#777066":"#62584e";
   ctx.beginPath();ctx.moveTo(-8,-12);ctx.quadraticCurveTo(-24,-2,-27,13);ctx.lineTo(-9,5);ctx.closePath();ctx.fill();
  }
  // 胴甲、腰带、护心镜
@@ -754,7 +758,7 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
   ctx.fillStyle="#6d351d";ctx.beginPath();ctx.arc(0,-18,2,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#c98248";ctx.beginPath();ctx.ellipse(-13,-25,5,7,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-25,5,7,0,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle="#ffdf55";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-29,13,Math.PI,Math.PI*2);ctx.stroke();
-  ctx.fillStyle="#75171d";ctx.beginPath();ctx.moveTo(0,-41);ctx.quadraticCurveTo(9,-58,17,-52);ctx.quadraticCurveTo(11,-42,4,-37);ctx.fill();ctx.strokeStyle="#c08b4b";ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle="#45413a";ctx.beginPath();ctx.moveTo(-2,-39);ctx.quadraticCurveTo(2,-57,16,-61);ctx.quadraticCurveTo(15,-47,7,-38);ctx.closePath();ctx.fill();ctx.strokeStyle="#c2b79e";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#bcb29d";ctx.beginPath();ctx.moveTo(-11,-35);ctx.lineTo(-21,-49);ctx.lineTo(-5,-43);ctx.closePath();ctx.fill();
  }
  // 头盔 / 头冠
  ctx.fillStyle=armor;ctx.beginPath();ctx.arc(0,-28,13,Math.PI,Math.PI*2);ctx.lineTo(13,-23);ctx.lineTo(-13,-23);ctx.closePath();ctx.fill();
