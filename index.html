@@ -475,7 +475,7 @@ function updateEnemies(dt){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  const keepAway=e.r+player.r+76; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;e.x+=vx*e.speed*chaseBoost*dt/16.67;e.y+=vy*e.speed*chaseBoost*dt/16.67;}
+  const keepAway=e.r+player.r+76; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;const step=e.speed*chaseBoost*dt/16.67;const hill=mountainAt(e.x+vx*step,e.y+vy*step);if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.72;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x+=vx*step;e.y+=vy*step;}}
   if(player.flyingTime<=0&&player.invincible<=0&&e.name==="铁扇公主"&&d<285&&e.attack<=0){
    const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);
    effects.push({x:e.x,y:e.y,r:Math.min(300,d+90),t:420,type:"fanWind",angle:Math.atan2(vy,vx)});
