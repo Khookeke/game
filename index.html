@@ -8,9 +8,9 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei",sans-serif;overflow:hidden;touch-action:none}
-#game{display:block;width:100vw;height:100dvh;background:#e7e3d7;filter:grayscale(1) sepia(.16) contrast(1.22) brightness(1.04);}
-/* 全画面水墨纸感：压低原有彩色绘制，统一为墨、灰、宣纸层次 */
-body{background:#e7e3d7;color:#292823}
+#game{display:block;width:100vw;height:100dvh;background:#6fae91;filter:none;}
+/* 彩色国风奇幻漫画 */
+body{background:#14251b;color:#fff}
 #top{
  position:fixed;top:10px;left:10px;right:10px;
  display:flex;justify-content:space-between;align-items:flex-start;
@@ -527,13 +527,14 @@ function update(dt){
 }
 
 function drawTree(x,y){
- ctx.fillStyle="#63442d";ctx.fillRect(x-5,y-2,10,27);
- ctx.fillStyle="#245e35";
- ctx.beginPath();ctx.arc(x,y-10,19,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#367d40";
- ctx.beginPath();ctx.arc(x-10,y-19,12,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.fillStyle="#172b1c66";ctx.beginPath();ctx.ellipse(x+4,y+25,22,7,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#55351f";ctx.beginPath();ctx.moveTo(x-7,y+22);ctx.lineTo(x-5,y-15);ctx.lineTo(x-13,y-28);ctx.lineTo(x-8,y-31);ctx.lineTo(x,y-19);ctx.lineTo(x+7,y-35);ctx.lineTo(x+11,y-31);ctx.lineTo(x+5,y-13);ctx.lineTo(x+9,y+22);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#b17a42";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-2,y+14);ctx.lineTo(x-1,y-16);ctx.moveTo(x+4,y+8);ctx.lineTo(x+2,y-8);ctx.stroke();
+ const layers=[[-12,-35,19,"#245b35"],[5,-26,22,"#317b3d"],[-2,-47,18,"#438e43"],[15,-42,14,"#2e6e38"],[-17,-20,13,"#367e3d"]];
+ for(const [dx,dy,r,c] of layers){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle="#82bd59";for(let i=0;i<9;i++){const q=i*2.4;ctx.beginPath();ctx.ellipse(x+Math.cos(q)*14,y-37+Math.sin(q)*13,4,2.5,q,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle="#e9a94c";for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(x-8+i*9,y-19-(i%2)*8,2.5,0,Math.PI*2);ctx.fill();}ctx.restore();
 }
-
 function drawWorld(){
  if(sceneMode==="cave"){drawCaveScene();return;}if(sceneMode==="fanCave"){drawFanCave();return;}if(sceneMode==="dragonPalace"){drawDragonPalace();return;}if(sceneMode==="lair"){drawLairScene();return;}
  // 海洋铺满远景，花果山是海中央的大型岛屿
@@ -595,8 +596,9 @@ function drawWorld(){
  for(let i=0;i<38;i++){const wx=(i*229+140)%WORLD.w-camera.x,wy=(i*163+110)%WORLD.h-camera.y;if(wx<-40||wx>W+40||wy<-30||wy>H+30)continue;const rg=ctx.createRadialGradient(wx,wy,2,wx,wy,24);rg.addColorStop(0,"#a7a18a99");rg.addColorStop(1,"#57594c00");ctx.fillStyle=rg;ctx.beginPath();ctx.ellipse(wx,wy,25,15,Math.sin(i),0,Math.PI*2);ctx.fill();}
  // 铁扇公主作为可战斗首领，由 drawEnemies 绘制
  // 多座山峰：山脚、岩层、积雪/雾气与盘山路径
- const peaks=[[760,1260,210,330],[1450,2050,260,390],[3330,2050,230,360],[4050,1830,280,420],[3920,2780,220,300]];
- for(const [px,py,rise,wide] of peaks){const sx=px-camera.x,sy=py-camera.y;if(sx<-wide-40||sx>W+wide+40||sy<-rise-40||sy>H+wide+40)continue;const rock=ctx.createLinearGradient(sx-wide,sy-rise,sx+wide,sy+wide);rock.addColorStop(0,"#aeb6a4");rock.addColorStop(.28,"#65766c");rock.addColorStop(.7,"#35483f");rock.addColorStop(1,"#202f2b");ctx.fillStyle=rock;ctx.beginPath();ctx.moveTo(sx-wide,sy+wide*.55);ctx.lineTo(sx-wide*.62,sy-rise*.48);ctx.lineTo(sx-wide*.18,sy-rise);ctx.lineTo(sx+wide*.08,sy-rise*.72);ctx.lineTo(sx+wide*.48,sy-rise*.22);ctx.lineTo(sx+wide,sy+wide*.55);ctx.closePath();ctx.fill();ctx.strokeStyle="#d6d8c4aa";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(sx-wide*.18,sy-rise);ctx.lineTo(sx+wide*.08,sy-rise*.72);ctx.lineTo(sx+wide*.48,sy-rise*.22);ctx.stroke();ctx.strokeStyle="#c4ad7a";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(sx-wide*.62,sy+wide*.35);ctx.quadraticCurveTo(sx-wide*.12,sy+wide*.05,sx+wide*.12,sy-rise*.35);ctx.quadraticCurveTo(sx+wide*.4,sy-rise*.55,sx+wide*.08,sy-rise*.78);ctx.stroke();}
+ const peaks=[[760,1260,210,330],[1450,2050,260,390],[3330,2050,230,360],[4050,1830,280,420],[3920,2780,220,300],[80,1150,150,210],[350,1500,180,240],[980,1050,170,230],[1180,1480,210,260],[1680,1250,160,220],[2050,1900,190,250],[2320,2180,230,290],[2650,1880,170,230],[2950,2250,210,270],[3180,2500,180,240],[3500,1450,220,280],[3780,1350,190,250],[4200,1250,240,300],[4380,2050,190,250],[4300,2450,220,280],[400,2350,200,260],[820,2550,180,230],[1200,2800,220,290],[1650,2900,170,230],[2100,2750,210,270],[2550,2900,180,240],[3000,3000,230,290],[3450,2850,170,220],[3750,3050,210,270],[900,450,130,180],[1500,500,170,220],[2350,500,160,210],[3150,450,180,240],[3850,550,150,210],[4300,800,200,260]];
+ for(let mi=0;mi<peaks.length;mi++){const [px,py,rise,wide]=peaks[mi],sx=px-camera.x,sy=py-camera.y;if(sx<-wide-40||sx>W+wide+40||sy<-rise-40||sy>H+wide+40)continue;const rock=ctx.createLinearGradient(sx-wide,sy-rise,sx+wide,sy+wide);rock.addColorStop(0,"#d9d1b2");rock.addColorStop(.16,"#8b9d85");rock.addColorStop(.42,mi%3===0?"#4f795b":"#536b58");rock.addColorStop(.72,"#354b43");rock.addColorStop(1,"#263a38");ctx.fillStyle=rock;ctx.beginPath();ctx.moveTo(sx-wide,sy+wide*.55);ctx.lineTo(sx-wide*.62,sy-rise*.48);ctx.lineTo(sx-wide*.18,sy-rise);ctx.lineTo(sx+wide*.08,sy-rise*.72);ctx.lineTo(sx+wide*.48,sy-rise*.22);ctx.lineTo(sx+wide,sy+wide*.55);ctx.closePath();ctx.fill();ctx.fillStyle="#e5e2c9";ctx.beginPath();ctx.moveTo(sx-wide*.18,sy-rise);ctx.lineTo(sx+wide*.08,sy-rise*.72);ctx.lineTo(sx+wide*.02,sy-rise*.57);ctx.lineTo(sx-wide*.12,sy-rise*.68);ctx.closePath();ctx.fill();ctx.strokeStyle="#b8c6a0aa";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx-wide*.18,sy-rise);ctx.lineTo(sx+wide*.08,sy-rise*.72);ctx.lineTo(sx+wide*.48,sy-rise*.22);ctx.stroke();ctx.strokeStyle="#c59b62";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(sx-wide*.62,sy+wide*.35);ctx.quadraticCurveTo(sx-wide*.12,sy+wide*.05,sx+wide*.12,sy-rise*.35);ctx.quadraticCurveTo(sx+wide*.4,sy-rise*.55,sx+wide*.08,sy-rise*.78);ctx.stroke();ctx.strokeStyle="#263d37aa";ctx.lineWidth=2;for(let k=0;k<3;k++){const xx=sx-wide*.35+k*wide*.32;ctx.beginPath();ctx.moveTo(xx,sy-rise*.22);ctx.lineTo(xx-10,sy+wide*.08);ctx.lineTo(xx+5,sy+wide*.17);ctx.stroke();}ctx.fillStyle="#286744";for(let k=0;k<5;k++){const xx=sx-wide*.45+k*wide*.22,yy=sy+wide*.28+(k%2)*12;ctx.beginPath();ctx.ellipse(xx,yy,10,4,.3,0,Math.PI*2);ctx.fill();}}
+ 
  // 地点建筑
  drawBuilding(450,220,"水帘洞入口（靠近瀑布按拾取）",camera);
  drawBuilding(1900,230,"白骨洞",camera);
@@ -698,11 +700,11 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  // 采用固定的四方向角色视图，不再把整个人物按移动角度旋转：向下正面、向上背面、左右侧面。
  if(side&&fx<0)ctx.scale(-1,1);
  const leg=Math.sin(phase/75)*.72;
- const armor=kind==="hero"?"#34332f":kind==="boss"?"#49443e":kind==="skeleton"?"#c8c2b9":kind==="spider"?"#625d65":"#4d5148";
- const trim=kind==="hero"?"#aaa18e":kind==="boss"?"#b4a48c":"#d9d0bd";
- const skin=kind==="hero"?"#8d8170":kind==="skeleton"?"#e1d9cc":kind==="spider"?"#9b6ab0":"#8d8170";
+ const armor=kind==="hero"?"#8d5425":kind==="boss"?"#633b2c":kind==="skeleton"?"#d7d1c4":kind==="spider"?"#76527d":"#55704b";
+ const trim=kind==="hero"?"#ffd45d":kind==="boss"?"#d6a65b":"#e6d6b4";
+ const skin=kind==="hero"?"#b8753e":kind==="skeleton"?"#e1d9cc":kind==="spider"?"#ad78bd":"#a77b55";
  // 大圣专属层叠护肩与毛束轮廓，增强猴王战甲体积
- if(kind==="hero"){ctx.fillStyle="#555149";ctx.beginPath();ctx.moveTo(-18,-12);ctx.lineTo(-29,-25);ctx.lineTo(-18,-31);ctx.lineTo(-7,-19);ctx.lineTo(0,-25);ctx.lineTo(8,-19);ctx.lineTo(19,-31);ctx.lineTo(30,-23);ctx.lineTo(18,-8);ctx.closePath();ctx.fill();ctx.strokeStyle="#c4b99f";ctx.lineWidth=1.7;ctx.stroke();}
+ if(kind==="hero"){ctx.fillStyle="#a66b2c";ctx.beginPath();ctx.moveTo(-18,-12);ctx.lineTo(-29,-25);ctx.lineTo(-18,-31);ctx.lineTo(-7,-19);ctx.lineTo(0,-25);ctx.lineTo(8,-19);ctx.lineTo(19,-31);ctx.lineTo(30,-23);ctx.lineTo(18,-8);ctx.closePath();ctx.fill();ctx.strokeStyle="#c4b99f";ctx.lineWidth=1.7;ctx.stroke();}
  // 双腿和护胫
  ctx.lineCap="round";
  ctx.strokeStyle=kind==="hero"?"#9b5b16":"#382d2a";ctx.lineWidth=8;
@@ -713,9 +715,9 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
  ctx.beginPath();ctx.roundRect(2-Math.sin(leg)*8,23,13,7,3);ctx.fill();
  // 披风：悟空背后展开的深红战袍，背面也保留披风轮廓
  if(kind==="hero"||kind==="boss"){
-  ctx.fillStyle=kind==="hero"?"#34312d":"#38322e";
+  ctx.fillStyle=kind==="hero"?"#8d1f24":"#38322e";
   ctx.beginPath();ctx.moveTo(-10,-13);ctx.quadraticCurveTo(-42,-6,-48,17);ctx.quadraticCurveTo(-35,27,-18,13);ctx.quadraticCurveTo(-6,8,-9,5);ctx.closePath();ctx.fill();
-  ctx.fillStyle=kind==="hero"?"#777066":"#62584e";
+  ctx.fillStyle=kind==="hero"?"#c43a32":"#62584e";
   ctx.beginPath();ctx.moveTo(-8,-12);ctx.quadraticCurveTo(-24,-2,-27,13);ctx.lineTo(-9,5);ctx.closePath();ctx.fill();
  }
  // 胴甲、腰带、护心镜
@@ -758,7 +760,7 @@ function drawHumanoid(x,y,scale,fx,fy,phase,kind,action=0,attackMode="swing"){
   ctx.fillStyle="#6d351d";ctx.beginPath();ctx.arc(0,-18,2,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#c98248";ctx.beginPath();ctx.ellipse(-13,-25,5,7,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(13,-25,5,7,0,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle="#ffdf55";ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-29,13,Math.PI,Math.PI*2);ctx.stroke();
-  ctx.fillStyle="#45413a";ctx.beginPath();ctx.moveTo(-2,-39);ctx.quadraticCurveTo(2,-57,16,-61);ctx.quadraticCurveTo(15,-47,7,-38);ctx.closePath();ctx.fill();ctx.strokeStyle="#c2b79e";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#bcb29d";ctx.beginPath();ctx.moveTo(-11,-35);ctx.lineTo(-21,-49);ctx.lineTo(-5,-43);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#a65c26";ctx.beginPath();ctx.moveTo(-2,-39);ctx.quadraticCurveTo(2,-57,16,-61);ctx.quadraticCurveTo(15,-47,7,-38);ctx.closePath();ctx.fill();ctx.strokeStyle="#c2b79e";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#bcb29d";ctx.beginPath();ctx.moveTo(-11,-35);ctx.lineTo(-21,-49);ctx.lineTo(-5,-43);ctx.closePath();ctx.fill();
  }
  // 头盔 / 头冠
  ctx.fillStyle=armor;ctx.beginPath();ctx.arc(0,-28,13,Math.PI,Math.PI*2);ctx.lineTo(13,-23);ctx.lineTo(-13,-23);ctx.closePath();ctx.fill();
