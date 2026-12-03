@@ -478,28 +478,13 @@ function updateEnemies(dt){
   if(!e.alive||e.scene!==sceneMode)continue;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
   const keepAway=e.r+player.r+76; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;const step=e.speed*chaseBoost*dt/16.67;const hill=mountainAt(e.x+vx*step,e.y+vy*step);if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.72;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x+=vx*step;e.y+=vy*step;}}
-  if(player.flyingTime<=0&&player.invincible<=0&&e.name==="铁扇公主"&&d<285&&e.attack<=0){
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);
-   effects.push({x:e.x,y:e.y,r:Math.min(300,d+90),t:420,type:"fanWind",angle:Math.atan2(vy,vx)});
-   applyKnockback(vx,vy,0,0);
-   player.hp=Math.max(1,player.hp-7);player.invincible=1150;e.attack=8200;showMessage("铁扇公主挥扇！气浪和火花扩散，大圣不会被撞飞。");
-  }else if(player.flyingTime<=0&&player.invincible<=0&&e.name==="哥斯拉"&&d<180&&e.attack<=0){
-   effects.push({x:player.x,y:player.y,r:190,t:560,type:"impact"});player.hp=Math.max(1,player.hp-18);player.invincible=1600;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,0,0);e.attack=2800;showMessage("哥斯拉挥爪震地！冲击波扩散，大圣不会位移。");
-  }else if(player.flyingTime<=0&&player.invincible<=0&&e.name==="哥斯拉"&&d<700&&e.attack<=0){
-   effects.push({x:e.x,y:e.y,r:20,t:420,type:"laser",x2:player.x,y2:player.y});
-   player.hp=Math.max(1,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
-  }else if(player.flyingTime<=0&&player.invincible<=0&&e.name==="金刚"&&d<180&&e.attack<=0){
-   effects.push({x:player.x,y:player.y,r:150,t:520,type:"impact"});
-   player.hp=Math.max(1,player.hp-18);player.invincible=1600;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,0,0);
-   e.attack=2600;showMessage("金刚双拳砸地！震荡环与火花迸发，大圣不会位移。");
-  }else if(player.flyingTime<=0&&player.invincible<=0&&e.name==="牛魔王"&&d<240&&e.attack<=0){
-   effects.push({x:e.x,y:e.y,r:180,t:650,type:"impact"});player.hp=Math.max(1,player.hp-20);player.invincible=1600;
-   const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);applyKnockback(vx,vy,0,0);
-   e.attack=2800;showMessage("牛魔王抡起混铁棍砸地！碎石与火花飞溅，大圣不会位移。");
-  }else if(player.flyingTime<=0&&d<145&&d>e.r+player.r+28&&e.attack<=0&&player.invincible<=0){const a=Math.atan2(player.y-e.y,player.x-e.x);effects.push({x:player.x,y:player.y,r:68,t:420,type:"impact"});for(let k=0;k<12;k++){const q=a+(k-5.5)*.18;effects.push({x:player.x+Math.cos(q)*22,y:player.y+Math.sin(q)*22,r:12,t:300,type:"spark"});}player.hp=Math.max(1,player.hp-e.damage);player.invincible=900;e.attack=1800;showMessage(e.name+"发动招式！冲击波与火花迸发，大圣不会被碰撞推走。");}
-  e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;
+  // 禁用所有怪物的近身撞击、冲撞、挥扇推击与贴身重击；怪物只追踪并保持距离。
+   // 哥斯拉远程激光保留，不属于撞击技能。
+   if(player.flyingTime<=0&&player.invincible<=0&&e.name==="哥斯拉"&&d<700&&e.attack<=0){
+    effects.push({x:e.x,y:e.y,r:20,t:420,type:"laser",x2:player.x,y2:player.y});
+    player.hp=Math.max(1,player.hp-25);player.invincible=1000;e.attack=3000;showMessage("哥斯拉喷射原子激光！");
+   }
+   e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;
   if(player.hp<=0){player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");started=false;document.getElementById("start").style.display="flex";document.querySelector("#start h1").textContent="冒险暂时结束";document.getElementById("startBtn").textContent="重新开始";break;}
  }
 }
