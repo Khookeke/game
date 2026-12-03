@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#14251b;color:white;font-family:Arial,"Microsoft YaHei",sans-serif;overflow:hidden;touch-action:none}
-#game{display:block;width:100vw;height:100dvh;background:#6fae91;filter:none;}
+#game{display:block;width:100vw;height:100dvh;background:#6fae91;filter:none;}#hero3d{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:2;}#top,#controls,#message,#inventory,#dialog,#start{z-index:5;}
 /* 彩色国风奇幻漫画 */
 body{background:#14251b;color:#fff}
 #top{
@@ -101,7 +101,7 @@ body{background:#14251b;color:#fff}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
+<canvas id="game"></canvas><canvas id="hero3d"></canvas>
 
 <div id="top">
  <div class="panel" id="stats">
@@ -161,9 +161,68 @@ body{background:#14251b;color:#fff}
  </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
+const hero3dCanvas=document.getElementById("hero3d");
+let hero3dRenderer=null,hero3dScene=null,hero3dCamera=null,hero3dRoot=null,hero3dParts={};
+function makeHero3D(){
+ if(!window.THREE)return;
+ try{
+  hero3dRenderer=new THREE.WebGLRenderer({canvas:hero3dCanvas,alpha:true,antialias:true});
+  hero3dRenderer.setPixelRatio(Math.min(devicePixelRatio,1.6));hero3dRenderer.setSize(innerWidth,innerHeight);
+  hero3dRenderer.outputEncoding=THREE.sRGBEncoding;hero3dRenderer.shadowMap.enabled=true;
+  hero3dScene=new THREE.Scene();hero3dCamera=new THREE.OrthographicCamera(-innerWidth/2,innerWidth/2,innerHeight/2,-innerHeight/2,.1,500);hero3dCamera.position.set(0,0,100);hero3dCamera.lookAt(0,0,0);
+  hero3dScene.add(new THREE.HemisphereLight(0xddeeff,0x45301b,2.1));
+  const key=new THREE.DirectionalLight(0xffe0a0,2.5);key.position.set(-35,60,55);hero3dScene.add(key);
+  const rim=new THREE.DirectionalLight(0x68baff,1.2);rim.position.set(40,25,-35);hero3dScene.add(rim);
+  const mat=(color,metalness=0,roughness=.45)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+  const gold=mat(0xe5a72f,.78,.25),brightGold=mat(0xffd65c,.7,.22),red=mat(0x9e2024,.12,.55),darkRed=mat(0x531b20,.1,.65),armor=mat(0x8b542b,.65,.32),skin=mat(0xb87543,.08,.65),fur=mat(0x6d3924,.05,.9),black=mat(0x241b18,.05,.7),white=mat(0xffe9c8),jade=mat(0x2e9d75,.35,.25);
+  const sphere=(parent,x,y,z,sx,sy,sz,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o;};
+  const cyl=(parent,x,y,z,rt,rb,h,m,rad=12)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,rad),m);o.position.set(x,y,z);parent.add(o);return o;};
+  hero3dRoot=new THREE.Group();hero3dScene.add(hero3dRoot);
+  sphere(hero3dRoot,0,-9,0,13,18,8,armor);
+  sphere(hero3dRoot,0,-8,5,11,14,3,gold);
+  // 肩甲与金色浮雕层
+  for(const side of [-1,1]){sphere(hero3dRoot,side*14,1,0,8,6,8,gold);sphere(hero3dRoot,side*15,2,3,5,2,2,brightGold);cyl(hero3dRoot,side*8,-22,1,4,4,9,armor);sphere(hero3dRoot,side*8,-27,2,5,3,5,gold);}
+  // 红色披风与飘带，具有厚度
+  const cape=sphere(hero3dRoot,0,-13,-7,15,18,2.8,red);cape.rotation.z=-.08;
+  for(let i=0;i<5;i++){const ribbon=sphere(hero3dRoot,(i-2)*3,-23-i%2*2,-8,2,11,1.2,i%2?red:darkRed);ribbon.rotation.z=(i-2)*.1;}
+  // 腰甲与胸前护心镜
+  sphere(hero3dRoot,0,-13,8,8,10,2.5,brightGold);sphere(hero3dRoot,0,-13,10,3,5,1.1,jade);
+  // 头部猴脸、口鼻、耳朵、眼睛
+  sphere(hero3dRoot,0,18,0,11,12,9,fur);
+  sphere(hero3dRoot,0,16,7,8,8,3,skin);sphere(hero3dRoot,0,12,9,5,3,2.5,skin);
+  for(const side of [-1,1]){sphere(hero3dRoot,side*10,18,0,3.5,4,2.5,fur);sphere(hero3dRoot,side*4,19,9,1.5,1.2,1,white);sphere(hero3dRoot,side*4,19,9.8,.7,.8,.5,black);sphere(hero3dRoot,side*4,19,10.3,.25,.3,.2,white);}
+  // 金箍、凤翅头冠与红缨
+  cyl(hero3dRoot,0,27,0,10.5,10.5,2.2,gold,32);cyl(hero3dRoot,0,30,0,4,4,5,brightGold,16);
+  for(const side of [-1,1]){const plume=sphere(hero3dRoot,side*13,29,0,7,2,2,brightGold);plume.rotation.z=side*.25;const feather=sphere(hero3dRoot,side*18,31,-1,6,1.5,1.3,red);feather.rotation.z=side*.3;}
+  // 关节式手臂和腿，逐帧摆动
+  const arms=[],legs=[];
+  for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*15,0,0);hero3dRoot.add(arm);cyl(arm,0,-5,0,3.6,3.1,11,armor);sphere(arm,0,-11,1,3,3,3,gold);arms.push(arm);const leg=new THREE.Group();leg.position.set(side*7,-21,0);hero3dRoot.add(leg);cyl(leg,0,-5,0,4,3.5,11,red);sphere(leg,0,-11,2,4.5,2.8,6,black);sphere(leg,0,-10,5,2,1,1,gold);legs.push(leg);}
+  // 如意金箍棒：金属圆柱与两端箍环
+  const staff=new THREE.Group();staff.position.set(22,-1,3);staff.rotation.z=-.25;hero3dRoot.add(staff);cyl(staff,0,0,0,2.1,2.1,51,gold,16).rotation.z=Math.PI/2;
+  for(const x of [-24,24]){const ring=cyl(staff,x,0,0,3.2,3.2,3,brightGold,16);ring.rotation.z=Math.PI/2;}
+  hero3dParts={arms,legs,cape,staff};
+  const floorShadow=new THREE.Mesh(new THREE.CircleGeometry(13,24),new THREE.MeshBasicMaterial({color:0x10170f,transparent:true,opacity:.32}));floorShadow.position.set(0,-31,-10);floorShadow.scale.set(1.7,.38,1);hero3dRoot.add(floorShadow);
+ }catch(err){console.warn("3D hero unavailable; fallback to 2D:",err);hero3dRenderer=null;}
+}
+function renderHero3D(){
+ if(!hero3dRenderer||!hero3dRoot)return;
+ const px=W/2+(player.x-camera.x-W/2)*VIEW_ZOOM,py=H/2+(player.y-camera.y-H/2)*VIEW_ZOOM;
+ hero3dRoot.position.set(px-W/2,H/2-py,0);
+ hero3dRoot.scale.setScalar((player.flyingTime>0?.92:1)*(player.jumpTime>0?1.04:1));
+ const back=climbing||player.faceY<-.38,side=Math.abs(player.faceX)>.72&&Math.abs(player.faceY)<.55;
+ hero3dRoot.rotation.y=back?Math.PI:side?(player.faceX<0?Math.PI/2:-Math.PI/2):0;
+ const t=performance.now(),moving=!!(touch.x||touch.y||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||keys.w||keys.a||keys.s||keys.d),stride=moving?Math.sin(t/105)*.48:0;
+ hero3dParts.legs?.forEach((p,i)=>p.rotation.x=(i===0?1:-1)*stride);
+ hero3dParts.arms?.forEach((p,i)=>p.rotation.x=(i===0?-1:1)*stride*.7);
+ if(hero3dParts.cape)hero3dParts.cape.rotation.z=-.08+Math.sin(t/180)*.07;
+ if(hero3dParts.staff)hero3dParts.staff.rotation.z=-.25+(player.attackTime>0?Math.sin(t/45)*.8:0);
+ hero3dRoot.visible=started&&sceneMode!=="cave"&&sceneMode!=="lair"&&sceneMode!=="fanCave"&&sceneMode!=="dragonPalace";
+ hero3dRenderer.render(hero3dScene,hero3dCamera);
+}
 let W=0,H=0;
 // 画面缩放：让角色和场景在 iPad 上更清楚，同时保持画面居中
 const VIEW_ZOOM=0.82;
@@ -174,8 +233,10 @@ function resize(){
  canvas.style.height=innerHeight+"px";
  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
  W=innerWidth;H=innerHeight;
+ if(hero3dRenderer){hero3dRenderer.setSize(W,H);hero3dCamera.left=-W/2;hero3dCamera.right=W/2;hero3dCamera.top=H/2;hero3dCamera.bottom=-H/2;hero3dCamera.updateProjectionMatrix();}
 }
 addEventListener("resize",resize);resize();
+makeHero3D();
 
 const WORLD={w:4500,h:3300};
 const CAVE={get w(){return W*2.6;},get h(){return H*2.2;}};
@@ -1020,8 +1081,7 @@ function drawPlayer(){
  const jumping=player.jumpTime>0||player.skillAnim>0;
  const lift=player.skillAnim>0?Math.sin((1-player.skillAnim/1450)*Math.PI)*20:(player.jumpTime>0?Math.sin((1-player.jumpTime/560)*Math.PI)*58:0);
  if(player.flyingTime>0){const bob=Math.sin(performance.now()/145)*5;ctx.save();ctx.globalAlpha=.34;ctx.fillStyle="#182b43";ctx.beginPath();ctx.ellipse(x,y+25,43,12,0,0,Math.PI*2);ctx.fill();ctx.restore();drawFlyingCloud(x,y-5+bob);}
-  drawHumanoid(x,y-lift-(player.flyingTime>0?72:0),1.62,climbing?-0.15:player.faceX,climbing?-1:player.faceY,phase,"hero",player.attackTime,player.attackMode);
-  drawHeroDetails(x,y-lift-(player.flyingTime>0?72:0));
+  if(!hero3dRenderer){drawHumanoid(x,y-lift-(player.flyingTime>0?72:0),1.62,climbing?-0.15:player.faceX,climbing?-1:player.faceY,phase,"hero",player.attackTime,player.attackMode);drawHeroDetails(x,y-lift-(player.flyingTime>0?72:0));}
  if(equipment.帝王铠甲){ctx.save();ctx.translate(x,y-lift-(player.flyingTime>0?72:0));ctx.fillStyle="#39465f";ctx.strokeStyle="#e3c36e";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-21,-39);ctx.lineTo(-28,-15);ctx.lineTo(-17,14);ctx.lineTo(17,14);ctx.lineTo(28,-15);ctx.lineTo(21,-39);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle="#d9b65c";ctx.beginPath();ctx.moveTo(-20,-38);ctx.lineTo(-27,-54);ctx.lineTo(-7,-46);ctx.lineTo(0,-65);ctx.lineTo(8,-46);ctx.lineTo(27,-54);ctx.lineTo(20,-38);ctx.closePath();ctx.fill();ctx.fillStyle="#9eabbf";ctx.fillRect(-31,-30,12,19);ctx.fillRect(19,-30,12,19);ctx.strokeStyle="#fff0a2";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-13,-22);ctx.lineTo(0,-12);ctx.lineTo(13,-22);ctx.stroke();ctx.restore();}
  if(player.cloneSkillAnim>0||player.lightningAnim>0){
   const spin=performance.now()/75,handX=x+player.faceX*27-player.faceY*5,handY=y-lift-28+player.faceY*18;
@@ -1096,6 +1156,7 @@ function render(){
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(VIEW_ZOOM,VIEW_ZOOM);ctx.translate(-W/2,-H/2);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(player.flyingTime>0?.68:1,player.flyingTime>0?.68:1);ctx.translate(-W/2,-H/2);
   drawWorld();if(sceneMode==="world"){drawRegionDetails();drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();drawSeasonWeather();ctx.restore();
+ renderHero3D();
  ctx.restore();
  const ink=ctx.createLinearGradient(0,0,W,H);ink.addColorStop(0,"rgba(20,28,27,.10)");ink.addColorStop(.48,"rgba(235,224,198,.07)");ink.addColorStop(1,"rgba(18,27,28,.20)");ctx.fillStyle=ink;ctx.fillRect(0,0,W,H);
  const windT=performance.now()/1800;const wind=ctx.createLinearGradient(Math.sin(windT)*W*.25,0,W+Math.cos(windT)*W*.2,H);wind.addColorStop(0,"rgba(218,230,213,.015)");wind.addColorStop(.42,"rgba(226,216,190,.075)");wind.addColorStop(1,"rgba(111,157,151,.025)");ctx.fillStyle=wind;ctx.fillRect(0,0,W,H);
