@@ -182,6 +182,10 @@ const CAVE={get w(){return W*2.6;},get h(){return H*2.2;}};
 const LAIR={get w(){return W*2.2;},get h(){return H*1.8;}};
 let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,knockbackDisplayUntil=0,lastSafePosition={x:330,y:330,scene:"world"},knockbackOrigin={x:330,y:330},lairReturn={x:330,y:330},lairName="妖王巢穴";
 let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
+const worldClock={startedAt:Number(localStorage.getItem("wukongWorldStart"))||Date.now(),weather:"clear",weatherUntil:0,nextWeatherAt:Date.now()+45000,scorched:[],snowGiantSpawnAt:0,lastLightning:0,wind:0};
+localStorage.setItem("wukongWorldStart",String(worldClock.startedAt));
+function worldCalendar(){const days=(Date.now()-worldClock.startedAt)/3600000*5,idx=Math.floor(days/30)%4;return {days,day:Math.floor(days)%30+1,hour:(days%1)*24,season:["春","夏","秋","冬"][idx]};}
+function weatherUpdate(){const now=Date.now(),cal=worldCalendar();worldClock.wind*=.985;if(now>=worldClock.nextWeatherAt){const r=Math.random();worldClock.weather=r<(cal.season==="夏"?.58:.28)?"rain":r<.39?"wind":r<.46?"storm":"clear";worldClock.weatherUntil=now+(worldClock.weather==="storm"?25000+Math.random()*30000:worldClock.weather==="rain"?45000+Math.random()*100000:worldClock.weather==="wind"?22000:30000);worldClock.nextWeatherAt=worldClock.weatherUntil+30000+Math.random()*90000;}if(now>worldClock.weatherUntil)worldClock.weather="clear";if(worldClock.weather==="wind"||worldClock.weather==="storm")worldClock.wind=Math.min(1,worldClock.wind+.018);else if(worldClock.weather==="rain")worldClock.wind=Math.min(.45,worldClock.wind+.004);if(worldClock.weather==="storm"&&now-worldClock.lastLightning>5000+Math.random()*5000){worldClock.lastLightning=now;const target=items.find(it=>/铁|金|铜|刀|剑|棍|甲|盔/.test(it.type||""));const tx=target?target.x:player.x+(Math.random()-.5)*520,ty=target?target.y:player.y+(Math.random()-.5)*380;effects.push({x:tx,y:ty,r:75,t:950,type:"lightning",seed:Math.random()});effects.push({x:tx,y:ty,r:55,t:650,type:"impact"});if(target){target.lightningHit=now;showMessage("雷电击中了金属物品！");}else worldClock.scorched.push({x:tx,y:ty,at:now});}if(cal.season==="冬"&&sceneMode==="world"&&now>worldClock.snowGiantSpawnAt&&!enemies.some(e=>e.name==="雪巨人"&&e.alive)){addEnemy("雪巨人",player.x+420,player.y-180,340,24,"#d9f5ff",true);worldClock.snowGiantSpawnAt=now+180000;}}
 const player={
  x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160,
  level:1,xp:0,next:100,coins:0,peaches:0,cloneSkillUnlocked:false,cloneSkillTime:0,cloneSkillAnim:0,lightningSkillTime:0,lightningAnim:0,cloudSkillTime:0,flyingTime:0,
@@ -357,8 +361,8 @@ function cloneSkill(){
  if(!started||player.level<3||player.cloneSkillTime>0||player.hp<=0){showMessage(player.level<3?"升到3级后解锁金箍棒分身！":"金箍棒分身正在冷却！");return;}
  player.cloneSkillTime=30000;player.cloneSkillAnim=5000;
  effects.push({x:player.x,y:player.y,r:520,t:5000,type:"cloneStorm"});
- for(let i=0;i<480;i++){const a=Math.random()*Math.PI*2,speed=7+Math.random()*5;effects.push({x:player.x,y:player.y,r:13,t:1900,type:"flyingRod",vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,fire:true});}
- showMessage("金箍棒分身十倍增援！480根如意金箍棒同时飞出！");
+ for(let i=0;i<240;i++){const a=Math.random()*Math.PI*2,speed=7+Math.random()*5;effects.push({x:player.x,y:player.y,r:13,t:1900,type:"flyingRod",vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,fire:true});}
+ showMessage("金箍棒分身！240根如意金箍棒同时飞出！");
  const banner=document.getElementById("skillBanner");banner.style.display="block";banner.style.animation="bannerPop 1900ms ease forwards";setTimeout(()=>{banner.style.display="none";banner.style.animation="";},1900);
 }
 function cloudSkill(){
@@ -479,12 +483,17 @@ function drawKnockbackMarker(){
 function updateEnemies(dt){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
+  if(e.freezeUntil>Date.now())continue;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
   const keepAway=e.r+player.r+76; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;const step=e.speed*chaseBoost*dt/16.67;const hill=mountainAt(e.x+vx*step,e.y+vy*step);if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.72;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x+=vx*step;e.y+=vy*step;}}
   // 怪物改为远程攻击；命中有火花/光效，但绝不推动孙悟空。
    if(player.flyingTime<=0&&player.invincible<=0&&d<620&&e.attack<=0){
     const ang=Math.atan2(player.y-e.y,player.x-e.x);
-    if(e.name==="铁扇公主"){
+    if(e.name==="雪巨人"){
+     effects.push({x:e.x,y:e.y,r:16,t:700,type:"snowball",x2:player.x,y2:player.y});
+     for(const foe of enemies){if(foe!==e&&foe.alive&&foe.scene===sceneMode&&Math.hypot(foe.x-player.x,foe.y-player.y)<150)foe.freezeUntil=Date.now()+5000;}
+     player.hp=Math.max(1,player.hp-18);player.invincible=800;e.attack=3200;showMessage("雪巨人掷出雪球！附近敌人被冻结5秒！");
+    }else if(e.name==="铁扇公主"){
      effects.push({x:e.x,y:e.y,r:Math.min(260,d),t:520,type:"fanWind",angle:ang});
      for(let k=0;k<7;k++)effects.push({x:player.x+(Math.random()-.5)*34,y:player.y+(Math.random()-.5)*42,r:4+Math.random()*5,t:260,type:"spark"});
      player.hp=Math.max(1,player.hp-Math.max(2,Math.round(e.damage*.65)));player.invincible=700;e.attack=1900;showMessage("铁扇公主挥出旋风！火花四溅，大圣不会被吹飞！");
@@ -502,6 +511,7 @@ function updateEnemies(dt){
  }
 }
 function update(dt){
+ weatherUpdate();
  if(!started||activeDialog)return;
  if(performance.now()<knockbackUntil)player.invincible=Math.max(player.invincible,100);
  const bounds=sceneBounds();if(!Number.isFinite(player.x)||!Number.isFinite(player.y)||player.x<0||player.y<0||player.x>bounds.w||player.y>bounds.h){player.x=Math.max(72,Math.min(bounds.w-72,lastSafePosition.x));player.y=Math.max(65,Math.min(bounds.h-45,lastSafePosition.y));knockbackDisplayUntil=performance.now()+3000;showMessage("已将大圣从地图边缘安全找回！");}
@@ -977,7 +987,8 @@ function drawEnemies(){
   if(x<-70||x>W+70||y<-80||y>H+80)continue;
   const kind=e.boss?"boss":e.name==="白骨精"?"skeleton":e.name==="蜘蛛精"?"spider":"demon";
   const jumpLift=Math.max(0,Math.sin((e.jumpTime/1900)*Math.PI*2))*18;
-  if(e.name==="牛魔王"){drawBullKing(x,y,jumpLift,e.attack>0);}
+  if(e.name==="雪巨人"){drawBeast(x,y,1.55,e.faceX||-1,e.faceY||0,e.walkTime||0,"boss",jumpLift);ctx.save();ctx.fillStyle="#eafaff";ctx.strokeStyle="#8bd7ef";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-28,38,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#b8e8f6";ctx.beginPath();ctx.arc(x-13,y-31,5,0,Math.PI*2);ctx.arc(x+13,y-31,5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-13,y-33,2,0,Math.PI*2);ctx.arc(x+13,y-33,2,0,Math.PI*2);ctx.fill();ctx.restore();}
+  else if(e.name==="牛魔王"){drawBullKing(x,y,jumpLift,e.attack>0);}
   else if(e.name==="夜叉"){drawYasha(x,y,e.faceX||-1,e.walkTime||0,e.attack>0);}
   else if(e.name==="东海龙王"){drawDragonKing(x,y,e.faceX||-1,e.attack>0);}
   else if(e.name==="巨魔"){drawTroll(x,y);}
@@ -1017,13 +1028,14 @@ function drawPlayer(){
 function drawEffects(){
  for(const ef of effects){
   const x=ef.x-camera.x,y=ef.y-camera.y;
-  const duration=ef.type==="cloneStorm"||ef.type==="flyingRod"?5000:ef.type==="skill"?1150:ef.type==="gold"?900:450;
+  const duration=ef.type==="cloneStorm"||ef.type==="flyingRod"?5000:ef.type==="skill"?1150:ef.type==="gold"?900:ef.type==="snowball"?700:450;
   const p=1-ef.t/duration;
   if(ef.type==="cloneStorm"){ctx.save();ctx.strokeStyle="#ffdc4a";ctx.lineWidth=8;ctx.globalAlpha=Math.max(0,ef.t/5000);ctx.beginPath();ctx.arc(x,y,ef.r*(1-ef.t/5000),0,Math.PI*2);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }else if(ef.type==="flyingRod"){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(ef.vy,ef.vx));ctx.shadowColor="#ff5a16";ctx.shadowBlur=18;ctx.strokeStyle="#743515";ctx.lineWidth=24;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(30,0);ctx.stroke();ctx.strokeStyle="#f5bd43";ctx.lineWidth=17;ctx.beginPath();ctx.moveTo(-29,0);ctx.lineTo(29,0);ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle="#fff0a0";ctx.font="bold 8px Arial";ctx.textAlign="center";ctx.fillText("如意金箍棒",0,-9);ctx.fillStyle="#ff641c";for(let i=0;i<6;i++){ctx.beginPath();ctx.arc(-22+i*9,Math.sin(performance.now()/65+i)*8-15,4,0,Math.PI*2);ctx.fill();}ctx.restore();
   }else if(ef.type==="lightning"){ctx.save();ctx.globalAlpha=Math.max(0,ef.t/950);ctx.shadowColor="#53caff";ctx.shadowBlur=36;ctx.strokeStyle="#a8f4ff";ctx.lineWidth=26;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y-520);let seed=ef.seed||0;for(let k=0;k<9;k++){const yy=y-520+k*58,xx=x+Math.sin(k*2.1+seed*3)*42;ctx.lineTo(xx,yy);}ctx.lineTo(x,y);ctx.stroke();ctx.strokeStyle="#ffffff";ctx.lineWidth=9;ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle="#5bdfff55";ctx.beginPath();ctx.ellipse(x,y+18,105,28,0,0,Math.PI*2);ctx.fill();ctx.restore();ctx.globalAlpha=1;
   }else if(ef.type==="blueAura"){ctx.save();ctx.strokeStyle="#46cfff";ctx.shadowColor="#39aaff";ctx.shadowBlur=30;ctx.lineWidth=10;ctx.globalAlpha=ef.t/900;ctx.beginPath();ctx.arc(x,y,ef.r*(1-ef.t/900),0,Math.PI*2);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
   }else if(ef.type==="fanWind"){ctx.save();ctx.translate(x,y);ctx.rotate(ef.angle||0);ctx.strokeStyle="#b9efff";ctx.lineWidth=16;ctx.globalAlpha=Math.max(0,1-p);ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,ef.r*p,-.8,.8);ctx.stroke();ctx.restore();ctx.globalAlpha=1;
+  }else if(ef.type==="snowball"){ctx.save();ctx.shadowColor="#9beaff";ctx.shadowBlur=22;ctx.fillStyle="#eafaff";ctx.strokeStyle="#8ad9f5";ctx.lineWidth=4;ctx.beginPath();ctx.arc(x+(ef.x2-ef.x)*(1-p),y+(ef.y2-ef.y)*(1-p),ef.r,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
   }else if(ef.type==="enemyShot"){ctx.save();ctx.strokeStyle=ef.color||"#ffcc77";ctx.shadowColor=ef.color||"#ffcc77";ctx.shadowBlur=16;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ef.x2-camera.x,ef.y2-camera.y);ctx.stroke();ctx.strokeStyle="#fff5c8";ctx.lineWidth=2;ctx.stroke();ctx.restore();
   }else if(ef.type==="laser"){ctx.strokeStyle="#65ffef";ctx.shadowColor="#32fff1";ctx.shadowBlur=20;ctx.lineWidth=22;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ef.x2-camera.x,ef.y2-camera.y);ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=6;ctx.strokeStyle="#eaffff";ctx.stroke();
   }else if(ef.type==="spark"){ctx.save();ctx.globalAlpha=Math.max(0,ef.t/280);ctx.strokeStyle="#ffe6a0";ctx.shadowColor="#ff9d38";ctx.shadowBlur=12;ctx.lineWidth=3;const a=(ef.x+ef.y)*.03+performance.now()*.012;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*ef.r*2,y+Math.sin(a)*ef.r*2);ctx.stroke();ctx.restore();
@@ -1062,11 +1074,21 @@ function drawMiniMap(){
  ctx.beginPath();ctx.arc(x+player.x/WORLD.w*mw,y+player.y/WORLD.h*mh,4,0,Math.PI*2);ctx.fill();
 }
 
+function drawSeasonWeather(){
+ if(sceneMode!=="world")return;
+ const cal=worldCalendar(),now=Date.now(),winter=cal.season==="冬",autumn=cal.season==="秋",spring=cal.season==="春",summer=cal.season==="夏";
+ if(winter){ctx.save();ctx.globalAlpha=.36;ctx.fillStyle="#e9f5ff";ctx.fillRect(0,0,W,H);ctx.globalAlpha=.8;for(let i=0;i<170;i++){const x=(i*97+now*.018)%W,y=(i*157+now*.045)%H;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,1.5+(i%4),0,Math.PI*2);ctx.fill();}ctx.restore();}
+ if(autumn){ctx.save();for(let i=0;i<34;i++){const x=(i*137+now*.035)%W,y=(i*83+now*.022)%H;ctx.save();ctx.translate(x,y);ctx.rotate(now*.001+i);ctx.fillStyle=i%2?"#c56b2d":"#e5a13d";ctx.beginPath();ctx.ellipse(0,0,7,3,0,0,Math.PI*2);ctx.fill();ctx.restore();}ctx.restore();}
+ if(spring){ctx.save();for(let i=0;i<9;i++){const x=(i*181+now*.025)%W,y=35+(i*67)%Math.max(80,H*.35);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#333";ctx.beginPath();ctx.moveTo(x-7,y);ctx.quadraticCurveTo(x,y-5,x+7,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(i%2?14:-14),y-5);ctx.stroke();}ctx.restore();}
+ if(summer){ctx.save();const heat=ctx.createLinearGradient(0,0,0,H);heat.addColorStop(0,"#ffd56b18");heat.addColorStop(1,"#ff7c3210");ctx.fillStyle=heat;ctx.fillRect(0,0,W,H);ctx.restore();}
+ if(worldClock.weather==="rain"||worldClock.weather==="storm"){ctx.save();ctx.strokeStyle="#b9e9ff99";ctx.lineWidth=2;for(let i=0;i<130;i++){const x=(i*79+now*.55)%W,y=(i*131+now*.9)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8-worldClock.wind*12,y+20);ctx.stroke();if(i%5===0){ctx.strokeStyle="#d8f6ffbb";ctx.beginPath();ctx.ellipse(x-8,y+22,5,2,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#b9e9ff99";}}ctx.restore();}
+ ctx.save();ctx.fillStyle="#fff";ctx.font="bold 14px Arial";ctx.textAlign="left";ctx.shadowColor="#172b33";ctx.shadowBlur=5;ctx.fillText(cal.season+"季 · 第"+cal.day+"天 "+String(Math.floor(cal.hour)).padStart(2,"0")+":"+String(Math.floor(cal.hour%1*60)).padStart(2,"0"),12,24);ctx.fillText("天气："+({clear:"晴朗",rain:"下雨",wind:"大风",storm:"雷暴"})[worldClock.weather],12,44);ctx.fillText("现实1小时 = 游戏5天",12,64);ctx.restore();
+}
 function render(){
  ctx.clearRect(0,0,W,H);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(VIEW_ZOOM,VIEW_ZOOM);ctx.translate(-W/2,-H/2);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(player.flyingTime>0?.68:1,player.flyingTime>0?.68:1);ctx.translate(-W/2,-H/2);
-  drawWorld();if(sceneMode==="world"){drawRegionDetails();drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();ctx.restore();
+  drawWorld();if(sceneMode==="world"){drawRegionDetails();drawItems();drawLandGods();}drawEnemies();drawEffects();drawPlayer();drawSeasonWeather();ctx.restore();
  ctx.restore();
  const ink=ctx.createLinearGradient(0,0,W,H);ink.addColorStop(0,"rgba(20,28,27,.10)");ink.addColorStop(.48,"rgba(235,224,198,.07)");ink.addColorStop(1,"rgba(18,27,28,.20)");ctx.fillStyle=ink;ctx.fillRect(0,0,W,H);
  const windT=performance.now()/1800;const wind=ctx.createLinearGradient(Math.sin(windT)*W*.25,0,W+Math.cos(windT)*W*.2,H);wind.addColorStop(0,"rgba(218,230,213,.015)");wind.addColorStop(.42,"rgba(226,216,190,.075)");wind.addColorStop(1,"rgba(111,157,151,.025)");ctx.fillStyle=wind;ctx.fillRect(0,0,W,H);
