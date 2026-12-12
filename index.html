@@ -992,8 +992,21 @@ function updateSettlementNPCs(dt){
    else{n.task=roll<.5?"闲逛":"交谈";n.targetX=n.homeX+Math.sin(n.phase)*80;n.targetY=n.homeY+Math.cos(n.phase)*65;}
    n.changeAt=performance.now()+4500+Math.random()*6500;
   }
-  const dx=n.targetX-n.x,dy=n.targetY-n.y,d=Math.hypot(dx,dy);
-  if(d>4){const step=Math.min(d,n.speed*dt/16.67);n.x+=dx/d*step;n.y+=dy/d*step;n.walking=true;}else n.walking=false;
+  // 居民只在自己的街区活动，避免走出村镇或穿过远处地形
+  const homeRadius=(["掌柜","铁匠","药商","商贩","货郎"].includes(n.job)?72:125);
+  let tx=n.targetX,ty=n.targetY,ox=tx-n.homeX,oy=ty-n.homeY,od=Math.hypot(ox,oy);
+  if(od>homeRadius){tx=n.homeX+ox/od*homeRadius;ty=n.homeY+oy/od*homeRadius;}
+  const dx=tx-n.x,dy=ty-n.y,d=Math.hypot(dx,dy);
+  if(d>4){
+   const step=Math.min(d,n.speed*dt/16.67),nx=n.x+dx/d*step,ny=n.y+dy/d*step;
+   const outside=Math.hypot(nx-n.homeX,ny-n.homeY)>homeRadius+2;
+   const blocked=sceneMode==="world"&&!!mountainAt(nx,ny);
+   if(outside||blocked){n.targetX=n.homeX;n.targetY=n.homeY;n.changeAt=performance.now()+900;}
+   else{n.x=nx;n.y=ny;n.walking=true;}
+  }else n.walking=false;
+ }
+ if(night&&document.getElementById("shopPanel")?.style.display==="block"){
+  document.getElementById("shopPanel").style.display="none";
  }
 }
 function nearestSettlementNPC(){return settlementNPCs.filter(n=>n.alive&&Math.hypot(n.x-player.x,n.y-player.y)<115).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];}
@@ -2011,11 +2024,11 @@ function renderBag(){
   if(equipment.帝王铠甲&&!equipmentEquipped.帝王铠甲)add("穿戴帝王铠甲",()=>{equipmentEquipped.帝王铠甲=true;equipmentEquipped.护甲=false;recalculateMaxHp(false);player.hp=Math.min(player.maxHp,player.hp+40);updateUI();renderBag();saveProgress(false);showMessage("帝王铠甲已穿戴！孙悟空换上黑银重甲与金色王冠，生命上限增加180。");});
   if(equipmentEquipped.帝王铠甲)add("卸下帝王铠甲",()=>{equipmentEquipped.帝王铠甲=false;recalculateMaxHp(false);updateUI();renderBag();saveProgress(false);showMessage("已卸下帝王铠甲。");});
  }else if(selectedItem==="桃子"||selectedItem==="草药"){
-  add("使用",()=>{if(inventory[selectedItem]<1){showMessage("数量不足");return;}if(player.hp>=player.maxHp){showMessage("生命值已满");return;}inventory[selectedItem]--;player.hp=Math.min(player.maxHp,player.hp+(selectedItem==="桃子"?25:45));updateUI();renderBag();showMessage("使用成功，生命恢复！");});
-  add("出售（换5金币）",()=>{if(count<1)return;inventory[selectedItem]--;inventory.金币+=5;player.coins+=5;updateUI();renderBag();showMessage("出售成功！");});
+  add("使用",()=>{if(inventory[selectedItem]<1){showMessage("数量不足");return;}if(player.hp>=player.maxHp){showMessage("生命值已满");return;}inventory[selectedItem]--;player.hp=Math.min(player.maxHp,player.hp+(selectedItem==="桃子"?25:45));updateUI();renderBag();saveProgress(false);showMessage("使用成功，生命恢复！");});
+  add("出售（换5金币）",()=>{if(count<1)return;inventory[selectedItem]--;inventory.金币=(inventory.金币||0)+5;player.coins+=5;updateUI();renderBag();saveProgress(false);showMessage("出售成功！");});
  }else if(selectedItem==="金币"){
-  add("购买桃子（10金币）",()=>{if(player.coins<10){showMessage("金币不足");return;}player.coins-=10;inventory.桃子++;updateUI();renderBag();});
-  add("购买草药（15金币）",()=>{if(player.coins<15){showMessage("金币不足");return;}player.coins-=15;inventory.草药++;updateUI();renderBag();});
+  add("购买桃子（10金币）",()=>{if(player.coins<10){showMessage("金币不足");return;}player.coins-=10;inventory.金币=Math.max(0,(inventory.金币||0)-10);inventory.桃子++;updateUI();renderBag();saveProgress(false);});
+  add("购买草药（15金币）",()=>{if(player.coins<15){showMessage("金币不足");return;}player.coins-=15;inventory.金币=Math.max(0,(inventory.金币||0)-15);inventory.草药++;updateUI();renderBag();saveProgress(false);});
  }else if(["珍珠","龙鳞","龙珠","珊瑚","法宝"].includes(selectedItem)){
   add("收藏宝物",()=>showMessage(selectedItem+"已收进宝物栏，可继续探索龙宫秘藏！"));
   add("出售换取金币",()=>{if(count<1)return;inventory[selectedItem]--;const value=selectedItem==="龙珠"?50:selectedItem==="龙鳞"?25:12;player.coins+=value;inventory.金币+=value;updateUI();renderBag();showMessage("宝物已兑换金币！");});
