@@ -379,6 +379,8 @@ function waterAt(x,y){
         (x>=2760&&x<=3520&&y>=95&&y<=785)||
         (x>=3250&&x<=4250&&y>=3450&&y<=4350);
 }
+const AQUATIC_ENEMIES=new Set(["海妖","深海魔将","东海龙王","珊瑚守卫","深海夜叉","玄甲海龟","龙宫巡海兵","龙宫守门将"]);
+function isAquaticEnemy(name){return AQUATIC_ENEMIES.has(name);}
 // 聚落建筑的地面占地检测：使用与3D建筑相同的坐标，避免角色穿过房屋。
 function settlementBuildingAt(x,y,pad=0){
  const places=[
@@ -1035,7 +1037,11 @@ function updateSettlementNPCs(dt){
   if(d>4){
    const step=Math.min(d,n.speed*dt/16.67),nx=n.x+dx/d*step,ny=n.y+dy/d*step;
    const outside=Math.hypot(nx-n.homeX,ny-n.homeY)>homeRadius+2;
-   const blocked=sceneMode==="world"&&(!!mountainAt(nx,ny)||!!settlementBuildingAt(nx,ny,15)||waterAt(nx,ny));
+   let blocked=false;
+   if(sceneMode==="world"){
+    const samples=Math.max(1,Math.ceil(step/8));
+    for(let k=1;k<=samples;k++){const t=k/samples,px=n.x+(nx-n.x)*t,py=n.y+(ny-n.y)*t;if(mountainAt(px,py)||settlementBuildingAt(px,py,15)||waterAt(px,py)){blocked=true;break;}}
+   }
    if(outside||blocked){n.targetX=n.homeX;n.targetY=n.homeY;n.changeAt=performance.now()+900;}
    else{n.x=nx;n.y=ny;n.walking=true;}
   }else n.walking=false;
@@ -1073,7 +1079,7 @@ function updateEnemies(dt){
   if(e.freezeUntil>Date.now())continue;
   if(e.snowballUntil&&e.snowballUntil<=Date.now()){e.snowballUntil=0;e.freezeUntil=0;}
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  const detectRange=player.flyingTime>0?850:Math.round(470*worldSoundLevel);const keepAway=e.r+player.r+12; if(d<detectRange&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else if(sceneMode==="world"&&(settlementBuildingAt(tx,ty,e.r*.55)||(!["海妖","深海魔将","东海龙王","珊瑚守卫","深海夜叉","玄甲海龟"].includes(e.name)&&waterAt(tx,ty)))){e.climbing=false;e.attack=Math.max(e.attack,180);/* 建筑与水岸阻挡：陆地怪物不会穿屋或踏入水面 */}else{e.climbing=false;e.x=tx;e.y=ty;}}
+  const detectRange=player.flyingTime>0?850:Math.round(470*worldSoundLevel);const keepAway=e.r+player.r+12; if(d<detectRange&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null,terrainBlocked=false;for(let k=1;k<=samples;k++){const t=k/samples,px=e.x+(tx-e.x)*t,py=e.y+(ty-e.y)*t;const hit=mountainAt(px,py);if(hit){hill=hit;break;}if(sceneMode==="world"&&(settlementBuildingAt(px,py,e.r*.55)||(!isAquaticEnemy(e.name)&&waterAt(px,py)))){terrainBlocked=true;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else if(terrainBlocked){e.climbing=false;e.attack=Math.max(e.attack,180);/* 沿途检测，避免怪物高速穿过建筑或水岸 */}else{e.climbing=false;e.x=tx;e.y=ty;}}
   // 怪物改为远程攻击；命中有火花/光效，但绝不推动孙悟空。
    if(player.flyingTime<=0&&player.invincible<=0&&d<detectRange&&d>keepAway&&e.attack<=0){
     e.attackAnim=performance.now()+560;e.attackWindup=performance.now();
