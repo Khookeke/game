@@ -56,7 +56,7 @@ body{background:#14251b;color:#fff}
 #bagRight{min-width:0;display:flex;flex-direction:column;gap:10px;background:linear-gradient(160deg,#34473d,#182722);border:1px solid #caa65b88;border-radius:13px;padding:12px;overflow:auto}
 #artifactStage{height:clamp(190px,33vh,300px);min-height:170px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 48%,#c2b47b55,#25453d 55%,#101c20);border:1px solid #d5bd7955;perspective:850px;touch-action:pan-y}
 #artifactStage:before{content:"";position:absolute;width:160px;height:35px;bottom:24px;border-radius:50%;background:#050d0c99;filter:blur(12px)}
-#artifactObject{position:relative;z-index:1;font-size:clamp(88px,16vw,150px);line-height:1;filter:drop-shadow(0 18px 12px #0009);transform-style:preserve-3d;user-select:none;touch-action:none;cursor:grab}
+#artifact3dCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none}#artifactObject{display:none;position:relative;z-index:1;font-size:clamp(88px,16vw,150px);line-height:1;filter:drop-shadow(0 18px 12px #0009);transform-style:preserve-3d;user-select:none;touch-action:none;cursor:grab}
 #artifactName{font-size:20px;color:#ffe2a0;font-weight:bold;text-align:center}
 #artifactHint{text-align:center;color:#aebfb4;font-size:11px;margin-top:-6px}
 #artifactTabs{display:flex;gap:8px}
@@ -164,7 +164,7 @@ body{background:#14251b;color:#fff}
 </div>
 
 <div id="message"></div>
-<div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
+<div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><canvas id="artifact3dCanvas" aria-label="物品三维模型"></canvas><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
 
 <div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
@@ -1631,13 +1631,100 @@ const artifactInfo={
  "帝王铠甲装备":{icon:"⚔️",origin:"帝王遗迹守护者留下的古代战甲，带有沉稳的金属光泽。",use:"特殊装备收藏。靠近掉落物并按拾取可获得。"}
 };
 let artifactTab="origin",artifactRotation={x:-8,y:0},artifactDrag=null;
+let artifact3dRenderer=null,artifact3dScene=null,artifact3dCamera=null,artifact3dRoot=null,artifact3dReady=false;
+function initArtifact3D(){
+ if(artifact3dReady||!window.THREE)return;
+ const canvas=document.getElementById("artifact3dCanvas");
+ try{
+  artifact3dRenderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  artifact3dRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+  artifact3dRenderer.outputEncoding=THREE.sRGBEncoding;
+  artifact3dScene=new THREE.Scene();
+  artifact3dCamera=new THREE.PerspectiveCamera(34,1,.1,100);
+  artifact3dCamera.position.set(4.2,3.1,6.5);artifact3dCamera.lookAt(0,.1,0);
+  artifact3dScene.add(new THREE.HemisphereLight(0xfff0d5,0x243b36,2.1));
+  const key=new THREE.DirectionalLight(0xffdf9b,2.4);key.position.set(-3,6,5);artifact3dScene.add(key);
+  const rim=new THREE.DirectionalLight(0x77cfff,1.5);rim.position.set(4,2,-5);artifact3dScene.add(rim);
+  artifact3dRoot=new THREE.Group();artifact3dScene.add(artifact3dRoot);
+  artifact3dReady=true;resizeArtifact3D();
+ }catch(e){artifact3dReady=false;document.getElementById("artifactObject").style.display="block";}
+}
+function resizeArtifact3D(){
+ if(!artifact3dReady)return;
+ const stage=document.getElementById("artifactStage"),w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+ artifact3dRenderer.setSize(w,h,false);artifact3dCamera.aspect=w/h;artifact3dCamera.updateProjectionMatrix();
+}
+function clearArtifact3D(){
+ if(!artifact3dRoot)return;
+ while(artifact3dRoot.children.length){
+  const o=artifact3dRoot.children[0];artifact3dRoot.remove(o);
+  o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose();}});
+ }
+}
+function makeArtifactModel(name){
+ if(!artifact3dReady)return;
+ clearArtifact3D();
+ const mat=(c,metal=0,rough=.38,emissive=0)=>new THREE.MeshStandardMaterial({color:c,metalness:metal,roughness:rough,emissive,emissiveIntensity:.22});
+ const add=(geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);artifact3dRoot.add(o);return o;};
+ const sphere=(m,x,y,z,sx,sy,sz)=>add(new THREE.SphereGeometry(1,32,24),m,x,y,z,sx,sy,sz);
+ const rod=(m,a,b,r1,r2=r1)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const o=add(new THREE.CylinderGeometry(r2,r1,d.length(),12),m);o.position.copy(A.add(B).multiplyScalar(.5));o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return o;};
+ const gold=mat(0xdca63d,.78,.23),bright=mat(0xffd66b,.72,.2),green=mat(0x3e9a53,.12,.52),leaf=mat(0x75b94c,.05,.65),red=mat(0xd95739,.12,.32),jade=mat(0x27a98d,.55,.2),pearl=mat(0xf4e9d2,.35,.13),dark=mat(0x543a2a,.35,.42),silver=mat(0xb8c9d4,.82,.22);
+ if(name==="桃子"){
+  sphere(mat(0xe96855,.04,.3),0,0,0,.88,1.03,.8);
+  const seam=add(new THREE.TorusGeometry(.78,.025,8,48),mat(0xffb18a),0,0,.04,1,1,1);seam.scale.set(.72,.95,.5);
+  rod(green,[0,.86,0],[.08,1.18,0],.055);
+  const l=sphere(leaf,.25,1.08,0,.34,.12,.18);l.rotation.z=-.38;
+ }else if(name==="草药"){
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;rod(green,[0,-.8,0],[Math.cos(a)*.18,.25+Math.random()*.28,Math.sin(a)*.18],.035,.025);const l=sphere(i%2?leaf:green,Math.cos(a)*.34,.05+i%2*.2,Math.sin(a)*.28,.34,.09,.15);l.rotation.z=-a*.45;}
+  sphere(mat(0xc7a76a),0,-.78,0,.22,.1,.22);
+ }else if(name==="金币"){
+  const c=add(new THREE.CylinderGeometry(.9,.9,.17,64),gold);c.rotation.x=Math.PI/2;
+  const rim=add(new THREE.TorusGeometry(.77,.045,10,64),bright,0,0,.11);rim.rotation.x=Math.PI/2;
+  const star=add(new THREE.OctahedronGeometry(.34,0),bright,0,0,.12,.8,.8,.8);
+ }else if(name==="灵石"||name==="龙珠"){
+  sphere(name==="龙珠"?jade:mat(0x59b9ec,.38,.16,0x125a99),0,0,0,.72,.82,.72);
+  const crystal=add(new THREE.OctahedronGeometry(.88,1),name==="龙珠"?bright:mat(0x9be9ff,.5,.12));crystal.scale.set(.8,1.05,.8);
+  const halo=add(new THREE.TorusGeometry(1.08,.025,8,64),bright);halo.rotation.x=1.05;halo.rotation.y=.4;
+ }else if(name==="珍珠"){
+  sphere(pearl,0,0,0,.83,.83,.83);
+  const shine=sphere(mat(0xffffff,0,.1),-.27,.34,.55,.14,.09,.05);
+ }else if(name==="龙鳞"){
+  const sh=add(new THREE.SphereGeometry(1,32,20,0,Math.PI*2,0,Math.PI*.58),mat(0x298b85,.72,.2));sh.scale.set(1,.26,.92);sh.rotation.x=-.15;
+  for(let i=-2;i<=2;i++)rod(bright,[i*.22,-.12,.35],[i*.18,.08,.72],.018);
+ }else if(name==="珊瑚"){
+  const coral=mat(0xe77b61,.12,.4);
+  rod(coral,[0,-.8,0],[0,.75,0],.13,.09);
+  rod(coral,[0,-.05,0],[-.48,.45,0],.09,.06);rod(coral,[-.48,.45,0],[-.62,.82,0],.06,.035);
+  rod(coral,[0,.25,0],[.48,.63,.08],.09,.06);rod(coral,[.48,.63,.08],[.62,1,.08],.06,.035);
+  rod(coral,[0,.48,0],[.02,.9,-.2],.07,.035);
+ }else if(name==="法宝"){
+  rod(gold,[0,-1,0],[0,1,0],.11,.11);sphere(bright,0,1.08,0,.22,.22,.22);
+  const ring=add(new THREE.TorusGeometry(.62,.055,10,48),jade);ring.rotation.x=1.05;ring.rotation.y=.5;
+  sphere(red,0,-1.05,0,.2,.18,.2);
+ }else{
+  // 护甲/帝王铠甲：胸甲、肩甲、腰甲和金属边缘组成完整立体装备
+  const armor=mat(name==="帝王铠甲装备"?0x596b80:0x9b6032,.82,.27),trim=bright;
+  const chest=add(new THREE.SphereGeometry(1,32,24),armor,0,.05,0,.76,.9,.35);
+  const plate=add(new THREE.SphereGeometry(1,24,18),trim,0,.08,.31,.43,.54,.12);
+  for(const side of [-1,1]){sphere(armor,side*.78,.48,0,.38,.3,.4);sphere(trim,side*.78,.5,.27,.2,.12,.1);}
+  const belt=add(new THREE.CylinderGeometry(.72,.72,.18,32),dark,0,-.72,0,1,.4,.55);
+  sphere(gold,0,-.73,.36,.18,.18,.08);
+ }
+ artifact3dRoot.rotation.set(artifactRotation.x*Math.PI/180,artifactRotation.y*Math.PI/180,0);
+ artifact3dRenderer.render(artifact3dScene,artifact3dCamera);
+}
+function renderArtifact3D(){
+ if(!artifact3dReady)initArtifact3D();
+ if(artifact3dReady){resizeArtifact3D();makeArtifactModel(selectedItem||"桃子");document.getElementById("artifactObject").style.display="none";}
+ else document.getElementById("artifactObject").style.display="block";
+}
 function renderArtifactDetail(){
  const name=selectedItem,info=artifactInfo[name]||{icon:"🎁",origin:"这件物品的来历尚未被完全记载。继续探索，也许能发现它背后的故事。",use:"暂时没有发现特殊用途。"};
  document.getElementById("artifactObject").textContent=info.icon;
  document.getElementById("artifactName").textContent=name||"选择一件物品";
  document.getElementById("artifactText").textContent=name?info[artifactTab]:"从左侧选择物品，查看它的故事和用途。";
  document.querySelectorAll(".artifactTab").forEach(b=>b.classList.toggle("active",b.dataset.tab===artifactTab));
- const obj=document.getElementById("artifactObject");obj.style.transform="rotateX("+artifactRotation.x+"deg) rotateY("+artifactRotation.y+"deg)";
+ const obj=document.getElementById("artifactObject");obj.style.transform="rotateX("+artifactRotation.x+"deg) rotateY("+artifactRotation.y+"deg)";renderArtifact3D();
 }
 function renderBag(){
  const list=document.getElementById("bagItems");list.innerHTML="";
@@ -1672,7 +1759,7 @@ document.getElementById("inventoryBtn").onclick=()=>{renderBag();document.getEle
 document.querySelectorAll(".artifactTab").forEach(b=>b.addEventListener("click",()=>{artifactTab=b.dataset.tab;renderArtifactDetail();}));
 const artifactStage=document.getElementById("artifactStage"),artifactObject=document.getElementById("artifactObject");
 artifactStage.addEventListener("pointerdown",e=>{artifactDrag={x:e.clientX,y:e.clientY,rx:artifactRotation.x,ry:artifactRotation.y};artifactObject.setPointerCapture(e.pointerId);});
-artifactStage.addEventListener("pointermove",e=>{if(!artifactDrag)return;artifactRotation.y=artifactDrag.ry+(e.clientX-artifactDrag.x)*.8;artifactRotation.x=Math.max(-55,Math.min(55,artifactDrag.rx-(e.clientY-artifactDrag.y)*.65));renderArtifactDetail();});
+artifactStage.addEventListener("pointermove",e=>{if(!artifactDrag)return;artifactRotation.y=artifactDrag.ry+(e.clientX-artifactDrag.x)*.8;artifactRotation.x=Math.max(-55,Math.min(55,artifactDrag.rx-(e.clientY-artifactDrag.y)*.65));renderArtifact3D();});
 artifactStage.addEventListener("pointerup",()=>artifactDrag=null);
 artifactStage.addEventListener("pointercancel",()=>artifactDrag=null);
 document.getElementById("bagClose").onclick=()=>document.getElementById("inventory").style.display="none";
