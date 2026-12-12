@@ -381,7 +381,24 @@ function initFirstPersonWorld(){
    const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(22+rand()*12,1),mat([0x28643b,0x347b43,0x477f45][i%3]));crown.position.y=48;tree.add(crown);
    const crown2=new THREE.Mesh(new THREE.IcosahedronGeometry(15,1),mat(0x57964c));crown2.position.set(7,59,3);tree.add(crown2);fpScene.add(tree);
   }
-  // 远处云团有层次，随风缓慢漂移
+  // 地表细节：草丛、野花与碎石，控制数量以照顾 iPad 性能
+  const grassMats=[mat(0x3d813e),mat(0x57934a),mat(0x789b4b)];
+  const flowerMats=[mat(0xffd66b),mat(0xf2a6c8),mat(0xe9f0ff)];
+  const stoneMats=[mat(0x77796f),mat(0x918b7b),mat(0x59645e)];
+  for(let i=0;i<118;i++){
+   const x=45+rand()*4400,y=45+rand()*3200;
+   if(mountainAt(x,y)||((x>1120&&x<1740&&y>240&&y<790))||((x>2780&&x<3500&&y>120&&y<760)))continue;
+   const tuft=new THREE.Group();tuft.position.set(x,0,-y);
+   for(let j=0;j<3;j++){const blade=new THREE.Mesh(new THREE.ConeGeometry(2.2+rand()*1.5,9+rand()*8,4),grassMats[(i+j)%3]);blade.position.set((j-1)*3,5,0);blade.rotation.z=(j-1)*-.22;tuft.add(blade);}
+   if(i%3===0){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.7,.9,8,5),grassMats[1]);stem.position.y=4;tuft.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(3.2,7,6),flowerMats[i%3]);bloom.position.y=9;tuft.add(bloom);}
+   fpScene.add(tuft);
+  }
+  for(let i=0;i<82;i++){
+   const x=35+rand()*4420,y=35+rand()*3220;if(mountainAt(x,y))continue;
+   const size=4+rand()*10,rock=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),stoneMats[i%3]);
+   rock.position.set(x,size*.45,-y);rock.rotation.set(rand(),rand()*3,rand());rock.scale.set(1.2,.72,.9);fpScene.add(rock);
+  }
+  //  // 远处云团有层次，随风缓慢漂移
   for(let i=0;i<12;i++){const cloud=new THREE.Group();const cm=new THREE.MeshStandardMaterial({color:0xf2fbff,transparent:true,opacity:.78,roughness:1});
    for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(24+(j%3)*8,10,8),cm);puff.position.set((j-2)*25,(j%2)*8,0);puff.scale.y=.48;cloud.add(puff);}
    cloud.position.set((i*397)%4600,245+(i%4)*42,-((i*251)%3400));cloud.userData.speed=.12+(i%4)*.035;fpScene.add(cloud);fpClouds.push(cloud);
@@ -638,6 +655,7 @@ function movePlayer(dt){
  if(keys["ArrowDown"]||keys["s"])dy+=1;
  if(keys["ArrowLeft"]||keys["a"])dx-=1;
  if(keys["ArrowRight"]||keys["d"])dx+=1;
+ const moveStartX=player.x,moveStartY=player.y;
  if(dx||dy){
   let len=Math.hypot(dx,dy);
   dx/=Math.max(1,len);dy/=Math.max(1,len);
@@ -655,15 +673,17 @@ function movePlayer(dt){
  let nx=Math.max(indoor?72:45,Math.min(indoor?indoorW-72:WORLD.w-45,player.x));
  let ny=Math.max(indoor?65:45,Math.min(indoor?indoorH-45:WORLD.h-45,player.y));
  if(sceneMode==="world"){
-  const hill=mountainAt(nx,ny);
-  if(hill&&!climbing){nx=player.x;ny=player.y;if(!movePlayer.hillNotice||performance.now()-movePlayer.hillNotice>1800){showMessage("前方是陡峭山壁，开启攀爬后沿山壁向上！");movePlayer.hillNotice=performance.now();}}
+  // 沿移动路径分段检测山体，避免高速移动时从山体另一侧穿过去
+  let hill=null;
+  const travel=Math.hypot(nx-moveStartX,ny-moveStartY),samples=Math.max(1,Math.ceil(travel/12));
+  for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(moveStartX+(nx-moveStartX)*t,moveStartY+(ny-moveStartY)*t);if(hit){hill=hit;break;}}
+  if(hill&&!climbing){nx=moveStartX;ny=moveStartY;if(!movePlayer.hillNotice||performance.now()-movePlayer.hillNotice>1800){showMessage("前方是陡峭山壁，开启攀爬后沿山壁向上！");movePlayer.hillNotice=performance.now();}}
   if(hill&&climbing){
-   // 攀爬时沿山壁缓慢上行，不再把角色强制瞬移到固定方向；松开方向即停
    const climbInput=Math.max(.25,Math.abs(dy)||Math.abs(dx));
    const climbStep=Math.max(.35,Math.min(1.15,climbInput*1.05))*dt/16.67;
-   nx=player.x+dx*.18;ny=player.y-climbStep;
+   nx=moveStartX+dx*.18;ny=moveStartY-climbStep;
    player.faceX=0;player.faceY=-1;player.walkTime+=dt;
-   effects.push({x:player.x,y:player.y+8,r:5,t:180,type:"spark"});
+   effects.push({x:moveStartX,y:moveStartY+8,r:5,t:180,type:"spark"});
   }
   if(!hill&&climbing)climbing=false;
   if(nx>1940&&nx<2440&&ny>1130&&ny<1530&&player.invincible<=0){player.hp=Math.max(1,player.hp-7);player.invincible=650;showMessage("岩浆灼伤！快离开火焰山岩浆！");}
