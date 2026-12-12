@@ -516,6 +516,21 @@ function initFirstPersonWorld(){
   for(let i=0;i<6;i++){addPillar(4770+i*145,-3650,155+(i%2)*25,0xb5a783,0xf0dca6);}
   const gateTop=new THREE.Mesh(new THREE.BoxGeometry(820,32,48),mat(0xc6ad7e));gateTop.position.set(5120,178,-3650);fpScene.add(gateTop);
   for(let i=0;i<5;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(500-i*48,9,110),mat(0x9d927b));step.position.set(5250,5+i*9,-3850-i*52);fpScene.add(step);}
+  // 原有区域也补上专属 3D 地貌
+  // 桃林：粉色花冠、弯曲枝干与花瓣树
+  for(let i=0;i<18;i++){const x=90+(i%6)*135,z=-(930+Math.floor(i/6)*210);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(4,8,58,7),mat(0x76503a));trunk.position.set(x,29,z);fpScene.add(trunk);const blossom=new THREE.Mesh(new THREE.IcosahedronGeometry(27+(i%3)*5,1),mat(i%2?0xe99bb4:0xf4c1ce));blossom.position.set(x,68,z);fpScene.add(blossom);for(let k=0;k<3;k++){const petal=new THREE.Mesh(new THREE.SphereGeometry(5,7,6),mat(0xffe6ed));petal.position.set(x+(k-1)*13,78+(k%2)*8,z+8);fpScene.add(petal);}}
+  // 白骨洞：苍白骨刺石林与洞门轮廓
+  for(let i=0;i<12;i++){const x=1840+(i*67)%760,z=-(100+(i*113)%650),h=48+(i%4)*24;const spike=new THREE.Mesh(new THREE.ConeGeometry(13,h,6),mat(0xd8d4c9,.9));spike.position.set(x,h/2,z);fpScene.add(spike);}
+  const boneArch=new THREE.Mesh(new THREE.TorusGeometry(92,13,8,24,Math.PI),mat(0xded9ca));boneArch.position.set(2250,85,-210);boneArch.rotation.z=Math.PI;fpScene.add(boneArch);
+  // 牛魔王领地：黑岩寨门、厚重石墙
+  const fortress=new THREE.Mesh(new THREE.BoxGeometry(310,125,35),mat(0x51433d));fortress.position.set(2130,62,-1810);fpScene.add(fortress);
+  for(const x of [1990,2270]){const tower=new THREE.Mesh(new THREE.CylinderGeometry(28,35,175,8),mat(0x625047));tower.position.set(x,87,-1810);fpScene.add(tower);const roof=new THREE.Mesh(new THREE.ConeGeometry(42,48,8),mat(0x9c493b));roof.position.set(x,198,-1810);fpScene.add(roof);}
+  // 远海群岛：独立小岛、礁石和棕榈状树冠
+  for(let i=0;i<5;i++){const x=2810+i*155,y=1030+(i%2)*340;const island=new THREE.Mesh(new THREE.CylinderGeometry(74,95,18,18),mat(0x568b63));island.position.set(x,-1,-y);fpScene.add(island);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(4,7,58,7),mat(0x795337));trunk.position.set(x,29,-y);trunk.rotation.z=.18;fpScene.add(trunk);for(let k=0;k<5;k++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(9,48,5),mat(0x3b8d54));leaf.position.set(x+Math.cos(k*1.25)*22,58,-y+Math.sin(k*1.25)*22);leaf.rotation.z=Math.PI/2-k*1.25;fpScene.add(leaf);}}
+  // 巨魔山脉：成排巨型断层岩柱
+  for(let i=0;i<7;i++){const x=3650+i*105,z=-(1810+(i%3)*190),h=180+(i%3)*65;addRock(x,h/2,z,42,h,48,0x59634f);}
+  // 帝王遗迹：断裂石阶和古代守卫雕像基座
+  for(let i=0;i<4;i++){const x=3730+i*155,z=-2700;const column=new THREE.Mesh(new THREE.CylinderGeometry(17,23,125,8),mat(0x8d8b80));column.position.set(x,62,z);fpScene.add(column);const cap=new THREE.Mesh(new THREE.BoxGeometry(55,12,55),mat(0xc5ad7d));cap.position.set(x,128,z);fpScene.add(cap);}
   // 稳定的伪随机树林分布，避开主要山体和海面
   let seed=24681357;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   for(let i=0;i<205;i++){const x=70+rand()*5860,y=70+rand()*4360;if(mountainAt(x,y)||((x>1120&&x<1740&&y>240&&y<790))||((x>2780&&x<3500&&y>120&&y<760)))continue;
