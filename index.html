@@ -338,7 +338,7 @@ function setup(){
 setup();
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
-let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[];
+let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[];
 const fpCanvas=document.getElementById("world3d");
 function initFirstPersonWorld(){
  if(!window.THREE||fpRenderer)return;
@@ -360,6 +360,19 @@ function initFirstPersonWorld(){
   const islandMat=mat(0x568b4b),island=new THREE.Mesh(new THREE.CylinderGeometry(560,610,12,64),islandMat);island.position.set(420,-1,-330);fpScene.add(island);
   const riverMat=new THREE.MeshStandardMaterial({color:0x36b9df,roughness:.2,metalness:.18,transparent:true,opacity:.9});
   const river=new THREE.Mesh(new THREE.PlaneGeometry(610,180),riverMat);river.rotation.x=-Math.PI/2;river.rotation.z=-.55;river.position.set(1390,-.5,-520);fpScene.add(river);
+  // 水面涟漪：河流与近岸海面有缓慢扩散的柔和波纹
+  const rippleMat=new THREE.MeshBasicMaterial({color:0xb9f4ff,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide});
+  for(let i=0;i<13;i++){
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(7+(i%3)*2,.55,4,18),rippleMat.clone());
+   ring.rotation.x=Math.PI/2;ring.rotation.z=-.55;
+   ring.position.set(1110+(i*53)%570,-.22,-360-(i*37)%300);
+   ring.userData.phase=i*.71;ring.userData.base=.75+(i%4)*.13;fpScene.add(ring);fpWaterRipples.push(ring);
+  }
+  for(let i=0;i<9;i++){
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(12+(i%3)*3,.7,4,18),rippleMat.clone());
+   ring.rotation.x=Math.PI/2;ring.position.set(120+(i*317)%900,-2.72,-120-(i*197)%650);
+   ring.userData.phase=i*.83;ring.userData.base=.8+(i%3)*.15;fpScene.add(ring);fpWaterRipples.push(ring);
+  }
   // 立体山体：主峰、错落副峰、岩脊与山脚巨石，形成可辨认的山势轮廓
   mountainRanges.forEach((m,i)=>{const h=95+(i%5)*34,r=m.r*.78,rock=mat(i%3===0?0x777d70:i%3===1?0x8c806d:0x64765f);
    const peak=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),rock);peak.position.set(m.x,h/2-1,-m.y);peak.rotation.y=i*.73;fpScene.add(peak);
@@ -457,6 +470,7 @@ function renderFirstPersonWorld(){
  fpCamera.position.set(player.x,17+bob+(player.jumpTime>0?9:0),-player.y);
  fpCamera.lookAt(player.x+forward.x*110,17+bob+(player.jumpTime>0?9:0),-player.y+forward.z*110);
  const cal=worldCalendar(),hour=cal.hour,daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI)),night=1-daylight,now=performance.now();
+ fpWaterRipples.forEach(r=>{const wave=(Math.sin(now*.00135+r.userData.phase)+1)/2;r.scale.setScalar(r.userData.base+wave*.55);r.material.opacity=.12+wave*.25;});
  const isRain=worldClock.weather==="rain"||worldClock.weather==="storm",isSnow=cal.season==="冬";
  fpWeatherPoints.visible=isRain||isSnow;
  if(fpWeatherMaterial){fpWeatherMaterial.color.setHex(isSnow?0xf1f8ff:0x9edcff);fpWeatherMaterial.size=isSnow?3.2:2.0;fpWeatherMaterial.opacity=isSnow?.86:.58;}
