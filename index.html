@@ -722,14 +722,13 @@ function movePlayer(dt){
   const travel=Math.hypot(nx-moveStartX,ny-moveStartY),samples=Math.max(1,Math.ceil(travel/12));
   for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(moveStartX+(nx-moveStartX)*t,moveStartY+(ny-moveStartY)*t);if(hit){hill=hit;break;}}
   if(hill&&!climbing){nx=moveStartX;ny=moveStartY;if(!movePlayer.hillNotice||performance.now()-movePlayer.hillNotice>1800){showMessage("前方是陡峭山壁，开启攀爬后沿山壁向上！");movePlayer.hillNotice=performance.now();}}
-  if(hill&&climbing){
-   const climbInput=Math.max(.25,Math.abs(dy)||Math.abs(dx));
-   const climbStep=Math.max(.35,Math.min(1.15,climbInput*1.05))*dt/16.67;
-   nx=moveStartX+dx*.18;ny=moveStartY-climbStep;
+  if(hill&&climbing&&(Math.abs(dx)+Math.abs(dy)>.04)){
+   // 攀爬只在玩家推动摇杆时移动；上推攀升、下推缓降、左右沿山壁横移
+   const climbStep=Math.max(.35,Math.min(1.2,Math.hypot(dx,dy)*1.15))*dt/16.67;
+   nx=moveStartX+dx*climbStep*.72;ny=moveStartY+dy*climbStep*.72;
    player.faceX=0;player.faceY=-1;player.walkTime+=dt;
    effects.push({x:moveStartX,y:moveStartY+8,r:5,t:180,type:"spark"});
   }
-  if(!hill&&climbing)climbing=false;
   if(nx>1940&&nx<2440&&ny>1130&&ny<1530&&player.invincible<=0){player.hp=Math.max(1,player.hp-7);player.invincible=650;showMessage("岩浆灼伤！快离开火焰山岩浆！");}
  }
  player.x=nx;player.y=ny;
@@ -759,7 +758,7 @@ function updateEnemies(dt){
   if(e.freezeUntil>Date.now())continue;
   if(e.snowballUntil&&e.snowballUntil<=Date.now()){e.snowballUntil=0;e.freezeUntil=0;}
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  const keepAway=e.r+player.r+76; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;const step=e.speed*chaseBoost*dt/16.67;const hill=mountainAt(e.x+vx*step,e.y+vy*step);if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.72;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x+=vx*step;e.y+=vy*step;}}
+  const keepAway=e.r+player.r+76; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=vx;e.faceY=vy;e.walkTime+=dt;const chaseBoost=player.flyingTime>0?1.25:1;const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x=tx;e.y=ty;}}
   // 怪物改为远程攻击；命中有火花/光效，但绝不推动孙悟空。
    if(player.flyingTime<=0&&player.invincible<=0&&d<620&&e.attack<=0){
     e.attackAnim=performance.now()+380;
