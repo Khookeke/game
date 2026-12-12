@@ -442,7 +442,7 @@ function setup(){
 setup();
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
-let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[],fpWaterSurfaces=[],fpBubbles=[],fpSwimRings=[],fpSeaDecor=[],fpFishGroups=[],fpChestMeshes=[];
+let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpSettlementMeshes=[],fpSettlementBuildings=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[],fpWaterSurfaces=[],fpBubbles=[],fpSwimRings=[],fpSeaDecor=[],fpFishGroups=[],fpChestMeshes=[];
 const fpCanvas=document.getElementById("world3d");
 function initFirstPersonWorld(){
  if(!window.THREE||fpRenderer)return;
@@ -598,6 +598,7 @@ function initFirstPersonWorld(){
   // 远景山脉之外的天际光晕
   const haze=new THREE.Mesh(new THREE.SphereGeometry(7600,18,12),new THREE.MeshBasicMaterial({color:0x78bfe9,side:THREE.BackSide,transparent:true,opacity:.12,depthWrite:false}));fpScene.add(haze);
   syncFirstPersonEnemies();
+  syncFirstPersonSettlements();
  }catch(err){console.warn("First-person 3D setup failed:",err);fpRenderer=null;}
 }
 function syncFirstPersonChests(){
@@ -630,6 +631,72 @@ function syncFirstPersonEnemies(){
   g.position.set(e.x,0,-e.y);g.userData.enemy=e;fpScene.add(g);fpEnemyMeshes.push(g);
  });
 }
+function syncFirstPersonSettlements(){
+ if(!fpScene)return;
+ fpSettlementMeshes.forEach(g=>fpScene.remove(g));fpSettlementMeshes=[];
+ fpSettlementBuildings.forEach(g=>fpScene.remove(g));fpSettlementBuildings=[];
+ const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const wood=mat(0x70472d),darkWood=mat(0x493020),stone=mat(0x9b927b),richStone=mat(0xd6c59a),roofRed=mat(0x9e4937),roofBlue=mat(0x315b70),roofGold=mat(0x9c7130,.58,.25),glass=mat(0x8ed8e8,.2,.18),gold=mat(0xe5bd62,.38,.55);
+ const settlements=[
+  {name:"云岚大宗门",x:5200,y:700,kind:"sect",rich:true},
+  {name:"青竹小宗门",x:650,y:3900,kind:"sect",rich:false},
+  {name:"溪桥村",x:1150,y:700,kind:"village",rich:false},
+  {name:"锦云城",x:4900,y:3850,kind:"city",rich:true},
+  {name:"石坳村",x:2300,y:3850,kind:"village",rich:false}
+ ];
+ const box=(g,m,w,h,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
+ settlements.forEach((v,si)=>{
+  const group=new THREE.Group(),wall=v.rich?richStone:stone,roof=v.kind==="sect"?(v.rich?roofGold:roofBlue):(v.rich?roofBlue:roofRed);
+  const count=v.kind==="city"?6:v.kind==="sect"?5:4;
+  for(let i=0;i<count;i++){
+   const row=Math.floor(i/3),col=i%3,x=(col-1)*(v.kind==="city"?112:92),z=(row-.5)*105;
+   const main=i===0,ww=main?(v.kind==="city"?100:118):v.kind==="city"?62:68,dd=main?76:56,hh=main?58:39;
+   const b=new THREE.Group();b.position.set(v.x+x,0,-(v.y+z));
+   box(b,wall,ww,hh,dd,0,hh/2,0);
+   const r=new THREE.Mesh(new THREE.ConeGeometry(ww*.72,main?42:30,4),roof);r.position.set(0,hh+(main?17:12),0);r.rotation.y=Math.PI/4;b.add(r);
+   box(b,darkWood,main?19:15,hh*.62,3,0,hh*.31,dd/2+1);
+   for(const side of [-1,1]){box(b,glass,12,12,2,side*ww*.31,hh*.63,dd/2+1.8);box(b,wood,15,3,3,side*ww*.31,hh*.63+8,dd/2+2);}
+   if(main){box(b,gold,ww*.48,4,4,0,hh+4,dd/2+3);const sign=box(b,wood,ww*.46,15,3,0,hh*.77,dd/2+4);sign.material=wood;}
+   const lock=new THREE.Group();const loop=new THREE.Mesh(new THREE.TorusGeometry(4,1.2,6,12,Math.PI),gold);loop.position.y=4;lock.add(loop);box(lock,gold,7,7,3,0,0,0);lock.position.set(v.x+x,hh*.35,-(v.y+z+dd/2+4));lock.visible=false;b.add(lock);b.userData.lock=lock;
+   fpScene.add(b);fpSettlementBuildings.push(b);
+  }
+  // 城镇边界石灯，宗门入口牌楼；均为低多边形共享材质
+  if(v.kind==="sect"){
+   const gate=new THREE.Group();gate.position.set(v.x,0,-(v.y-112));
+   box(gate,wall,18,105,18,-72,52,0);box(gate,wall,18,105,18,72,52,0);box(gate,roof,178,18,30,0,108,0);
+   box(gate,gold,92,7,4,0,121,17);fpScene.add(gate);fpSettlementBuildings.push(gate);
+  }
+  for(let i=0;i<4;i++){const lamp=new THREE.Group();lamp.position.set(v.x+(i%2?1:-1)*155,0,-(v.y+(i<2?-125:125)));const pole=new THREE.Mesh(new THREE.CylinderGeometry(2,3,28,6),wood);pole.position.y=14;lamp.add(pole);const glow=new THREE.Mesh(new THREE.SphereGeometry(5,7,6),new THREE.MeshBasicMaterial({color:0xffd98b}));glow.position.y=30;lamp.add(glow);fpScene.add(lamp);fpSettlementBuildings.push(lamp);}
+ });
+ const jobs=settlementNPCs;
+ jobs.forEach((n,i)=>{
+  const g=new THREE.Group(),skin=mat(i%4===0?0xd9a77e:0xc99268),cloth=mat(n.kind==="大宗门"?(n.job==="内门弟子"?0x315d91:0x668b75):n.wealth==="富贵"?0x8b4e83:0x75634c),trim=mat(0xd7b35f,.5,.35),hair=mat(0x30251f);
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(5.2,12,3,6),cloth);torso.position.y=22;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(5.8,9,7),skin);head.position.y=36;g.add(head);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(6.1,8,6),hair);cap.scale.y=.48;cap.position.set(0,40,-.5);g.add(cap);
+  const arms=[],legs=[];
+  for(const side of [-1,1]){
+   const arm=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.6,13,6),cloth);arm.position.set(side*7,23,0);arm.rotation.z=side*.22;g.add(arm);arms.push(arm);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(2.5,3,11,6),darkWood);leg.position.set(side*3,7,0);g.add(leg);legs.push(leg);
+  }
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(5.5,1.1,5,12),trim);belt.position.y=17;g.add(belt);
+  // 职业道具：挑水担、樵夫短斧、商贩货篮或弟子佩剑
+  if(n.job==="挑水人"){
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(1,1,25,6),wood);pole.rotation.z=Math.PI/2;pole.position.y=29;g.add(pole);
+   for(const side of [-1,1]){const bucket=new THREE.Mesh(new THREE.CylinderGeometry(3,2.5,6,7),darkWood);bucket.position.set(side*10,22,0);g.add(bucket);}
+  }else if(n.job==="樵夫"){
+   const handle=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,17,5),wood);handle.position.set(9,26,0);handle.rotation.z=-.35;g.add(handle);
+   const blade=new THREE.Mesh(new THREE.BoxGeometry(7,6,2),trim);blade.position.set(12,34,0);g.add(blade);
+  }else if(["商贩","掌柜","药商","铁匠"].includes(n.job)){
+   const basket=new THREE.Mesh(new THREE.BoxGeometry(8,6,7),n.job==="铁匠"?darkWood:trim);basket.position.set(8,18,0);g.add(basket);
+  }else if(n.kind==="大宗门"||n.kind==="小宗门"){
+   const sword=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,19,5),trim);sword.position.set(9,24,0);sword.rotation.z=-.2;g.add(sword);
+  }
+  g.userData={npc:n,arms,legs,phase:Math.random()*6.28};
+  fpScene.add(g);fpSettlementMeshes.push(g);
+ });
+}
+
 function renderFirstPersonWorld(){
  if(!fpRenderer||!fpScene||!fpCamera)return;
  const world=sceneMode==="world";
@@ -685,6 +752,19 @@ function renderFirstPersonWorld(){
  fpSeaDecor.forEach((o,i)=>{if(o.geometry&&o.geometry.type==="CylinderGeometry")o.rotation.z=Math.sin(now*.0018+(o.userData.sway||i))*.12;});
  fpChestMeshes.forEach(g=>{const c=g.userData.chest;g.visible=!!c&&!c.opened;});
  fpEnemyMeshes.forEach(g=>{const e=g.userData.enemy;if(!e||!e.alive||e.scene!=="world"){g.visible=false;return;}g.visible=true;const walking=Math.sin(now*.012+e.jumpPhase);g.position.set(e.x,Math.sin(now*.002+e.jumpPhase)*2,-e.y);g.rotation.y=Math.atan2(player.x-e.x,-player.y+e.y);if(g.userData.arms)g.userData.arms.forEach(a=>{a.mesh.rotation.z=a.side*(.22+walking*.18+(e.attackAnim>now?.72:0));});if(e.hitFlash>0){e.hitFlash=Math.max(0,e.hitFlash-16.7);g.scale.setScalar(Math.floor(now/55)%2===0?1.07:1);}else g.scale.setScalar(1);});
+ const calHour=worldCalendar().hour,nightNow=calHour>=20||calHour<6;
+ fpSettlementBuildings.forEach(b=>{if(b.userData&&b.userData.lock)b.userData.lock.visible=nightNow;});
+ fpSettlementMeshes.forEach(g=>{
+  const n=g.userData.npc;if(!n){return;}
+  const homeDist=Math.hypot(n.x-n.homeX,n.y-n.homeY);
+  g.visible=!(nightNow&&homeDist<18);
+  g.position.set(n.x,0,-n.y);
+  const dx=n.targetX-n.x,dy=n.targetY-n.y;
+  if(Math.hypot(dx,dy)>3)g.rotation.y=Math.atan2(dx,-dy);
+  const moving=!!n.walking,phase=now*.012+g.userData.phase;
+  g.userData.legs.forEach((p,i)=>p.rotation.x=moving?Math.sin(phase+i*Math.PI)*.42:0);
+  g.userData.arms.forEach((p,i)=>p.rotation.x=(n.task==="砍柴"||n.task==="做饭"?Math.sin(phase*1.8+i)*.62:moving?Math.sin(phase+i*Math.PI)*.22:0));
+ });
  if(fpStaff){const active=player.attackTime>0,phase=active?Math.min(1,(now-(player.attackStarted||now))/430):0,swing=active?Math.sin(phase*Math.PI):0;fpStaff.rotation.z=-.32+(active?(player.attackMode==="thrust"?-.15:swing*1.35):0);fpStaff.rotation.y=active?(player.attackMode==="thrust"?-.42:swing*.72):0;fpStaff.position.x=.66+(active&&player.attackMode==="thrust"?-.18*swing:0);fpStaff.position.z=-1.55-(active&&player.attackMode==="thrust"?.28*swing:0);}
  fpCombatEffects=fpCombatEffects.filter(g=>{const p=(now-g.userData.started)/g.userData.duration;if(p>=1){fpScene.remove(g);g.children.forEach(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose();});return false;}g.children.forEach(o=>{if(o.userData.vx!==undefined){o.position.x+=o.userData.vx;o.position.y+=o.userData.vy;o.position.z+=o.userData.vz;o.userData.vy-=.035;}else{o.scale.setScalar(1+p*1.8);o.rotation.z=p*2.8;}if(o.material&&!o.material.transparent){o.material=o.material.clone();o.material.transparent=true;}if(o.material)o.material.opacity=1-p;});return true;});
  fpRenderer.render(fpScene,fpCamera);
