@@ -476,6 +476,7 @@ setup();
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
 let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpSettlementMeshes=[],fpSettlementBuildings=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[],fpWaterSurfaces=[],fpBubbles=[],fpSwimRings=[],fpSeaDecor=[],fpFishGroups=[],fpChestMeshes=[];
+let fpWaterFrame=0;
 const fpCanvas=document.getElementById("world3d");
 function initFirstPersonWorld(){
  if(!window.THREE||fpRenderer)return;
@@ -733,10 +734,11 @@ function syncFirstPersonSettlements(){
 function renderFirstPersonWorld(){
  if(!fpRenderer||!fpScene||!fpCamera)return;
  const world=sceneMode==="world";
- fpCanvas.style.display=world?"block":"none";
+ const showWorld=world&&started;
+ fpCanvas.style.display=showWorld?"block":"none";
  canvas.style.display=world?"none":"block";
  hero3dCanvas.style.display=world?"none":"block";
- if(!world){return;}
+ if(!showWorld){return;}
  const forward=new THREE.Vector3(player.faceX||1,0,-(player.faceY||0));if(forward.length()<.01)forward.set(1,0,0);forward.normalize();
  const bob=swimming?Math.sin(performance.now()*.006)*2.1:((Math.abs(touch.x)+Math.abs(touch.y)>0||player.walkTime>0)?Math.sin(performance.now()*.012)*1.1:0);
  const underwater=!!(swimming&&player.diving),cameraHeight=underwater?-9:swimming?7:17;
@@ -745,11 +747,14 @@ function renderFirstPersonWorld(){
  fpCamera.lookAt(player.x+forward.x*110,cameraHeight+bob+(player.jumpTime>0&&!underwater?9:0),-player.y+forward.z*110);
  const cal=worldCalendar(),hour=cal.hour,daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI)),night=1-daylight,now=performance.now();
  fpWaterRipples.forEach(r=>{const wave=(Math.sin(now*.00135+r.userData.phase)+1)/2;r.scale.setScalar(r.userData.base+wave*.55);r.material.opacity=.12+wave*.25;});
- fpWaterSurfaces.forEach(mesh=>{
-  const pos=mesh.geometry.attributes.position;
-  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.026+now*.0014+mesh.userData.wavePhase)*.42+Math.cos(z*.031-now*.0011)*.28);}
-  pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
- });
+ // 水面网格隔帧更新：保留波浪动画，同时降低 iPad 上的顶点与法线计算量。
+ if((fpWaterFrame++%2)===0){
+  fpWaterSurfaces.forEach(mesh=>{
+   const pos=mesh.geometry.attributes.position;
+   for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.026+now*.0014+mesh.userData.wavePhase)*.42+Math.cos(z*.031-now*.0011)*.28);}
+   pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
+  });
+ }
  fpSwimRings.forEach((ring,i)=>{
   const active=swimming&&!underwater;ring.visible=active;
   if(active){const t=now*.001+ring.userData.phase;ring.position.set(player.x,.48,-player.y);ring.scale.setScalar(.72+((t%2)/2)*.72);ring.material.opacity=.48*(1-((t%2)/2));}
