@@ -373,6 +373,25 @@ const mountainRanges=[
 {x:760,y:1260,r:190},{x:1450,y:2050,r:225},{x:3330,y:2050,r:205},{x:4050,y:1830,r:230},{x:3920,y:2780,r:175},
 {x:80,y:1150,r:120},{x:350,y:1500,r:145},{x:980,y:1050,r:135},{x:1180,y:1480,r:160},{x:1680,y:1250,r:125},{x:2050,y:1900,r:145},{x:2320,y:2180,r:170},{x:2650,y:1880,r:130},{x:2950,y:2250,r:155},{x:3180,y:2500,r:135},{x:3500,y:1450,r:165},{x:3780,y:1350,r:145},{x:4200,y:1250,r:180},{x:4380,y:2050,r:140},{x:4300,y:2450,r:165},{x:400,y:2350,r:150},{x:820,y:2550,r:135},{x:1200,y:2800,r:165},{x:1650,y:2900,r:125},{x:2100,y:2750,r:155},{x:2550,y:2900,r:135},{x:3000,y:3000,r:175},{x:3450,y:2850,r:130},{x:3750,y:3050,r:155},{x:900,y:450,r:105},{x:1500,y:500,r:130},{x:2350,y:500,r:120},{x:3150,y:450,r:140},{x:3850,y:550,r:115},{x:4300,y:800,r:155},{x:4850,y:260,r:190},{x:5480,y:700,r:210},{x:4800,y:1450,r:185},{x:5520,y:1900,r:205},{x:4800,y:2450,r:170},{x:5550,y:2900,r:195},{x:280,y:3750,r:180},{x:1050,y:4250,r:205},{x:1900,y:3700,r:180},{x:2650,y:4250,r:205},{x:3650,y:3700,r:180},{x:4200,y:4300,r:195},{x:4900,y:3650,r:180},{x:5650,y:4200,r:205}];
 function mountainAt(x,y){return mountainRanges.find(m=>Math.hypot(x-m.x,y-m.y)<m.r);}
+// 聚落建筑的地面占地检测：使用与3D建筑相同的坐标，避免角色穿过房屋。
+function settlementBuildingAt(x,y,pad=0){
+ const places=[
+  {x:5800,y:850,kind:"sect"},{x:650,y:3900,kind:"sect"},
+  {x:520,y:1120,kind:"village"},{x:5300,y:4200,kind:"city"},
+  {x:2300,y:3850,kind:"village"}
+ ];
+ for(const v of places){
+  const count=v.kind==="city"?6:v.kind==="sect"?5:4;
+  for(let i=0;i<count;i++){
+   const row=Math.floor(i/3),col=i%3,bx=v.x+(col-1)*(v.kind==="city"?112:92),by=v.y+(row-.5)*105;
+   const main=i===0,ww=main?(v.kind==="city"?100:118):v.kind==="city"?62:68,dd=main?76:56;
+   const rx=ww*.5+pad,ry=dd*.5+pad;
+   if(Math.abs(x-bx)<rx&&Math.abs(y-by)<ry)return {x:bx,y:by};
+  }
+  if(v.kind==="sect"&&Math.abs(x-v.x)<88+pad&&Math.abs(y-(v.y-112))<18+pad)return {x:v.x,y:v.y-112};
+ }
+ return null;
+}
 
 function zoneAt(x,y){
  return zones.find(z=>x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h)||zones[0];
@@ -938,6 +957,15 @@ function movePlayer(dt){
  let nx=Math.max(indoor?72:45,Math.min(indoor?indoorW-72:WORLD.w-45,player.x));
  let ny=Math.max(indoor?65:45,Math.min(indoor?indoorH-45:WORLD.h-45,player.y));
  if(sceneMode==="world"){
+  // 建筑碰撞采用分轴滑动：撞到墙时仍可沿墙边绕行，不会整个人卡死。
+  const buildingHit=settlementBuildingAt(nx,ny,player.r||22);
+  if(buildingHit){
+   const slideX=settlementBuildingAt(nx,moveStartY,player.r||22);
+   const slideY=settlementBuildingAt(moveStartX,ny,player.r||22);
+   if(!slideX)ny=moveStartY;
+   else if(!slideY)nx=moveStartX;
+   else{nx=moveStartX;ny=moveStartY;}
+  }
   // 沿移动路径分段检测山体，避免高速移动时从山体另一侧穿过去
   let hill=null;
   const travel=Math.hypot(nx-moveStartX,ny-moveStartY),samples=Math.max(1,Math.ceil(travel/12));
@@ -1000,7 +1028,7 @@ function updateSettlementNPCs(dt){
   if(d>4){
    const step=Math.min(d,n.speed*dt/16.67),nx=n.x+dx/d*step,ny=n.y+dy/d*step;
    const outside=Math.hypot(nx-n.homeX,ny-n.homeY)>homeRadius+2;
-   const blocked=sceneMode==="world"&&!!mountainAt(nx,ny);
+   const blocked=sceneMode==="world"&&(!!mountainAt(nx,ny)||!!settlementBuildingAt(nx,ny,15));
    if(outside||blocked){n.targetX=n.homeX;n.targetY=n.homeY;n.changeAt=performance.now()+900;}
    else{n.x=nx;n.y=ny;n.walking=true;}
   }else n.walking=false;
@@ -1038,7 +1066,7 @@ function updateEnemies(dt){
   if(e.freezeUntil>Date.now())continue;
   if(e.snowballUntil&&e.snowballUntil<=Date.now()){e.snowballUntil=0;e.freezeUntil=0;}
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  const detectRange=player.flyingTime>0?850:Math.round(470*worldSoundLevel);const keepAway=e.r+player.r+12; if(d<detectRange&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x=tx;e.y=ty;}}
+  const detectRange=player.flyingTime>0?850:Math.round(470*worldSoundLevel);const keepAway=e.r+player.r+12; if(d<detectRange&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else if(sceneMode==="world"&&settlementBuildingAt(tx,ty,e.r*.55)){e.climbing=false;e.attack=Math.max(e.attack,180);/* 建筑阻挡：怪物停在墙外，不瞬移穿屋 */}else{e.climbing=false;e.x=tx;e.y=ty;}}
   // 怪物改为远程攻击；命中有火花/光效，但绝不推动孙悟空。
    if(player.flyingTime<=0&&player.invincible<=0&&d<detectRange&&d>keepAway&&e.attack<=0){
     e.attackAnim=performance.now()+560;e.attackWindup=performance.now();
