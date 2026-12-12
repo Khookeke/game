@@ -50,7 +50,7 @@ body{background:#14251b;color:#fff}
 #bag{width:min(1040px,98vw);height:min(690px,88dvh);overflow:hidden;background:linear-gradient(145deg,#25382f,#101d1b);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b;display:flex;flex-direction:column}
 #bag h2{margin:0 0 5px;color:#ffd879}
 #bagIntro{margin:0 0 12px;color:#c8d4c9;font-size:12px}
-#bagLayout{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:14px;min-height:0;flex:1}
+#equipmentPanel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 14px} .equipSlot{background:rgba(255,255,255,.07);border:1px solid rgba(255,220,150,.25);border-radius:10px;padding:8px;font-size:12px;min-width:0} .equipSlot strong{display:block;color:#ffd77b;margin-bottom:4px} .equipSlot span{display:block;color:#e7e0d3;overflow-wrap:anywhere} #bagLayout{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:14px;min-height:0;flex:1}
 #bagLeft{overflow:auto;padding-right:4px}
 #bagItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #bagRight{min-width:0;display:flex;flex-direction:column;gap:10px;background:linear-gradient(160deg,#34473d,#182722);border:1px solid #caa65b88;border-radius:13px;padding:12px;overflow:auto}
@@ -164,7 +164,7 @@ body{background:#14251b;color:#fff}
 </div>
 
 <div id="message"></div>
-<div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><canvas id="artifact3dCanvas" aria-label="物品三维模型"></canvas><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
+<div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="equipmentPanel" aria-live="polite"></div><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><canvas id="artifact3dCanvas" aria-label="物品三维模型"></canvas><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
 
 <div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
@@ -327,7 +327,7 @@ let camera={x:0,y:0};
 let keys={};
 let touch={x:0,y:0};
 let enemies=[],items=[],effects=[],landGods=[],chests=[];
-const inventory={桃子:2,草药:1,金币:0,灵石:0,装备:0};
+const inventory={桃子:2,草药:1,金币:0,灵石:0,装备:0,帝王铠甲装备:0};
 let selectedItem=null;
 let activeDialog=null,dialogLine=0;
 let started=false;
@@ -644,13 +644,20 @@ function updateUI(){
  
 }
 
+function recalculateMaxHp(heal=false){
+ const base=160+Math.max(0,(player.level||1)-1)*15;
+ const bonus=(equipmentEquipped.护甲?20:0)+(equipmentEquipped.帝王铠甲?180:0);
+ const oldMax=player.maxHp||base;player.maxHp=base+bonus;
+ if(heal)player.hp=player.maxHp;else player.hp=Math.min(player.hp,player.maxHp);
+ return player.maxHp-oldMax;
+}
 function gainXP(n){
  player.xp+=n;
  if(player.xp>=player.next){
   player.xp-=player.next;
   player.level++;
   player.next=Math.floor(player.next*1.35);
-  player.maxHp+=15;player.hp=player.maxHp;
+  recalculateMaxHp(true);
   showMessage("升级成功！等级 "+player.level+"，生命恢复！");
  }
 }
@@ -728,7 +735,7 @@ function pickup(){
   item.taken=true;found=true;
   if(item.type==="桃子"){inventory.桃子++;player.peaches++;showMessage("桃子已放入背包！");}
   if(item.type==="草药"){inventory.草药++;showMessage("草药已放入背包！");}
-  if(item.type==="帝王铠甲装备"){if(!equipment.帝王铠甲){equipment.帝王铠甲=true;equipmentEquipped.帝王铠甲=true;player.maxHp=160+Math.max(0,player.level-1)*15+20*(equipmentEquipped.护甲?1:0)+180;player.hp=player.maxHp;}inventory.装备++;showMessage("获得帝王铠甲！可在背包中穿戴，黑银重甲与金色肩甲将显示在孙悟空身上。");}
+  if(item.type==="帝王铠甲装备"){equipment.帝王铠甲=true;inventory.帝王铠甲装备=(inventory.帝王铠甲装备||0)+1;showMessage("获得帝王铠甲！已放入背包，可选择穿戴。");}
   if(item.type==="金币"){inventory.金币+=5;player.coins+=5;showMessage("获得5枚金币！");}
  }
  if(!found)showMessage("附近没有可以拾取的物品");
@@ -1608,7 +1615,7 @@ function restoreProgress(){
   if(d.lairReturn)lairReturn=d.lairReturn;if(d.returnPoint)returnPoint=d.returnPoint;if(d.fireReturnPoint)fireReturnPoint=d.fireReturnPoint;
   if(d.equipment)Object.assign(equipment,d.equipment);
   if(d.equipmentEquipped)Object.assign(equipmentEquipped,d.equipmentEquipped);else if(d.equipment?.帝王铠甲)equipmentEquipped.帝王铠甲=true;
-  player.maxHp=160+Math.max(0,(player.level||1)-1)*15+(equipmentEquipped.护甲?20:0)+(equipmentEquipped.帝王铠甲?180:0);player.hp=Math.min(player.hp,player.maxHp);
+  recalculateMaxHp(false);
   const scale=document.getElementById("screenScale");if(scale&&d.screenScale)scale.value=d.screenScale;
   applyScreenScale();updateUI();return true;
  }catch(err){return false;}
@@ -1751,6 +1758,12 @@ function renderArtifactDetail(){
  const obj=document.getElementById("artifactObject");obj.style.transform="rotateX("+artifactRotation.x+"deg) rotateY("+artifactRotation.y+"deg)";renderArtifact3D();
 }
 function renderBag(){
+ const panel=document.getElementById("equipmentPanel");
+ if(panel)panel.innerHTML=[
+  ["头部","👑", "暂无头盔", "后续可装备头盔"],
+  ["身体","🛡️", equipmentEquipped.帝王铠甲?"帝王铠甲":equipmentEquipped.护甲?"花果山护心甲":"未穿戴护甲", "生命上限 +"+(equipmentEquipped.帝王铠甲?180:equipmentEquipped.护甲?20:0)],
+  ["手腕","🥋", "暂无护腕", "后续可装备护腕"]
+ ].map(x=>'<div class="equipSlot"><strong>'+x[1]+' '+x[0]+'</strong><span>'+x[2]+'</span><span>'+x[3]+'</span></div>').join("");
  const list=document.getElementById("bagItems");list.innerHTML="";
  Object.entries(inventory).forEach(([name,count])=>{
   if(count<=0)return;
@@ -1766,10 +1779,10 @@ function renderBag(){
  const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.appendChild(b);};
  if(selectedItem==="装备"||selectedItem==="帝王铠甲装备"){
   add("查看装备",()=>showMessage("装备详情已显示在右侧。"));
-  if(equipment.护甲&&!equipmentEquipped.护甲&&!equipmentEquipped.帝王铠甲)add("穿戴护心甲",()=>{equipmentEquipped.护甲=true;player.maxHp=160+Math.max(0,player.level-1)*15+20+(equipmentEquipped.帝王铠甲?180:0);player.hp=Math.min(player.maxHp,player.hp+20);updateUI();renderBag();saveProgress(false);showMessage("护心甲已穿戴！孙悟空外观已更新，生命上限增加20。");});
-  if(equipmentEquipped.护甲)add("卸下护心甲",()=>{equipmentEquipped.护甲=false;player.maxHp=Math.max(160+Math.max(0,player.level-1)*15,player.maxHp-20);player.hp=Math.min(player.hp,player.maxHp);updateUI();renderBag();saveProgress(false);showMessage("已卸下护心甲。");});
-  if(equipment.帝王铠甲&&!equipmentEquipped.帝王铠甲)add("穿戴帝王铠甲",()=>{equipmentEquipped.帝王铠甲=true;equipmentEquipped.护甲=false;player.maxHp=160+Math.max(0,player.level-1)*15+180;player.hp=Math.min(player.maxHp,player.hp+40);updateUI();renderBag();saveProgress(false);showMessage("帝王铠甲已穿戴！孙悟空换上黑银重甲与金色王冠，生命上限增加180。");});
-  if(equipmentEquipped.帝王铠甲)add("卸下帝王铠甲",()=>{equipmentEquipped.帝王铠甲=false;player.maxHp=160+Math.max(0,player.level-1)*15+(equipmentEquipped.护甲?20:0);player.hp=Math.min(player.hp,player.maxHp);updateUI();renderBag();saveProgress(false);showMessage("已卸下帝王铠甲。");});
+  if(equipment.护甲&&!equipmentEquipped.护甲&&!equipmentEquipped.帝王铠甲)add("穿戴护心甲",()=>{equipmentEquipped.护甲=true;recalculateMaxHp(false);player.hp=Math.min(player.maxHp,player.hp+20);updateUI();renderBag();saveProgress(false);showMessage("护心甲已穿戴！孙悟空外观已更新，生命上限增加20。");});
+  if(equipmentEquipped.护甲)add("卸下护心甲",()=>{equipmentEquipped.护甲=false;recalculateMaxHp(false);updateUI();renderBag();saveProgress(false);showMessage("已卸下护心甲。");});
+  if(equipment.帝王铠甲&&!equipmentEquipped.帝王铠甲)add("穿戴帝王铠甲",()=>{equipmentEquipped.帝王铠甲=true;equipmentEquipped.护甲=false;recalculateMaxHp(false);player.hp=Math.min(player.maxHp,player.hp+40);updateUI();renderBag();saveProgress(false);showMessage("帝王铠甲已穿戴！孙悟空换上黑银重甲与金色王冠，生命上限增加180。");});
+  if(equipmentEquipped.帝王铠甲)add("卸下帝王铠甲",()=>{equipmentEquipped.帝王铠甲=false;recalculateMaxHp(false);updateUI();renderBag();saveProgress(false);showMessage("已卸下帝王铠甲。");});
  }else if(selectedItem==="桃子"||selectedItem==="草药"){
   add("使用",()=>{if(inventory[selectedItem]<1){showMessage("数量不足");return;}if(player.hp>=player.maxHp){showMessage("生命值已满");return;}inventory[selectedItem]--;player.hp=Math.min(player.maxHp,player.hp+(selectedItem==="桃子"?25:45));updateUI();renderBag();showMessage("使用成功，生命恢复！");});
   add("出售（换5金币）",()=>{if(count<1)return;inventory[selectedItem]--;inventory.金币+=5;player.coins+=5;updateUI();renderBag();showMessage("出售成功！");});
