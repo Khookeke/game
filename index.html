@@ -45,7 +45,7 @@ body{background:#14251b;color:#fff}
 }
 .control:active{background:#b77b28}
 #actions{display:flex;gap:10px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:flex-end;max-width:390px}
-#inventoryBtn{background:#6b5728dd;width:64px;height:64px;border-radius:14px;font-size:13px;font-weight:bold}
+#inventoryBtn{position:fixed;right:16px;top:88px;z-index:12;background:linear-gradient(145deg,#f4d16e,#9b681e);color:#33210a;width:58px;height:58px;border-radius:50%;font-size:25px;font-weight:bold;border:2px solid #ffe8a0;box-shadow:0 3px 14px #0009}
 #inventory{position:fixed;inset:0;background:#07130dcc;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
 #bag{width:min(1040px,98vw);height:min(690px,88dvh);overflow:hidden;background:linear-gradient(145deg,#25382f,#101d1b);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b;display:flex;flex-direction:column}
 #bag h2{margin:0 0 5px;color:#ffd879}
@@ -73,7 +73,7 @@ body{background:#14251b;color:#fff}
 @media(max-width:520px){#pad{width:154px;height:154px}.dir{width:48px;height:48px}.dir.up{left:53px;top:4px}.dir.down{left:53px;bottom:4px}.dir.left{left:4px;top:53px}.dir.right{right:4px;top:53px}#actions{max-width:250px;gap:7px}.action{width:56px;height:56px}#inventoryBtn{width:56px;height:56px}}
 .action{width:70px;height:70px;border-radius:50%;font-size:14px;font-weight:bold}
 #attack{background:#a33b32dd}
-#skill{background:#286cbbdd}
+#skill{background:rgba(0,0,0,.48);border:2px solid #d9b75b;color:#f5d77b;border-radius:50%;position:relative;overflow:hidden}#skill:after{content:attr(data-cooldown);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.58);color:#fff;font-size:17px;font-weight:900;border-radius:50%;opacity:0;pointer-events:none}#skill.cooling:after{opacity:1}#crouch{background:rgba(20,20,20,.68);border-radius:50%;border:1px solid #aaa}#crouch.active{background:#51452f;border-color:#f5d77b}
 #pick{background:#997329dd;width:56px;height:56px}
 #jump{background:#8b5bb8dd;width:56px;height:56px}
 #hint{
@@ -167,9 +167,9 @@ body{background:#14251b;color:#fff}
 <div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="equipmentPanel" aria-live="polite"></div><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><canvas id="artifact3dCanvas" aria-label="物品三维模型"></canvas><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
 
-<div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
+<div id="hint">WASD移动 · J攻击 · K金箍棒 · R蹲下/站起 · F交谈 · E拾取</div>
 
-<div id="controls">
+<button class="control" id="inventoryBtn" aria-label="打开背包">🎒</button><div id="controls">
  <div id="pad" aria-label="方向控制">
   <div id="stick" aria-hidden="true"></div>
   <button class="dir up" data-dir="up">▲</button>
@@ -178,13 +178,13 @@ body{background:#14251b;color:#fff}
   <button class="dir down" data-dir="down">▼</button>
  </div>
  <div id="actions">
-  <button class="control action" id="inventoryBtn">🎒<br>物资</button>
+  
   <button class="control action" id="pick">拾取</button>
   <button class="control action" id="jump">跳跃</button>
   <button class="control action" id="climb">攀爬</button>
   <button class="control action" id="dive" style="background:#167eaa">潜水</button>
   <button class="control action" id="attack">⚔️<br>攻击</button>
-  <button class="control action" id="skill">金箍棒<br>巨大化</button>
+  <button class="control action" id="skill" aria-label="金箍棒巨大化" data-cooldown="">✦</button><button class="control action" id="crouch" aria-label="蹲下或站起">R<br>蹲下</button>
   
   
   
@@ -333,6 +333,7 @@ let camera={x:0,y:0};
 let keys={};
 let touch={x:0,y:0};
 let enemies=[],items=[],effects=[],landGods=[],chests=[];
+let settlementNPCs=[],isCrouching=false,worldSoundLevel=1;
 const inventory={桃子:2,草药:1,金币:0,灵石:0,装备:0,帝王铠甲装备:0,头盔:0,护腕:0};
 let selectedItem=null;
 let activeDialog=null,dialogLine=0;
@@ -381,7 +382,7 @@ function addItem(type,x,y){
 }
 
 function setup(){
- enemies=[];items=[];effects=[];landGods=[];chests=[];
+ enemies=[];items=[];effects=[];landGods=[];chests=[];settlementNPCs=[];
  addEnemy("小妖兵",570,360,65,9,"#d1a64e");
  addEnemy("石甲妖",820,610,115,12,"#8b9a80");
  addEnemy("夜叉",1450,730,145,14,"#4c6e8b");
@@ -427,6 +428,16 @@ function setup(){
   ["大圣，路就在脚下。沿着古道前行，莫要只在林中打转。","遇到宝箱便靠近按拾取，里面有金币和补给。","打不过妖怪时，先拉开距离，再用筋斗云技能。"]
  ];
  landGods.push({x:760,y:690,lines:godLines[0],talked:false});
+ const settlements=[
+ {name:"云岚大宗门",kind:"大宗门",wealth:"豪华",x:5200,y:700,profession:["外门弟子","内门弟子","杂役","执事","长老"]},
+ {name:"青竹小宗门",kind:"小宗门",wealth:"普通",x:650,y:3900,profession:["外门弟子","内门弟子","杂役","药师"]},
+ {name:"溪桥村",kind:"小村子",wealth:"贫穷",x:1150,y:700,profession:["村民","樵夫","挑水人","厨娘"]},
+ {name:"锦云城",kind:"大城市",wealth:"富贵",x:4900,y:3850,profession:["掌柜","铁匠","药商","守卫","商贩","居民"]},
+ {name:"石坳村",kind:"小村子",wealth:"贫穷",x:2300,y:3850,profession:["村民","樵夫","挑水人","厨娘"]}
+ ];
+ const names=["阿禾","石头","小满","云生","青禾","老周","月娘","林七","阿福","清远","明珠","铁山","小杏","守义","长风","灵芝","阿木","秋水","小川","白鹭"];
+ settlements.forEach((v,si)=>{for(let i=0;i<6;i++){const job=v.profession[i%v.profession.length];settlementNPCs.push({name:names[(si*6+i)%names.length],settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:v.x+(i%3)*42-42,y:v.y+Math.floor(i/3)*48-24,homeX:v.x+(i%3)*42-42,homeY:v.y+Math.floor(i/3)*48-24,task:"闲逛",targetX:v.x,targetY:v.y,phase:Math.random()*6.28,speed:.22+Math.random()*.18,dialogue:0,alive:true});}});
+
 }
 setup();
 
@@ -877,13 +888,43 @@ function drawKnockbackMarker(){
  if(!visible){const cx=W/2,cy=H/2,dx=x-cx,dy=y-cy,scale=Math.min(W*.43/Math.max(1,Math.abs(dx)),H*.40/Math.max(1,Math.abs(dy)));ctx.translate(cx+dx*scale,cy+dy*scale);ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle="#fff06a";ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(-12,-11);ctx.lineTo(-8,0);ctx.lineTo(-12,11);ctx.closePath();ctx.fill();}
  ctx.fillStyle="#1b1710dd";ctx.fillRect(W/2-118,12,236,38);ctx.strokeStyle="#ffd75b";ctx.lineWidth=2;ctx.strokeRect(W/2-118,12,236,38);ctx.fillStyle="#fff0a3";ctx.font="bold 15px Arial";ctx.textAlign="center";ctx.fillText("大圣位置："+Math.round(player.x)+", "+Math.round(player.y),W/2,36);ctx.restore();
 }
+function updateSettlementNPCs(dt){
+ const hour=(worldClock&&worldClock.hour!=null)?worldClock.hour:12,night=hour>=20||hour<6;
+ for(const n of settlementNPCs){
+  if(!n.alive)continue;n.phase=(n.phase||0)+dt*.00025;
+  if(n.changeAt==null||performance.now()>n.changeAt){
+   const roll=Math.random();
+   if(night){n.task="回家休息";n.targetX=n.homeX;n.targetY=n.homeY;}
+   else if(n.job==="挑水人"){n.task="挑水";n.targetX=n.homeX+Math.sin(n.phase)*95;n.targetY=n.homeY+75;}
+   else if(n.job==="樵夫"){n.task="砍柴";n.targetX=n.homeX+90;n.targetY=n.homeY+Math.cos(n.phase)*55;}
+   else if(n.job==="厨娘"||n.job==="杂役"){n.task="做饭";n.targetX=n.homeX-35;n.targetY=n.homeY-25;}
+   else if(["商贩","掌柜","药商","铁匠"].includes(n.job)){n.task="经营店铺";n.targetX=n.homeX+Math.sin(n.phase)*36;n.targetY=n.homeY+Math.cos(n.phase)*22;}
+   else if(n.kind==="大宗门"||n.kind==="小宗门"){n.task=roll<.45?"练功":roll<.7?"巡山":"闲逛";n.targetX=n.homeX+Math.sin(n.phase)*95;n.targetY=n.homeY+Math.cos(n.phase)*70;}
+   else{n.task=roll<.5?"闲逛":"交谈";n.targetX=n.homeX+Math.sin(n.phase)*80;n.targetY=n.homeY+Math.cos(n.phase)*65;}
+   n.changeAt=performance.now()+4500+Math.random()*6500;
+  }
+  const dx=n.targetX-n.x,dy=n.targetY-n.y,d=Math.hypot(dx,dy);
+  if(d>4){const step=Math.min(d,n.speed*dt/16.67);n.x+=dx/d*step;n.y+=dy/d*step;n.walking=true;}else n.walking=false;
+ }
+}
+function nearestSettlementNPC(){return settlementNPCs.filter(n=>n.alive&&Math.hypot(n.x-player.x,n.y-player.y)<115).sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y))[0];}
+function talkToSettlementNPC(){
+ const n=nearestSettlementNPC();if(!n){showMessage("附近没有可以交谈的居民。");return;}
+ const hour=(worldClock&&worldClock.hour!=null)?worldClock.hour:12,night=hour>=20||hour<6;
+ const lines=night?["夜深了，我得回屋休息。明早再聊吧。","夜里街巷安静，店铺和民居都已经上锁。"]:
+ n.job==="挑水人"?["我正去溪边挑水，村里每天都要用水。","这附近的水源很清甜，记得避开妖怪出没的地方。"]:
+ n.job==="樵夫"?["我在林子里砍些柴，晚上村民还要生火做饭。","山路不太好走，最近林子里有怪物活动。"]:
+ (n.kind==="大宗门"||n.kind==="小宗门")?["我属于"+n.settlement+"的"+n.job+"。门中分外门、内门、杂役与执事，各有规矩。","修行要一步一步来，先完成门中差事，再争取进入内门。"]:
+ ["欢迎来到"+n.settlement+"。这里是"+(n.wealth==="贫穷"?"普通百姓生活的地方，房屋简朴。":"商旅往来之地，店铺和客栈都很齐全。"),"我是"+n.job+"，平日会自己忙活，不会一直站在原地。"];
+ showMessage(n.name+"（"+n.job+"）："+lines[n.dialogue++%lines.length]);
+}
 function updateEnemies(dt){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
   if(e.freezeUntil>Date.now())continue;
   if(e.snowballUntil&&e.snowballUntil<=Date.now()){e.snowballUntil=0;e.freezeUntil=0;}
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  const keepAway=e.r+player.r+92; if(d<(player.flyingTime>0?850:470)&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:1;const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x=tx;e.y=ty;}}
+  const keepAway=e.r+player.r+92; if(d<(player.flyingTime>0?850:(isCrouching?230:470))&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x=tx;e.y=ty;}}
   // 怪物改为远程攻击；命中有火花/光效，但绝不推动孙悟空。
    if(player.flyingTime<=0&&player.invincible<=0&&d<620&&d>keepAway&&e.attack<=0){
     e.attackAnim=performance.now()+560;e.attackWindup=performance.now();
@@ -916,11 +957,12 @@ function update(dt){
  if(performance.now()<knockbackUntil)player.invincible=Math.max(player.invincible,100);
  const bounds=sceneBounds();if(!Number.isFinite(player.x)||!Number.isFinite(player.y)||player.x<0||player.y<0||player.x>bounds.w||player.y>bounds.h){player.x=Math.max(72,Math.min(bounds.w-72,lastSafePosition.x));player.y=Math.max(65,Math.min(bounds.h-45,lastSafePosition.y));knockbackDisplayUntil=performance.now()+3000;showMessage("已将大圣从地图边缘安全找回！");}
  if(performance.now()>knockbackUntil&&Math.hypot(player.x-lastSafePosition.x,player.y-lastSafePosition.y)<420)lastSafePosition={x:player.x,y:player.y,scene:sceneMode};
- movePlayer(dt);updateEnemies(dt);
+ movePlayer(dt);updateEnemies(dt);updateSettlementNPCs(dt);
  player.attackTime=Math.max(0,player.attackTime-dt);
  for(const ef of effects){if(ef.type!=="flyingRod")continue;ef.x+=ef.vx*dt/16.67;ef.y+=ef.vy*dt/16.67;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;if(Math.hypot(e.x-ef.x,e.y-ef.y)<e.r+22){e.hp-=95;e.burnUntil=performance.now()+5000;e.burnTick=500;e.hitFlash=300;ef.t=0;effects.push({x:ef.x,y:ef.y,r:30,t:450,type:"impact"});if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}break;}}}
  for(const e of enemies){if(e.alive&&e.scene===sceneMode&&e.burnUntil>performance.now()){e.burnTick=(e.burnTick||0)-dt;if(e.burnTick<=0){e.hp-=24;e.burnTick=500;if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}}
  player.skillTime=Math.max(0,player.skillTime-dt);
+ const skillBtn=document.getElementById("skill");if(skillBtn){const remain=Math.ceil(player.skillTime/1000);skillBtn.dataset.cooldown=remain>0?String(remain):"";skillBtn.classList.toggle("cooling",remain>0);}
  player.jumpTime=Math.max(0,player.jumpTime-dt);
  player.skillAnim=Math.max(0,player.skillAnim-dt);
  player.flyingTime=Math.max(0,player.flyingTime-dt);
@@ -1588,10 +1630,10 @@ addEventListener("keydown",e=>{
  keys[k]=true;
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
  if(k==="j")attack(); if(k==="v"&&swimming){player.diving=!player.diving;document.getElementById("dive").textContent=player.diving?"上浮":"潜水";document.getElementById("dive").classList.toggle("active",player.diving);showMessage(player.diving?"潜入水下！":"浮出水面！");}
- if(k==="k")skill();
+ if(k==="k")skill(); if(k==="r")toggleCrouch(); if(k==="f")talkToSettlementNPC();
  if(k===" ")jump();
  if(k==="c"){climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启":"攀爬模式关闭");}
- if(k==="e")pickup();
+ if(k==="e")pickup(); if(k==="f")talkToSettlementNPC();
 });
 addEventListener("keyup",e=>{
  let k=e.key.length===1?e.key.toLowerCase():e.key;
@@ -1635,6 +1677,9 @@ pad.addEventListener("pointercancel",resetStick);
 pad.addEventListener("lostpointercapture",resetStick);
 document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
 document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
+function toggleCrouch(){isCrouching=!isCrouching;const b=document.getElementById("crouch");b.innerHTML=isCrouching?"R<br>站起":"R<br>蹲下";b.classList.toggle("active",isCrouching);worldSoundLevel=isCrouching ? .28 : 1;showMessage(isCrouching?"已蹲下：脚步声降低，更不容易被远处怪物发现。":"已站起：恢复正常移动和脚步声。");}
+document.getElementById("crouch").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch();});
+document.getElementById("crouch").addEventListener("contextmenu",e=>e.preventDefault());
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
