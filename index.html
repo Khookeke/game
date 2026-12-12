@@ -1758,8 +1758,8 @@ function renderBag(){
 document.getElementById("inventoryBtn").onclick=()=>{renderBag();document.getElementById("inventory").style.display="flex";};
 document.querySelectorAll(".artifactTab").forEach(b=>b.addEventListener("click",()=>{artifactTab=b.dataset.tab;renderArtifactDetail();}));
 const artifactStage=document.getElementById("artifactStage"),artifactObject=document.getElementById("artifactObject");
-artifactStage.addEventListener("pointerdown",e=>{artifactDrag={x:e.clientX,y:e.clientY,rx:artifactRotation.x,ry:artifactRotation.y};artifactObject.setPointerCapture(e.pointerId);});
-artifactStage.addEventListener("pointermove",e=>{if(!artifactDrag)return;artifactRotation.y=artifactDrag.ry+(e.clientX-artifactDrag.x)*.8;artifactRotation.x=Math.max(-55,Math.min(55,artifactDrag.rx-(e.clientY-artifactDrag.y)*.65));renderArtifact3D();});
+artifactStage.addEventListener("pointerdown",e=>{artifactDrag={x:e.clientX,y:e.clientY,rx:artifactRotation.x,ry:artifactRotation.y};artifactStage.setPointerCapture(e.pointerId);});
+artifactStage.addEventListener("pointermove",e=>{if(!artifactDrag)return;artifactRotation.y=artifactDrag.ry+(e.clientX-artifactDrag.x)*.8;artifactRotation.x=Math.max(-55,Math.min(55,artifactDrag.rx-(e.clientY-artifactDrag.y)*.65));if(artifact3dRoot){artifact3dRoot.rotation.set(artifactRotation.x*Math.PI/180,artifactRotation.y*Math.PI/180,0);artifact3dRenderer.render(artifact3dScene,artifact3dCamera);}else renderArtifact3D();});
 artifactStage.addEventListener("pointerup",()=>artifactDrag=null);
 artifactStage.addEventListener("pointercancel",()=>artifactDrag=null);
 document.getElementById("bagClose").onclick=()=>document.getElementById("inventory").style.display="none";
