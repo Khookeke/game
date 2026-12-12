@@ -657,7 +657,7 @@ function syncFirstPersonSettlements(){
    box(b,darkWood,main?19:15,hh*.62,3,0,hh*.31,dd/2+1);
    for(const side of [-1,1]){box(b,glass,12,12,2,side*ww*.31,hh*.63,dd/2+1.8);box(b,wood,15,3,3,side*ww*.31,hh*.63+8,dd/2+2);}
    if(main){box(b,gold,ww*.48,4,4,0,hh+4,dd/2+3);const sign=box(b,wood,ww*.46,15,3,0,hh*.77,dd/2+4);sign.material=wood;}
-   const lock=new THREE.Group();const loop=new THREE.Mesh(new THREE.TorusGeometry(4,1.2,6,12,Math.PI),gold);loop.position.y=4;lock.add(loop);box(lock,gold,7,7,3,0,0,0);lock.position.set(v.x+x,hh*.35,-(v.y+z+dd/2+4));lock.visible=false;b.add(lock);b.userData.lock=lock;
+   const lock=new THREE.Group();const loop=new THREE.Mesh(new THREE.TorusGeometry(4,1.2,6,12,Math.PI),gold);loop.position.y=4;lock.add(loop);box(lock,gold,7,7,3,0,0,0);lock.position.set(0,hh*.35,dd/2+4);lock.visible=false;b.add(lock);b.userData.lock=lock;
    fpScene.add(b);fpSettlementBuildings.push(b);
   }
   // 城镇边界石灯，宗门入口牌楼；均为低多边形共享材质
@@ -671,7 +671,7 @@ function syncFirstPersonSettlements(){
  const jobs=settlementNPCs;
  jobs.forEach((n,i)=>{
   const g=new THREE.Group(),skin=mat(i%4===0?0xd9a77e:0xc99268),cloth=mat(n.kind==="大宗门"?(n.job==="内门弟子"?0x315d91:0x668b75):n.wealth==="富贵"?0x8b4e83:0x75634c),trim=mat(0xd7b35f,.5,.35),hair=mat(0x30251f);
-  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(5.2,12,3,6),cloth);torso.position.y=22;g.add(torso);
+  const torso=new THREE.Mesh(new THREE.SphereGeometry(6.2,10,8),cloth);torso.scale.y=1.45;torso.position.y=22;g.add(torso);
   const head=new THREE.Mesh(new THREE.SphereGeometry(5.8,9,7),skin);head.position.y=36;g.add(head);
   const cap=new THREE.Mesh(new THREE.SphereGeometry(6.1,8,6),hair);cap.scale.y=.48;cap.position.set(0,40,-.5);g.add(cap);
   const arms=[],legs=[];
