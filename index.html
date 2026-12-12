@@ -352,13 +352,19 @@ function setup(){
  addEnemy("巨魔",3450,2350,1800,34,"#49604b",true);addEnemy("巨魔",3900,2750,1500,30,"#53654a",true);addEnemy("帝王铠甲",4200,2920,2600,42,"#6f7890",true);
  addEnemy("岩甲巨兽",3650,900,420,20,"#887d68");addEnemy("毒雾妖",4050,1300,360,19,"#6d9b55");addEnemy("深海魔将",4250,600,520,24,"#287e91",true);
  addEnemy("东海龙王",3120,340,1100,28,"#237b9b",true);
+ addEnemy("珊瑚守卫",2910,560,260,16,"#d66b73");
+ addEnemy("深海夜叉",3330,620,390,21,"#236f91");
+ addEnemy("玄甲海龟",3440,300,760,25,"#397f78",true);
+ addEnemy("龙宫巡海兵",3050,760,230,15,"#3c9ca8",false,"dragonPalace");
+ addEnemy("龙宫守门将",W*.76,H*.40,520,24,"#246d8d",true,"dragonPalace");
 
  for(let i=0;i<130;i++){
   let x=80+Math.random()*3440,y=80+Math.random()*2540;
   addItem(Math.random()<.48?"桃子":Math.random()<.5?"草药":"金币",x,y);
  }
  // 宝箱和土地公公在不同区域随机出现
- for(let i=0;i<18;i++)chests.push({x:100+Math.random()*3400,y:100+Math.random()*2500,opened:false});
+ for(let i=0;i<18;i++)chests.push({x:100+Math.random()*3400,y:100+Math.random()*2500,opened:false,loot:["珍珠","龙鳞","珊瑚","灵石"][i%4]});
+ [[2860,300,"珍珠"],[3260,500,"龙鳞"],[3380,710,"龙珠"],[2940,700,"珊瑚"]].forEach(([x,y,loot])=>chests.push({x,y,opened:false,loot,rare:true}));
  const godLines=[
   ["大圣，你若想离开这片山林，沿着西行古道向南走，便能找到通往下一处地域的路。","前方有妖怪把守，记得备好生命和技能。","地图上不同颜色的区域，就是不同的地方。"],
   ["此地并非出口。往地图下方走，寻找西行古道。","若想去火焰山，往东南方向走；若想回花果山，往西北方向走。","看好右上角的区域名称，便知道自己身在何处。"],
@@ -369,7 +375,7 @@ function setup(){
 setup();
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
-let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[],fpWaterSurfaces=[],fpBubbles=[],fpSwimRings=[];
+let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[],fpWaterSurfaces=[],fpBubbles=[],fpSwimRings=[],fpSeaDecor=[],fpFishGroups=[],fpChestMeshes=[];
 const fpCanvas=document.getElementById("world3d");
 function initFirstPersonWorld(){
  if(!window.THREE||fpRenderer)return;
@@ -476,15 +482,31 @@ function initFirstPersonWorld(){
   fpStaff=new THREE.Group();const rod=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,108,12),mat(0xd89a32,.25,.78));rod.rotation.z=Math.PI/2;fpStaff.add(rod);
   for(const x of [-48,48]){const ring=new THREE.Mesh(new THREE.CylinderGeometry(4,4,5,12),mat(0xffd65c,.2,.7));ring.rotation.z=Math.PI/2;ring.position.x=x;fpStaff.add(ring);}
   fpStaff.position.set(.66,-.57,-1.55);fpStaff.rotation.set(.15,.08,-.32);fpCamera.add(fpStaff);
+  // 海底地形、珊瑚礁与海草：低多边形共享材质，兼顾 iPad 性能
+  const seabedMat=mat(0x173f4b,.98),sandMat=mat(0x927d58,.95),reefMat=mat(0xd66b69,.72),reefGold=mat(0xe6b65d,.55),seaweedMat=mat(0x267f68,.82),seaweedLight=mat(0x4eb58a,.75),seaRockMat=mat(0x42616b,.94);
+  [[1430,515,650,570],[3140,440,760,690]].forEach(([cx,cy,w,h],idx)=>{
+   const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,h),idx?sandMat:seabedMat);floor.rotation.x=-Math.PI/2;floor.position.set(cx,-27,-cy);fpScene.add(floor);
+   const rockGeo=new THREE.DodecahedronGeometry(1,0);
+   for(let i=0;i<18;i++){const rock=new THREE.Mesh(rockGeo,seaRockMat),sc=8+Math.random()*19;rock.scale.set(sc,sc*.55,sc*1.25);rock.position.set(cx+(Math.random()-.5)*w*.88,-22,-cy+(Math.random()-.5)*h*.84);rock.rotation.set(Math.random(),Math.random(),Math.random());fpScene.add(rock);fpSeaDecor.push(rock);}
+   for(let i=0;i<12;i++){const x=cx+(Math.random()-.5)*w*.82,z=-cy+(Math.random()-.5)*h*.78,coral=new THREE.Group();coral.position.set(x,-25,z);const stem=new THREE.Mesh(new THREE.CylinderGeometry(3,5,24,7),i%2?reefMat:reefGold);stem.position.y=11;coral.add(stem);for(let b=0;b<3;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(1.8,3,14,6),i%2?reefMat:reefGold);branch.position.set((b-1)*7,18+b%2*3,0);branch.rotation.z=(b-1)*-.48;coral.add(branch);}fpScene.add(coral);fpSeaDecor.push(coral);for(let j=0;j<4;j++){const blade=new THREE.Mesh(new THREE.CylinderGeometry(.8,2.2,22+Math.random()*13,5),j%2?seaweedMat:seaweedLight);blade.position.set(x+(Math.random()-.5)*12,-14,z+(Math.random()-.5)*9);blade.rotation.z=(Math.random()-.5)*.65;blade.userData.sway=Math.random()*6.28;fpScene.add(blade);fpSeaDecor.push(blade);}}
+  });
+  const fishMat=new THREE.MeshStandardMaterial({color:0x72d9e5,roughness:.38,metalness:.18});
+  for(let shoal=0;shoal<5;shoal++){const group=new THREE.Group(),cx=shoal%2?3140:1430,cy=shoal%2?440:515;for(let j=0;j<7;j++){const fish=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),fishMat);body.scale.set(6,2.7,2.1);fish.add(body);const tail=new THREE.Mesh(new THREE.ConeGeometry(2.5,6,5),fishMat);tail.position.x=-6;tail.rotation.z=Math.PI/2;fish.add(tail);fish.position.set((Math.random()-.5)*85,Math.random()*10,(Math.random()-.5)*70);group.add(fish);}group.position.set(cx+(Math.random()-.5)*190,-14,-cy+(Math.random()-.5)*180);group.userData.phase=Math.random()*6.28;group.userData.speed=shoal%2?1:-.8;fpScene.add(group);fpFishGroups.push(group);}
+  syncFirstPersonChests();
   // 远景山脉之外的天际光晕
   const haze=new THREE.Mesh(new THREE.SphereGeometry(6200,18,12),new THREE.MeshBasicMaterial({color:0x78bfe9,side:THREE.BackSide,transparent:true,opacity:.12,depthWrite:false}));fpScene.add(haze);
   syncFirstPersonEnemies();
  }catch(err){console.warn("First-person 3D setup failed:",err);fpRenderer=null;}
 }
+function syncFirstPersonChests(){
+ if(!fpScene)return;fpChestMeshes.forEach(g=>fpScene.remove(g));fpChestMeshes=[];
+ const wood=new THREE.MeshStandardMaterial({color:0x754323,roughness:.72}),gold=new THREE.MeshStandardMaterial({color:0xf0c45d,metalness:.68,roughness:.26}),gem=new THREE.MeshStandardMaterial({color:0x4fe3ec,metalness:.45,roughness:.2});
+ chests.forEach(c=>{const g=new THREE.Group(),base=new THREE.Mesh(new THREE.BoxGeometry(c.rare?34:27,18,c.rare?25:21),wood);base.position.y=9;g.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(c.rare?36:29,8,c.rare?27:23),wood);lid.position.set(0,20,0);g.add(lid);for(const z of [-11,11]){const band=new THREE.Mesh(new THREE.BoxGeometry(c.rare?37:30,3,2),gold);band.position.set(0,10,z);g.add(band);}const lock=new THREE.Mesh(new THREE.BoxGeometry(6,8,2),c.rare?gem:gold);lock.position.set(0,12,c.rare?13:11);g.add(lock);g.position.set(c.x,0,-c.y);g.userData.chest=c;fpScene.add(g);fpChestMeshes.push(g);});
+}
 function syncFirstPersonEnemies(){
  if(!fpScene)return;
  fpEnemyMeshes.forEach(o=>fpScene.remove(o));fpEnemyMeshes=[];
- enemies.filter(e=>e.scene==="world").forEach(e=>{
+ enemies.filter(e=>e.scene==="world"||e.scene==="dragonPalace").forEach(e=>{
   const g=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:e.color||0x9b7555,roughness:.78});
   const darkMat=new THREE.MeshStandardMaterial({color:0x342b27,roughness:.9});
   const goldMat=new THREE.MeshStandardMaterial({color:0xd7ad56,metalness:.48,roughness:.42});
@@ -516,6 +538,7 @@ function renderFirstPersonWorld(){
  const forward=new THREE.Vector3(player.faceX||1,0,-(player.faceY||0));if(forward.length()<.01)forward.set(1,0,0);forward.normalize();
  const bob=swimming?Math.sin(performance.now()*.006)*2.1:((Math.abs(touch.x)+Math.abs(touch.y)>0||player.walkTime>0)?Math.sin(performance.now()*.012)*1.1:0);
  const underwater=!!(swimming&&player.diving),cameraHeight=underwater?-9:swimming?7:17;
+ if(fpGroundGroup)fpGroundGroup.visible=!underwater;
  fpCamera.position.set(player.x,cameraHeight+bob+(player.jumpTime>0&&!underwater?9:0),-player.y);
  fpCamera.lookAt(player.x+forward.x*110,cameraHeight+bob+(player.jumpTime>0&&!underwater?9:0),-player.y+forward.z*110);
  const cal=worldCalendar(),hour=cal.hour,daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI)),night=1-daylight,now=performance.now();
@@ -556,6 +579,9 @@ function renderFirstPersonWorld(){
  if(worldClock.weather==="storm"&&Math.sin(now*.009)>0.994)fpSun.intensity=3.8;
  if(underwater){fpScene.background.setHex(0x063c59);fpScene.fog.color.setHex(0x07506b);fpScene.fog.density=.012;fpSun.intensity=.12;fpClouds.forEach(c=>c.visible=false);}
  else{fpClouds.forEach(c=>c.visible=true);}
+ fpFishGroups.forEach(g=>{g.position.x+=g.userData.speed*.12;if(g.position.x>3550)g.position.x=2750;if(g.position.x<1300)g.position.x=1780;g.children.forEach((f,i)=>{f.rotation.y=Math.sin(now*.003+i)*.16;});});
+ fpSeaDecor.forEach((o,i)=>{if(o.geometry&&o.geometry.type==="CylinderGeometry")o.rotation.z=Math.sin(now*.0018+(o.userData.sway||i))*.12;});
+ fpChestMeshes.forEach(g=>{const c=g.userData.chest;g.visible=!!c&&!c.opened;});
  fpEnemyMeshes.forEach(g=>{const e=g.userData.enemy;if(!e||!e.alive||e.scene!=="world"){g.visible=false;return;}g.visible=true;const walking=Math.sin(now*.012+e.jumpPhase);g.position.set(e.x,Math.sin(now*.002+e.jumpPhase)*2,-e.y);g.rotation.y=Math.atan2(player.x-e.x,-player.y+e.y);if(g.userData.arms)g.userData.arms.forEach(a=>{a.mesh.rotation.z=a.side*(.22+walking*.18+(e.attackAnim>now?.72:0));});if(e.hitFlash>0){e.hitFlash=Math.max(0,e.hitFlash-16.7);g.scale.setScalar(Math.floor(now/55)%2===0?1.07:1);}else g.scale.setScalar(1);});
  if(fpStaff){const active=player.attackTime>0,phase=active?Math.min(1,(now-(player.attackStarted||now))/430):0,swing=active?Math.sin(phase*Math.PI):0;fpStaff.rotation.z=-.32+(active?(player.attackMode==="thrust"?-.15:swing*1.35):0);fpStaff.rotation.y=active?(player.attackMode==="thrust"?-.42:swing*.72):0;fpStaff.position.x=.66+(active&&player.attackMode==="thrust"?-.18*swing:0);fpStaff.position.z=-1.55-(active&&player.attackMode==="thrust"?.28*swing:0);}
  fpCombatEffects=fpCombatEffects.filter(g=>{const p=(now-g.userData.started)/g.userData.duration;if(p>=1){fpScene.remove(g);g.children.forEach(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose();});return false;}g.children.forEach(o=>{if(o.userData.vx!==undefined){o.position.x+=o.userData.vx;o.position.y+=o.userData.vy;o.position.z+=o.userData.vz;o.userData.vy-=.035;}else{o.scale.setScalar(1+p*1.8);o.rotation.z=p*2.8;}if(o.material&&!o.material.transparent){o.material=o.material.clone();o.material.transparent=true;}if(o.material)o.material.opacity=1-p;});return true;});
@@ -635,14 +661,15 @@ function jump(){
 function skill(){if(!started||player.skillTime>0||player.hp<=0)return;player.skillTime=5200;player.skillAnim=1450;player.attackMode="swing";effects.push({x:player.x,y:player.y,r:300,t:1150,type:"skill",style:"giantRod"});effects.push({x:player.x,y:player.y,r:215,t:900,type:"gold"});let hit=0,defeated=0;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);if(d<300){hit++;e.hp-=190+player.level*20;e.hitFlash=620;e.staggerUntil=performance.now()+420;spawnFirstPersonHit(e);if(e.hp<=0){e.alive=false;defeated++;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}showMessage(hit?("金箍棒巨大化！命中"+hit+"只妖怪，击败"+defeated+"只！"):"金箍棒巨大化！附近没有妖怪。");}
 function pickup(){
  if(!started)return;
- if(sceneMode==="world"&&Math.hypot(player.x-3100,player.y-360)<145){lairReturn={x:player.x,y:player.y};sceneMode="dragonPalace";player.x=W*.18;player.y=H*.72;showMessage("进入东海龙宫！");return;}
+ if(sceneMode==="world"){const chest=chests.find(c=>!c.opened&&Math.hypot(player.x-c.x,player.y-c.y)<105);if(chest){const guard=enemies.find(e=>e.alive&&e.scene==="world"&&Math.hypot(e.x-chest.x,e.y-chest.y)<165);if(guard){showMessage(guard.name+"守着宝箱！先击败守护怪，再来开启。");return;}chest.opened=true;const loot=chest.loot||"灵石";inventory[loot]=(inventory[loot]||0)+1;player.coins+=chest.rare?25:8;inventory.金币+=chest.rare?25:8;if(chest.rare)gainXP(45);updateUI();saveProgress(false);showMessage("宝箱开启！获得 "+loot+" ×1 和金币！");return;}}
+ if(sceneMode==="world"&&Math.hypot(player.x-3100,player.y-360)<145){lairReturn={x:player.x,y:player.y};sceneMode="dragonPalace";player.x=W*.18;player.y=H*.72;showMessage("进入东海龙宫！击败守门将，寻找龙宫秘宝！");return;}
  if(sceneMode==="world"){const lairs=[{name:"牛魔王巢穴",x:1900,y:1500,r:160},{name:"哥斯拉巢穴",x:3000,y:1950,r:150},{name:"金刚巢穴",x:2600,y:2250,r:150},{name:"白骨洞",x:1900,y:330,r:140},{name:"铁扇公主芭蕉洞",x:2100,y:1100,r:140}];const foundLair=lairs.find(l=>Math.hypot(player.x-l.x,player.y-l.y)<l.r);if(foundLair){lairReturn={x:player.x,y:player.y};lairName=foundLair.name;sceneMode="lair";player.x=LAIR.w*.18;player.y=LAIR.h*.72;if(!enemies.some(e=>e.scene==="lair")){addEnemy("巢穴巡逻妖",LAIR.w*.42,LAIR.h*.43,120,10,"#8e704c",false,"lair");addEnemy("巢穴石魔",LAIR.w*.58,LAIR.h*.60,210,14,"#777d82",false,"lair");addEnemy("巢穴守将",LAIR.w*.70,LAIR.h*.35,360,20,"#a94739",true,"lair");}showMessage("进入"+lairName+"！击败洞内妖怪后搜寻宝箱。");return;}}
  if(sceneMode==="lair"){
   if(Math.hypot(player.x-LAIR.w*.88,player.y-LAIR.h*.78)<125){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("已从金色专用出口离开巢穴！");return;}
   if(Math.hypot(player.x-LAIR.w*.68,player.y-LAIR.h*.48)<105){inventory.金币+=5;player.coins+=5;if(Math.random()<.35){inventory.法宝=(inventory.法宝||0)+1;showMessage("开启巢穴宝箱！获得随机法宝和5枚金币！");}else{inventory.灵石++;showMessage("开启巢穴宝箱！获得灵石和5枚金币！");}updateUI();return;}
   showMessage("洞穴很大：击败妖怪后，到宝箱旁按拾取；右下方金色出口可离开。");return;
  }
- if(sceneMode==="dragonPalace"){if(Math.hypot(player.x-W*.5,player.y-H*.53)<120){document.getElementById("dialogName").textContent="东海龙王";document.getElementById("dialogText").textContent="龙王：支付20金币，可换取随机法宝。再次按拾取确认交易。";document.getElementById("dialog").style.display="block";activeDialog=null;if(player.coins>=20){player.coins-=20;inventory.法宝=(inventory.法宝||0)+1;inventory.灵石++;showMessage("交易成功！获得龙宫法宝和灵石！");}else showMessage("金币不足20枚，暂时无法交易。");return;}if(Math.hypot(player.x-LAIR.w*.88,player.y-LAIR.h*.78)<120){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("离开龙宫，回到东海！");return;}return;}
+ if(sceneMode==="dragonPalace"){if(Math.hypot(player.x-W*.28,player.y-H*.68)<100&&!window.palacePearlTaken){window.palacePearlTaken=true;inventory.珍珠=(inventory.珍珠||0)+2;player.coins+=20;inventory.金币+=20;updateUI();showMessage("开启珊瑚宝箱！获得珍珠×2、金币×20！");return;}if(Math.hypot(player.x-W*.72,player.y-H*.68)<100&&!window.palaceScaleTaken){window.palaceScaleTaken=true;inventory.龙鳞=(inventory.龙鳞||0)+1;inventory.龙珠=(inventory.龙珠||0)+1;updateUI();showMessage("取得龙鳞与龙珠！这是龙宫深处的稀有宝物！");return;}if(Math.hypot(player.x-W*.5,player.y-H*.53)<120){document.getElementById("dialogName").textContent="东海龙王";document.getElementById("dialogText").textContent="龙王：支付20金币，可换取随机法宝。再次按拾取确认交易。";document.getElementById("dialog").style.display="block";activeDialog=null;if(player.coins>=20){player.coins-=20;inventory.法宝=(inventory.法宝||0)+1;inventory.灵石++;showMessage("交易成功！获得龙宫法宝和灵石！");}else showMessage("金币不足20枚，暂时无法交易。");return;}if(Math.hypot(player.x-LAIR.w*.88,player.y-LAIR.h*.78)<120){sceneMode="world";player.x=lairReturn.x;player.y=lairReturn.y+80;showMessage("离开龙宫，回到东海！");return;}return;}
  if(sceneMode==="world"&&Math.hypot(player.x-450,player.y-220)<105){enterCave();return;}
  if(sceneMode==="world"&&Math.hypot(player.x-2100,player.y-1100)<100){enterFanCave();return;}
  if(sceneMode==="world"&&Math.hypot(player.x-ironFan.x,player.y-ironFan.y)<105){showMessage("铁扇公主正在挥动芭蕉扇攻击！按攻击键反击！");return;}
@@ -906,6 +933,7 @@ function drawDragonPalace(){
  ctx.fillStyle="#f3cf69";ctx.font="bold 27px Arial";ctx.textAlign="center";ctx.fillText("东海龙宫 · 水晶宝殿",W/2,H*.17);
  ctx.fillStyle="#4de0ee";ctx.fillRect(W*.22,H*.42,W*.56,H*.27);ctx.strokeStyle="#f4d37a";ctx.lineWidth=7;ctx.strokeRect(W*.22,H*.42,W*.56,H*.27);
  ctx.fillStyle="#ffe7a3";ctx.font="18px Arial";ctx.fillText("龙王宝座",W/2,H*.38);ctx.fillText("珊瑚宝箱 · 龙鳞法宝 · 珍珠",W/2,H*.76);
+ for(const [x,label,color] of [[W*.28,"珍珠宝箱","#62e4ee"],[W*.72,"龙鳞秘匣","#f3c75e"]]){ctx.fillStyle="#164b63";ctx.fillRect(x-52,H*.63,104,52);ctx.fillStyle="#d8ad54";ctx.fillRect(x-56,H*.61,112,13);ctx.strokeStyle="#fff0a8";ctx.lineWidth=3;ctx.strokeRect(x-52,H*.63,104,52);ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,H*.59,17,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff4c9";ctx.font="bold 13px Arial";ctx.fillText(label,x,H*.76);}
  ctx.fillStyle="#e7c08b";ctx.beginPath();ctx.ellipse(W*.5,H*.53,35,42,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="15px Arial";ctx.fillText("东海龙王",W*.5,H*.53+65);
  ctx.fillStyle="#b9f8ff";ctx.font="13px Arial";ctx.fillText("靠近龙王按拾取交易 · 右下方出口离开",W/2,H*.92);ctx.textAlign="left";
 }
@@ -1582,7 +1610,7 @@ function renderBag(){
  list.innerHTML="";
  Object.entries(inventory).forEach(([name,count])=>{
   const b=document.createElement("button");b.className="bagItem"+(selectedItem===name?" selected":"");
-  b.textContent=(name==="桃子"?"🍑 ":name==="草药"?"🌿 ":name==="金币"?"🪙 ":name==="灵石"?"💎 ":"🛡️ ")+name+" × "+count;
+  const icon=({"桃子":"🍑","草药":"🌿","金币":"🪙","灵石":"💎","珍珠":"⚪","龙鳞":"🐉","龙珠":"🔮","珊瑚":"🪸","法宝":"✨"})[name]||"🎁";b.textContent=icon+" "+name+" × "+count;
   b.onclick=()=>{selectedItem=name;renderBag();};list.appendChild(b);
  });
  const actions=document.getElementById("itemActions");actions.innerHTML="";
@@ -1597,6 +1625,9 @@ function renderBag(){
  }else if(selectedItem==="金币"){
   add("购买桃子（10金币）",()=>{if(player.coins<10){showMessage("金币不足");return;}player.coins-=10;inventory.桃子++;updateUI();renderBag();});
   add("购买草药（15金币）",()=>{if(player.coins<15){showMessage("金币不足");return;}player.coins-=15;inventory.草药++;updateUI();renderBag();});
+ }else if(["珍珠","龙鳞","龙珠","珊瑚","法宝"].includes(selectedItem)){
+  add("收藏宝物",()=>showMessage(selectedItem+"已收进宝物栏，可继续探索龙宫秘藏！"));
+  add("出售换取金币",()=>{if(count<1)return;inventory[selectedItem]--;const value=selectedItem==="龙珠"?50:selectedItem==="龙鳞"?25:12;player.coins+=value;inventory.金币+=value;updateUI();renderBag();showMessage("宝物已兑换金币！");});
  }else{
   add("暂不可使用",()=>showMessage("该物品暂不可使用"));
   add("支付5金币解锁鉴定",()=>{if(player.coins<5){showMessage("金币不足");return;}player.coins-=5;inventory.灵石++;updateUI();renderBag();showMessage("鉴定完成，获得灵石！");});
