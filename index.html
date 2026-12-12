@@ -385,7 +385,7 @@ function initFirstPersonWorld(){
   for(const x of [-48,48]){const ring=new THREE.Mesh(new THREE.CylinderGeometry(4,4,5,12),mat(0xffd65c,.2,.7));ring.rotation.z=Math.PI/2;ring.position.x=x;fpStaff.add(ring);}
   fpStaff.position.set(.66,-.57,-1.55);fpStaff.rotation.set(.15,.08,-.32);fpCamera.add(fpStaff);
   // 远景山脉之外的天际光晕
-  const haze=new THREE.Mesh(new THREE.SphereGeometry(6200,18,12),new THREE.MeshBasicMaterial({color:0x78bfe9,side:THREE.BackSide}));fpScene.add(haze);
+  const haze=new THREE.Mesh(new THREE.SphereGeometry(6200,18,12),new THREE.MeshBasicMaterial({color:0x78bfe9,side:THREE.BackSide,transparent:true,opacity:.12,depthWrite:false}));fpScene.add(haze);
   syncFirstPersonEnemies();
  }catch(err){console.warn("First-person 3D setup failed:",err);fpRenderer=null;}
 }
@@ -394,7 +394,7 @@ function syncFirstPersonEnemies(){
  fpEnemyMeshes.forEach(o=>fpScene.remove(o));fpEnemyMeshes=[];
  enemies.filter(e=>e.scene==="world").forEach(e=>{
   const g=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:e.color||0x9b7555,roughness:.78});
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(e.boss?22:14,e.boss?30:18,4,8),bodyMat);body.position.y=e.boss?39:25;g.add(body);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(e.boss?17:11,e.boss?21:13,e.boss?42:29,10),bodyMat);body.position.y=e.boss?34:23;g.add(body);
   const head=new THREE.Mesh(new THREE.SphereGeometry(e.boss?17:11,12,10),bodyMat);head.position.y=e.boss?70:48;g.add(head);
   const eyeMat=new THREE.MeshBasicMaterial({color:0xffd36b});
   for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,6),eyeMat);eye.position.set(side*5,e.boss?72:50,9);g.add(eye);}
