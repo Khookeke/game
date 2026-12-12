@@ -324,8 +324,8 @@ const WORLD={w:6000,h:4500};
 const CAVE={get w(){return W*2.6;},get h(){return H*2.2;}};
 const LAIR={get w(){return W*2.2;},get h(){return H*1.8;}};
 let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,knockbackDisplayUntil=0,lastSafePosition={x:330,y:330,scene:"world"},knockbackOrigin={x:330,y:330},lairReturn={x:330,y:330},lairName="妖王巢穴";
-let equipmentEquipped={护甲:false,帝王铠甲:false};
-let sceneMode="world";let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
+let equipmentEquipped={护甲:false,帝王铠甲:false,头盔:false,护腕:false,"巨银战装":false,"天将战甲":false,"天灵盔·赤红":false,"赤红手套":false,"普通金甲":false,"精良金甲":false,"关圣天甲":false,"关天盔":false,"天云靴":false,"巨斧":false,"青龙偃月刀":false};
+let sceneMode="world";let specialSceneReturn={x:330,y:330};let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
 const worldClock={startedAt:Number(localStorage.getItem("wukongWorldStart"))||Date.now(),weather:"clear",weatherUntil:0,nextWeatherAt:Date.now()+45000,scorched:[],footprints:[],lastFootprint:0,snowGiantSpawnAt:0,lastLightning:0,wind:0};
 localStorage.setItem("wukongWorldStart",String(worldClock.startedAt));
 function worldCalendar(){const days=(Date.now()-worldClock.startedAt)/3600000*5,idx=Math.floor(days/30)%4;return {days,day:Math.floor(days)%30+1,hour:(days%1)*24,season:["春","夏","秋","冬"][idx]};}
@@ -472,6 +472,18 @@ function setup(){
  ];
  const names=["阿禾","石头","小满","云生","青禾","老周","月娘","林七","阿福","清远","明珠","铁山","小杏","守义","长风","灵芝","阿木","秋水","小川","白鹭"];
  settlements.forEach((v,si)=>{for(let i=0;i<6;i++){const job=v.profession[i%v.profession.length],homeX=v.x+(i%3-1)*48,homeY=v.y+128+Math.floor(i/3)*34;settlementNPCs.push({name:names[(si*6+i)%names.length],settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:homeX,y:homeY,homeX,homeY,task:"闲逛",targetX:homeX,targetY:homeY,phase:Math.random()*6.28,speed:.18+Math.random()*.12,changeAt:0,dialogue:0,alive:true});}});
+ // 新增100位有姓名、有职业、有固定居住点的居民，分布在五座聚落。
+ const extraSurnames=["顾","沈","陆","苏","叶","林","周","秦","白","许"];
+ const extraGiven=["知远","明川","若溪","景行","云舒","安宁","长乐","星河","清和","闻笙"];
+ const extraJobs=["守卫","商贩","药师","弟子","村民","工匠","巡逻兵","学徒","乐师","书生"];
+ settlements.forEach((v,si)=>{for(let i=0;i<20;i++){
+  const angle=(i/20)*Math.PI*2+si*.31,rad=148+(i%4)*13;
+  let homeX=v.x+Math.cos(angle)*rad,homeY=v.y+Math.sin(angle)*rad+118;
+  for(let tries=0;tries<5&&(mountainAt(homeX,homeY)||waterAt(homeX,homeY)||settlementBuildingAt(homeX,homeY,18));tries++){homeX=v.x+Math.cos(angle+tries*.22)*(rad+tries*18);homeY=v.y+Math.sin(angle+tries*.22)*(rad+tries*18)+118;}
+  const name=extraSurnames[i%10]+extraGiven[(Math.floor(i/10)+i*7)%10];
+  const job=extraJobs[(i+si*3)%extraJobs.length];
+  settlementNPCs.push({name,settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:homeX,y:homeY,homeX,homeY,task:"日常活动",targetX:homeX,targetY:homeY,phase:Math.random()*6.28,speed:.16+Math.random()*.1,changeAt:0,dialogue:0,alive:true});
+ }});
 
 }
 setup();
@@ -807,6 +819,9 @@ function renderFirstPersonWorld(){
 }
 
 initFirstPersonWorld();
+addWorldPortal3D(5750,250,0x7bd9ff,"九重天庭");
+addWorldPortal3D(2850,4200,0x9a65d6,"幽冥地府");
+addWorldPortal3D(5200,3550,0xffbd57,"摩神塔");
 
 function showMessage(t){
  const el=document.getElementById("message");
@@ -824,14 +839,14 @@ function updateUI(){
  document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
  document.getElementById("coins").textContent=player.coins;
  document.getElementById("peaches").textContent=inventory.桃子;
- document.getElementById("areaName").textContent=swimming?(player.diving?"水下潜行 · ":"游泳中 · ")+zoneAt(player.x,player.y).name:sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":sceneMode==="dragonPalace"?"东海龙宫":sceneMode==="lair"?lairName:zoneAt(player.x,player.y).name;
+ document.getElementById("areaName").textContent=swimming?(player.diving?"水下潜行 · ":"游泳中 · ")+zoneAt(player.x,player.y).name:sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":sceneMode==="dragonPalace"?"东海龙宫":sceneMode==="lair"?lairName:sceneMode==="tower"?"摩神塔 · 第"+(towerState.stage||"大厅")+"关":sceneMode==="heaven"?"九重天庭":sceneMode==="underworld"?"幽冥地府":zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
  
 }
 
 function recalculateMaxHp(heal=false){
  const base=160+Math.max(0,(player.level||1)-1)*15;
- const bonus=(equipmentEquipped.护甲?20:0)+(equipmentEquipped.帝王铠甲?180:0)+(equipmentEquipped.头盔?15:0)+(equipmentEquipped.护腕?15:0);
+ const bonus=(equipmentEquipped.护甲?20:0)+(equipmentEquipped.帝王铠甲?180:0)+(equipmentEquipped.头盔?15:0)+(equipmentEquipped.护腕?15:0)+(equipmentEquipped.巨银战装?80:0)+(equipmentEquipped.天将战甲?100:0)+(equipmentEquipped["天灵盔·赤红"]?25:0)+(equipmentEquipped.赤红手套?20:0)+(equipmentEquipped.普通金甲?25:0)+(equipmentEquipped.精良金甲?45:0)+(equipmentEquipped.关圣天甲?150:0)+(equipmentEquipped.关天盔?35:0)+(equipmentEquipped.天云靴?20:0);
  const oldMax=player.maxHp||base;player.maxHp=base+bonus;
  if(heal)player.hp=player.maxHp;else player.hp=Math.min(player.hp,player.maxHp);
  return player.maxHp-oldMax;
@@ -887,6 +902,15 @@ function jump(){
 function skill(){if(!started||player.skillTime>0||player.hp<=0)return;player.skillTime=5200;player.skillAnim=1450;player.attackMode="swing";effects.push({x:player.x,y:player.y,r:300,t:1150,type:"skill",style:"giantRod"});effects.push({x:player.x,y:player.y,r:215,t:900,type:"gold"});let hit=0,defeated=0;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);if(d<300){hit++;e.hp-=190+player.level*20;e.hitFlash=620;e.staggerUntil=performance.now()+420;spawnFirstPersonHit(e);if(e.hp<=0){e.alive=false;defeated++;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}showMessage(hit?("金箍棒巨大化！命中"+hit+"只妖怪，击败"+defeated+"只！"):"金箍棒巨大化！附近没有妖怪。");}
 function pickup(){
  if(!started)return;
+ if(sceneMode==="world"&&Math.hypot(player.x-5200,player.y-3550)<150){enterTower();return;}
+ if(sceneMode==="world"&&Math.hypot(player.x-5750,player.y-250)<145){specialSceneReturn={x:player.x,y:player.y};sceneMode="heaven";player.x=W/2;player.y=H*.78;showMessage("登上云阶，进入九重天庭！");return;}
+ if(sceneMode==="world"&&Math.hypot(player.x-2850,player.y-4200)<145){specialSceneReturn={x:player.x,y:player.y};sceneMode="underworld";player.x=W/2;player.y=H*.68;showMessage("穿过地府入口，进入地下冥界！");return;}
+ if(sceneMode==="heaven"||sceneMode==="underworld"){if(player.y>H*.84){exitSpecialScene();return;}showMessage("沿云阶或石桥走到场景下方的出口，再按拾取返回。");return;}
+ if(sceneMode==="tower"){
+  if(towerState.stage===0){startTowerStage(1);return;}
+  if(towerState.stage===4){sceneMode="world";player.x=towerState.returnX;player.y=towerState.returnY;showMessage("离开摩神塔，回到天宫遗址。");return;}
+  showMessage("本关挑战尚未结束，击败当前所有对手即可进入下一关。");return;
+ }
  if(sceneMode==="world"){const chest=chests.find(c=>!c.opened&&Math.hypot(player.x-c.x,player.y-c.y)<105);if(chest){const guard=enemies.find(e=>e.alive&&e.scene==="world"&&Math.hypot(e.x-chest.x,e.y-chest.y)<165);if(guard){showMessage(guard.name+"守着宝箱！先击败守护怪，再来开启。");return;}chest.opened=true;const loot=chest.loot||"灵石";inventory[loot]=(inventory[loot]||0)+1;player.coins+=chest.rare?25:8;inventory.金币+=chest.rare?25:8;if(chest.rare)gainXP(45);updateUI();saveProgress(false);showMessage("宝箱开启！获得 "+loot+" ×1 和金币！");return;}}
  if(sceneMode==="world"&&Math.hypot(player.x-3100,player.y-360)<145){lairReturn={x:player.x,y:player.y};sceneMode="dragonPalace";player.x=W*.18;player.y=H*.72;showMessage("进入东海龙宫！击败守门将，寻找龙宫秘宝！");return;}
  if(sceneMode==="world"){const lairs=[{name:"牛魔王巢穴",x:1900,y:1500,r:160},{name:"哥斯拉巢穴",x:3000,y:1950,r:150},{name:"金刚巢穴",x:2600,y:2250,r:150},{name:"白骨洞",x:1900,y:330,r:140},{name:"铁扇公主芭蕉洞",x:2100,y:1100,r:140}];const foundLair=lairs.find(l=>Math.hypot(player.x-l.x,player.y-l.y)<l.r);if(foundLair){lairReturn={x:player.x,y:player.y};lairName=foundLair.name;sceneMode="lair";player.x=LAIR.w*.18;player.y=LAIR.h*.72;if(!enemies.some(e=>e.scene==="lair")){addEnemy("巢穴巡逻妖",LAIR.w*.42,LAIR.h*.43,120,10,"#8e704c",false,"lair");addEnemy("巢穴石魔",LAIR.w*.58,LAIR.h*.60,210,14,"#777d82",false,"lair");addEnemy("巢穴守将",LAIR.w*.70,LAIR.h*.35,360,20,"#a94739",true,"lair");}showMessage("进入"+lairName+"！击败洞内妖怪后搜寻宝箱。");return;}}
@@ -961,7 +985,7 @@ function movePlayer(dt){
  }else{
   player.walkTime=0;
  }
- const indoor=sceneMode==="cave"||sceneMode==="lair"||sceneMode==="fanCave"||sceneMode==="dragonPalace";
+ const indoor=sceneMode==="cave"||sceneMode==="lair"||sceneMode==="fanCave"||sceneMode==="dragonPalace"||sceneMode==="tower"||sceneMode==="heaven"||sceneMode==="underworld";
  const indoorW=sceneMode==="cave"?CAVE.w:sceneMode==="lair"?LAIR.w:W,indoorH=sceneMode==="cave"?CAVE.h:sceneMode==="lair"?LAIR.h:H;
  let nx=Math.max(indoor?72:45,Math.min(indoor?indoorW-72:WORLD.w-45,player.x));
  let ny=Math.max(indoor?65:45,Math.min(indoor?indoorH-45:WORLD.h-45,player.y));
@@ -1112,7 +1136,7 @@ function update(dt){
  if(performance.now()<knockbackUntil)player.invincible=Math.max(player.invincible,100);
  const bounds=sceneBounds();if(!Number.isFinite(player.x)||!Number.isFinite(player.y)||player.x<0||player.y<0||player.x>bounds.w||player.y>bounds.h){player.x=Math.max(72,Math.min(bounds.w-72,lastSafePosition.x));player.y=Math.max(65,Math.min(bounds.h-45,lastSafePosition.y));knockbackDisplayUntil=performance.now()+3000;showMessage("已将大圣从地图边缘安全找回！");}
  if(performance.now()>knockbackUntil&&Math.hypot(player.x-lastSafePosition.x,player.y-lastSafePosition.y)<420)lastSafePosition={x:player.x,y:player.y,scene:sceneMode};
- movePlayer(dt);updateEnemies(dt);updateSettlementNPCs(dt);
+ movePlayer(dt);updateEnemies(dt);updateSettlementNPCs(dt);updateTower(dt);
  player.attackTime=Math.max(0,player.attackTime-dt);
  for(const ef of effects){if(ef.type!=="flyingRod")continue;ef.x+=ef.vx*dt/16.67;ef.y+=ef.vy*dt/16.67;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;if(Math.hypot(e.x-ef.x,e.y-ef.y)<e.r+22){e.hp-=95;e.burnUntil=performance.now()+5000;e.burnTick=500;e.hitFlash=300;ef.t=0;effects.push({x:ef.x,y:ef.y,r:30,t:450,type:"impact"});if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}break;}}}
  for(const e of enemies){if(e.alive&&e.scene===sceneMode&&e.burnUntil>performance.now()){e.burnTick=(e.burnTick||0)-dt;if(e.burnTick<=0){e.hp-=24;e.burnTick=500;if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}}
@@ -1143,8 +1167,157 @@ function drawTree(x,y){
  ctx.strokeStyle="#72a85b";ctx.lineWidth=2;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(x-18+i*8,y+23);ctx.quadraticCurveTo(x-20+i*9,y+13,x-15+i*8,y+8);ctx.stroke();}ctx.restore();
 }
 
+
+const towerState={stage:0,dayKey:-1,visitors:[],waveDefeated:0,waveTotal:1000,waveEnemies:[],guanYu:null,warriorsSpawned:false,guanYuSkillAt:0,returnX:5200,returnY:3550};
+const towerVisitorNames=["云游剑客","青衣散人","天河校尉","白鹿书生","赤霞女侠","灵台弟子","玄甲武师","青云道人","山河镖师","玉笛仙童","铁衣护卫","落星术士","锦衣商旅","丹霞医者","巡天使者","苍松长老","流云剑士","金铃少女","伏虎武僧","问道学徒","青石匠人","飞羽弓手","紫竹琴师","踏云行者"];
+function refreshTowerVisitors(){
+ const key=Math.floor(worldCalendar().days);
+ if(towerState.dayKey===key)return;
+ towerState.dayKey=key;
+ const offset=(key*7)%towerVisitorNames.length;
+ towerState.visitors=Array.from({length:12},(_,i)=>towerVisitorNames[(offset+i*5)%towerVisitorNames.length]);
+}
+function addTowerEnemy(name,x,y,hp,damage,color,boss=false){
+ addEnemy(name,x,y,hp,damage,color,boss,"tower");
+ return enemies[enemies.length-1];
+}
+function spawnTowerWave(){
+ const remaining=towerState.waveTotal-towerState.waveDefeated;
+ const amount=Math.min(25,remaining),before=enemies.length;
+ for(let i=0;i<amount;i++){
+  const a=i/amount*Math.PI*2,r=190+(i%3)*32;
+  addTowerEnemy("天兵",W/2+Math.cos(a)*r,H/2+Math.sin(a)*r,24,5,"#b9c9d8",false);
+ }
+ towerState.waveEnemies=enemies.slice(before);
+ showMessage("第二关：第"+(towerState.waveDefeated+1)+"至"+(towerState.waveDefeated+amount)+"名天兵登台！");
+}
+function startTowerStage(stage){
+ enemies=enemies.filter(e=>e.scene!=="tower");
+ towerState.stage=stage;player.x=W/2;player.y=H*.72;player.hp=Math.min(player.maxHp,player.hp+35);
+ if(stage===1){
+  addTowerEnemy("巨灵神",W/2,H*.34,360,18,"#9b8b78",true);
+  showMessage("第一关：巨灵神登台！胜利可得巨斧与巨银战装。");
+ }else if(stage===2){
+  towerState.waveDefeated=0;towerState.waveTotal=1000;spawnTowerWave();
+ }else if(stage===3){
+  towerState.warriorsSpawned=false;towerState.guanYuSkillAt=Date.now()+3500;
+  towerState.guanYu=addTowerEnemy("关羽",W/2,H*.34,760,20,"#26764d",true);
+  showMessage("第三关：关羽镇守擂台！留意青龙斩。");
+ }
+}
+function updateTower(dt){
+ if(sceneMode!=="tower"||towerState.stage===0||towerState.stage===4)return;
+ if(towerState.stage===1){
+  const boss=enemies.find(e=>e.scene==="tower"&&e.name==="巨灵神");
+  if(boss&&!boss.alive){
+   inventory.巨斧=(inventory.巨斧||0)+1;inventory.巨银战装=(inventory.巨银战装||0)+1;
+   inventory["天灵盔·赤红"]=(inventory["天灵盔·赤红"]||0)+1;inventory.赤红手套=(inventory.赤红手套||0)+1;
+   showMessage("第一关通关！获得巨斧、巨银战装、天灵盔·赤红和赤红手套。");
+   updateUI();saveProgress(false);startTowerStage(2);return;
+  }
+ }
+ if(towerState.stage===2){
+  if(towerState.waveEnemies.length&&towerState.waveEnemies.every(e=>!e.alive)){
+   towerState.waveDefeated+=towerState.waveEnemies.length;towerState.waveEnemies=[];
+   if(towerState.waveDefeated>=towerState.waveTotal){
+    player.coins+=3000;inventory.金币=(inventory.金币||0)+3000;inventory.普通金甲=(inventory.普通金甲||0)+10;
+    showMessage("第二关通关！千名天兵全部退场，获得3000金币和10副普通金甲。");
+    updateUI();saveProgress(false);startTowerStage(3);return;
+   }
+   spawnTowerWave();
+  }
+ }
+ if(towerState.stage===3&&towerState.guanYu&&towerState.guanYu.alive){
+  const g=towerState.guanYu;
+  if(!towerState.warriorsSpawned&&g.hp<=g.maxHp*.2){
+   towerState.warriorsSpawned=true;
+   for(let i=0;i<20;i++){const a=i/20*Math.PI*2;addTowerEnemy("铠甲战士",g.x+Math.cos(a)*245,g.y+Math.sin(a)*190,48,8,"#9babb9",false);}
+   showMessage("关羽生命降至20%！召来20位铠甲战士助阵！");
+  }
+  if(Date.now()>=towerState.guanYuSkillAt){
+   towerState.guanYuSkillAt=Date.now()+5200;
+   effects.push({x:g.x,y:g.y,r:300,t:650,type:"fanWind",angle:Math.atan2(player.y-g.y,player.x-g.x)});
+   if(Math.hypot(player.x-g.x,player.y-g.y)<390&&player.invincible<=0){player.hp=Math.max(1,player.hp-20);player.invincible=700;}
+   showMessage("关羽施展主动招式：青龙斩！");
+  }
+ }
+ if(towerState.stage===3&&towerState.guanYu&&!towerState.guanYu.alive){
+  const remaining=enemies.some(e=>e.scene==="tower"&&e.name==="铠甲战士"&&e.alive);
+  if(!remaining){
+   inventory.精良金甲=(inventory.精良金甲||0)+5;
+   inventory.青龙偃月刀=(inventory.青龙偃月刀||0)+1;
+   inventory.关圣天甲=(inventory.关圣天甲||0)+1;
+   inventory.关天盔=(inventory.关天盔||0)+1;
+   inventory.天云靴=(inventory.天云靴||0)+1;
+   inventory.灵石=(inventory.灵石||0)+800;
+   player.hp=player.maxHp;updateUI();saveProgress(false);
+   towerState.stage=4;showMessage("摩神塔三关通关！获得5件精良金甲、青龙偃月刀、关圣天甲、关天盔、天云靴和800灵石！");
+  }
+ }
+}
+function enterTower(){
+ towerState.returnX=player.x;towerState.returnY=player.y;refreshTowerVisitors();
+ sceneMode="tower";towerState.stage=0;player.x=W/2;player.y=H*.72;camera.x=0;camera.y=0;
+ showMessage("抵达摩神塔！今日有"+towerState.visitors.length+"位修行者报名，靠近中央圆台按拾取开始。");
+}
+function exitSpecialScene(){
+ sceneMode="world";player.x=specialSceneReturn.x;player.y=specialSceneReturn.y;camera.x=0;camera.y=0;
+ showMessage("已回到地面世界。");
+}
+function drawHeavenScene(){
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#163b78");sky.addColorStop(.48,"#78c8ef");sky.addColorStop(1,"#f6e6b1");ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<9;i++){const x=(i*173+Math.sin(performance.now()*.0003+i)*28)%W,y=H*.45+(i%4)*42;ctx.fillStyle="#fff9";ctx.beginPath();ctx.ellipse(x,y,110,24,0,0,Math.PI*2);ctx.fill();}
+ // 云层之上的悬空玉阶与天门：建筑整体悬在高空，不放在地面地图上。
+ ctx.fillStyle="#e7e0ca";ctx.beginPath();ctx.moveTo(W*.18,H*.72);ctx.lineTo(W*.82,H*.72);ctx.lineTo(W*.91,H*.86);ctx.lineTo(W*.09,H*.86);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#c69d52";ctx.fillRect(W*.34,H*.40,W*.32,H*.23);ctx.fillStyle="#e9d7a6";ctx.beginPath();ctx.moveTo(W*.29,H*.43);ctx.lineTo(W*.5,H*.28);ctx.lineTo(W*.71,H*.43);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#b44b38";ctx.fillRect(W*.39,H*.49,W*.22,H*.14);ctx.fillStyle="#f8df9a";ctx.fillRect(W*.47,H*.49,W*.06,H*.14);
+ for(let i=0;i<7;i++){ctx.fillStyle=i%2?"#fff7":"#e8f5ffbb";ctx.beginPath();ctx.ellipse((i+.5)*W/7,H*.76+Math.sin(performance.now()*.001+i)*7,85,19,0,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle="#fff2c1";ctx.font="bold 25px Arial";ctx.textAlign="center";ctx.fillText("九重天庭 · 云上仙宫",W/2,H*.18);
+ ctx.font="14px Arial";ctx.fillText("天宫建在云层之上 · 靠近下方云门按拾取返回",W/2,H*.94);
+}
+function drawUnderworldScene(){
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#080b18");g.addColorStop(.45,"#30212b");g.addColorStop(1,"#100b12");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle="#17151d";ctx.fillRect(0,H*.12,W,H*.88);
+ for(let i=0;i<18;i++){const x=i*W/17;ctx.fillStyle=i%2?"#51404a":"#392c37";ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+W/34,H*.28);ctx.lineTo(x+W/17,H*.08);ctx.lineTo(x+W/17,0);ctx.fill();}
+ const lava=ctx.createLinearGradient(0,H*.68,0,H*.94);lava.addColorStop(0,"#7a241c");lava.addColorStop(.5,"#f05b27");lava.addColorStop(1,"#45131c");ctx.fillStyle=lava;ctx.fillRect(0,H*.72,W,H*.2);
+ ctx.fillStyle="#70605b";ctx.beginPath();ctx.moveTo(W*.1,H*.64);ctx.lineTo(W*.9,H*.64);ctx.lineTo(W*.82,H*.76);ctx.lineTo(W*.18,H*.76);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#b7a18a";ctx.fillRect(W*.36,H*.34,W*.28,H*.27);ctx.fillStyle="#392a31";ctx.beginPath();ctx.arc(W*.5,H*.54,W*.105,Math.PI,0);ctx.lineTo(W*.605,H*.61);ctx.lineTo(W*.395,H*.61);ctx.closePath();ctx.fill();
+ for(let i=0;i<8;i++){const x=W*.12+i*W*.11;ctx.fillStyle="#e85b2a";ctx.beginPath();ctx.arc(x,H*.55+(i%2)*20,5,0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle="#f1b27b";ctx.font="bold 25px Arial";ctx.textAlign="center";ctx.fillText("幽冥地府 · 地下冥界",W/2,H*.16);
+ ctx.font="14px Arial";ctx.fillText("冥河与石桥位于地底深处 · 靠近石门按拾取返回",W/2,H*.94);
+}
+function drawTowerScene(){
+ ctx.fillStyle="#05060b";ctx.fillRect(0,0,W,H);
+ for(let i=0;i<70;i++){ctx.fillStyle="#ffffff66";ctx.beginPath();ctx.arc((i*137)%W,(i*83)%H,1+(i%3)*.6,0,Math.PI*2);ctx.fill();}
+ const cx=W/2,cy=H*.52,r=Math.min(W,H)*.36;
+ ctx.fillStyle="#171820";ctx.beginPath();ctx.arc(cx,cy,r+24,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#8e8c96";ctx.lineWidth=8;ctx.beginPath();ctx.arc(cx,cy,r+12,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="#282a31";ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#c6a86c";ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,r*.84,0,Math.PI*2);ctx.stroke();
+ for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=cx+Math.cos(a)*(r+33),y=cy+Math.sin(a)*(r+33);ctx.fillStyle="#5a3b24";ctx.fillRect(x-4,y-15,8,30);ctx.fillStyle="#ffb64c";ctx.shadowColor="#ff7b24";ctx.shadowBlur=16;ctx.beginPath();ctx.ellipse(x,y-18,5,10,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
+ ctx.textAlign="center";ctx.fillStyle="#f1d28d";ctx.font="bold 25px Arial";ctx.fillText("摩神塔",cx,36);
+ if(towerState.stage===0){
+  ctx.fillStyle="#fff1ca";ctx.font="bold 18px Arial";ctx.fillText("今日参赛者 · "+towerState.visitors.length+"位",cx,75);
+  towerState.visitors.forEach((name,i)=>{const a=i/12*Math.PI*2,x=cx+Math.cos(a)*r*.68,y=cy+Math.sin(a)*r*.68;ctx.fillStyle="#d7c7a4";ctx.beginPath();ctx.arc(x,y,7,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.font="11px Arial";ctx.fillText(name,x,y+20);});
+  ctx.fillStyle="#fff0c0";ctx.font="14px Arial";ctx.fillText("靠近中央圆台按「拾取」开始第一关",cx,H-26);
+ }else{
+  const stageName=towerState.stage===1?"第一关 · 巨灵神":towerState.stage===2?"第二关 · 千名天兵":"第三关 · 关羽";
+  ctx.fillStyle="#ffe2a0";ctx.font="bold 20px Arial";ctx.fillText(stageName,cx,76);
+  if(towerState.stage===2)ctx.fillText("已击退 "+towerState.waveDefeated+" / 1000 名天兵",cx,104);
+  if(towerState.stage===3)ctx.fillText("关羽的青龙斩即将发动 · 生命低于20%会召来战士",cx,104);
+ }
+ if(towerState.stage===4){ctx.fillStyle="#ffe8a6";ctx.font="bold 20px Arial";ctx.fillText("三关通关！靠近入口按拾取离开",cx,H-26);}
+}
+function addWorldPortal3D(x,y,color,label){
+ if(!fpScene||!window.THREE)return;
+ const group=new THREE.Group(),ring=new THREE.Mesh(new THREE.TorusGeometry(34,4,10,48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.55,metalness:.55,roughness:.25}));
+ group.add(ring);const base=new THREE.Mesh(new THREE.CylinderGeometry(48,56,8,32),new THREE.MeshStandardMaterial({color:0x77736b,metalness:.3,roughness:.8}));base.position.y=-8;group.add(base);
+ const glow=new THREE.PointLight(color,1.8,180);glow.position.y=35;group.add(glow);
+ group.position.set(x,42,-y);fpScene.add(group);
+}
+
 function drawWorld(){
- if(sceneMode==="cave"){drawCaveScene();return;}if(sceneMode==="fanCave"){drawFanCave();return;}if(sceneMode==="dragonPalace"){drawDragonPalace();return;}if(sceneMode==="lair"){drawLairScene();return;}
+ if(sceneMode==="cave"){drawCaveScene();return;}if(sceneMode==="fanCave"){drawFanCave();return;}if(sceneMode==="dragonPalace"){drawDragonPalace();return;}if(sceneMode==="lair"){drawLairScene();return;}if(sceneMode==="tower"){drawTowerScene();return;}if(sceneMode==="heaven"){drawHeavenScene();return;}if(sceneMode==="underworld"){drawUnderworldScene();return;}
  // 海洋铺满远景，花果山是海中央的大型岛屿
  const ocean=ctx.createLinearGradient(0,0,W,H);ocean.addColorStop(0,"#075b83");ocean.addColorStop(.5,"#087eaa");ocean.addColorStop(1,"#063b67");
  ctx.fillStyle=ocean;ctx.fillRect(0,0,W,H);
@@ -1580,6 +1753,21 @@ function drawMonsterDetails(name,x,y){
 function drawHeroDetails(x,y){
  ctx.save();ctx.translate(x,y);ctx.strokeStyle="#e8bd62";ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-14,-8);ctx.lineTo(-7,2);ctx.lineTo(0,7);ctx.lineTo(7,2);ctx.lineTo(14,-8);ctx.stroke();ctx.strokeStyle="#f2d58c";ctx.lineWidth=3;ctx.beginPath();ctx.arc(-17,-6,6,0,Math.PI*2);ctx.arc(17,-6,6,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#f8d76d";ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(6,11);ctx.lineTo(0,17);ctx.lineTo(-6,11);ctx.closePath();ctx.fill();ctx.strokeStyle="#a85d32";ctx.lineWidth=2;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-12+i*6,-37);ctx.lineTo(-16+i*8,-44-(i%2)*3);ctx.stroke();}ctx.strokeStyle="#d9aa61";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-14,20);ctx.lineTo(-12,27);ctx.moveTo(14,20);ctx.lineTo(12,27);ctx.stroke();ctx.restore();
 }
+
+function drawGuanYu(x,y,lift=0,attacking=false){
+ ctx.save();ctx.translate(x,y-lift);
+ ctx.fillStyle="#174d36";ctx.beginPath();ctx.moveTo(-28,4);ctx.lineTo(-22,-30);ctx.lineTo(22,-30);ctx.lineTo(29,5);ctx.lineTo(17,25);ctx.lineTo(-18,25);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#d7b66b";ctx.lineWidth=4;ctx.stroke();
+ ctx.fillStyle="#b85a3d";ctx.beginPath();ctx.arc(0,-42,17,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#17251c";ctx.beginPath();ctx.moveTo(-10,-34);ctx.quadraticCurveTo(-22,-8,-9,3);ctx.quadraticCurveTo(0,10,8,2);ctx.quadraticCurveTo(22,-15,10,-34);ctx.fill();
+ ctx.fillStyle="#d6b35c";ctx.beginPath();ctx.moveTo(-19,-52);ctx.lineTo(-13,-69);ctx.lineTo(0,-61);ctx.lineTo(13,-69);ctx.lineTo(19,-52);ctx.closePath();ctx.fill();
+ ctx.strokeStyle="#8b6a3a";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(25,-8);ctx.lineTo(53,-83);ctx.stroke();
+ ctx.fillStyle="#c8d5d8";ctx.beginPath();ctx.moveTo(53,-83);ctx.quadraticCurveTo(78,-99,72,-65);ctx.quadraticCurveTo(61,-51,53,-83);ctx.fill();
+ ctx.strokeStyle="#f1d48b";ctx.lineWidth=2;ctx.stroke();
+ if(attacking){ctx.strokeStyle="#67e2c6";ctx.lineWidth=5;ctx.beginPath();ctx.arc(8,-36,62,-.9,.9);ctx.stroke();}
+ ctx.restore();
+}
+
 function drawEnemies(){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
@@ -1590,6 +1778,7 @@ function drawEnemies(){
   const walkBob=Math.sin((e.walkTime||0)/105)*5;const attackLift=e.attackAnim>performance.now()?Math.sin((performance.now()-(e.attackWindup||0))/560*Math.PI)*8:0;const jumpLift=Math.max(0,Math.sin((e.jumpTime/1900)*Math.PI*2))*18+walkBob+attackLift;
   if(e.name==="雪巨人"){drawBeast(x,y,1.55,e.faceX||-1,e.faceY||0,e.walkTime||0,"boss",jumpLift);ctx.save();ctx.fillStyle="#eafaff";ctx.strokeStyle="#8bd7ef";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-28,38,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#b8e8f6";ctx.beginPath();ctx.arc(x-13,y-31,5,0,Math.PI*2);ctx.arc(x+13,y-31,5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-13,y-33,2,0,Math.PI*2);ctx.arc(x+13,y-33,2,0,Math.PI*2);ctx.fill();ctx.restore();}
   else if(e.name==="牛魔王"){drawBullKing(x,y,jumpLift,e.attackAnim>performance.now());}
+  else if(e.name==="关羽"){drawGuanYu(x,y,jumpLift,e.attackAnim>performance.now());}
   else if(e.name==="夜叉"){drawYasha(x,y,e.faceX||-1,e.walkTime||0,e.attackAnim>performance.now());}
   else if(e.name==="东海龙王"){drawDragonKing(x,y,e.faceX||-1,e.attackAnim>performance.now());}
   else if(e.name==="巨魔"){drawTroll(x,y);}
@@ -1865,7 +2054,7 @@ function updateSavePreview(){
 }
 function saveProgress(show=true){
  try{
-  const data={name:heroName,player:{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,level:player.level,xp:player.xp,next:player.next,coins:player.coins,peaches:player.peaches},inventory:{...inventory},sceneMode,lairName,lairReturn:{...lairReturn},returnPoint:{...returnPoint},fireReturnPoint:{...fireReturnPoint},equipment:{...equipment},equipmentEquipped:{...equipmentEquipped},screenScale:document.getElementById("screenScale")?.value||"0.82",savedAt:Date.now()};
+  const data={name:heroName,player:{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,level:player.level,xp:player.xp,next:player.next,coins:player.coins,peaches:player.peaches},inventory:{...inventory},sceneMode,towerState:{stage:towerState.stage,dayKey:towerState.dayKey,waveDefeated:towerState.waveDefeated,waveTotal:towerState.waveTotal},specialSceneReturn:{...specialSceneReturn},lairName,lairReturn:{...lairReturn},returnPoint:{...returnPoint},fireReturnPoint:{...fireReturnPoint},equipment:{...equipment},equipmentEquipped:{...equipmentEquipped},screenScale:document.getElementById("screenScale")?.value||"0.82",savedAt:Date.now()};
   localStorage.setItem(SAVE_KEY,JSON.stringify(data));updateSavePreview();
   if(show)showMessage("💾 存档成功！下次可继续上次冒险。");
   return true;
@@ -1876,7 +2065,7 @@ function restoreProgress(){
   const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
   const d=JSON.parse(raw);if(!d||!d.player)return false;
   heroName=d.name||"齐天大圣";Object.assign(player,d.player);Object.assign(inventory,d.inventory||{});
-  sceneMode=d.sceneMode||"world";lairName=d.lairName||"妖王巢穴";
+  sceneMode=d.sceneMode||"world";if(d.towerState){towerState.stage=d.towerState.stage||0;towerState.dayKey=d.towerState.dayKey??-1;towerState.waveDefeated=d.towerState.waveDefeated||0;towerState.waveTotal=d.towerState.waveTotal||1000;}if(d.specialSceneReturn)specialSceneReturn=d.specialSceneReturn;lairName=d.lairName||"妖王巢穴";
   if(d.lairReturn)lairReturn=d.lairReturn;if(d.returnPoint)returnPoint=d.returnPoint;if(d.fireReturnPoint)fireReturnPoint=d.fireReturnPoint;
   if(d.equipment)Object.assign(equipment,d.equipment);
   if(d.equipmentEquipped)Object.assign(equipmentEquipped,d.equipmentEquipped);else if(d.equipment?.帝王铠甲)equipmentEquipped.帝王铠甲=true;
@@ -1926,7 +2115,18 @@ const artifactInfo={
  "装备":{icon:"🛡️",origin:"冒险途中获得的防护装备，经过锻造后可以保护穿戴者。",use:"获得护心甲后可在这里装备，提升最大生命值。"},
  "帝王铠甲装备":{icon:"⚔️",origin:"帝王遗迹守护者留下的古代战甲，带有沉稳的金属光泽。",use:"穿戴后生命上限增加180，并改变孙悟空的胸甲、肩甲和王冠外观。"},
  "头盔":{icon:"👑",origin:"花果山石桌旁发现的金纹护额，边缘刻着细密云纹，中央嵌有一颗青玉。",use:"穿戴后生命上限增加15，孙悟空头部会出现额甲、护片和青玉装饰。"},
- "护腕":{icon:"🥋",origin:"以玄铁与金属环锻造的护腕，内侧有柔软衬垫，适合长途冒险。",use:"穿戴后生命上限增加15，孙悟空双腕会出现玄铁护腕和金色镶边。"}
+ "护腕":{icon:"🥋",origin:"以玄铁与金属环锻造的护腕，内侧有柔软衬垫，适合长途冒险。",use:"穿戴后生命上限增加15，孙悟空双腕会出现玄铁护腕和金色镶边。"},
+ "巨斧":{icon:"🪓",origin:"第一关巨灵神留下的厚重战斧，斧刃带有银色云纹。",use:"收藏于兵器栏，可作为后续武器系统的装备。"},
+ "巨银战装":{icon:"🛡️",origin:"巨灵神的银色战装，胸甲厚实，肩部带有赤金装饰。",use:"穿戴后生命上限增加80。"},
+ "天灵盔·赤红":{icon:"⛑️",origin:"赤红色天灵盔，盔顶有金色灵纹。",use:"穿戴后生命上限增加25。"},
+ "赤红手套":{icon:"🧤",origin:"以赤红皮革和金属护片制成的手套。",use:"穿戴后生命上限增加20。"},
+ "普通金甲":{icon:"🛡️",origin:"天兵常备的金色护甲，适合基础防护。",use:"可穿戴，或两副融合成一副精良金甲。"},
+ "精良金甲":{icon:"🛡️",origin:"由两副普通金甲融合锻造，防护结构更完整。",use:"穿戴后生命上限增加45，也可两副融合为天将战甲。"},
+ "天将战甲":{icon:"🛡️",origin:"由两副精良金甲融合而成的进阶战甲。",use:"穿戴后生命上限增加100。"},
+ "青龙偃月刀":{icon:"⚔️",origin:"关羽的标志性长柄兵器，刀身刻有青龙纹。",use:"珍藏兵器，可用于后续武器系统。"},
+ "关圣天甲":{icon:"🛡️",origin:"关羽留下的青金色战甲，肩甲有云龙纹饰。",use:"穿戴后生命上限增加150。"},
+ "关天盔":{icon:"👑",origin:"关圣战盔，额前镶有金色纹章。",use:"穿戴后生命上限增加35。"},
+ "天云靴":{icon:"👢",origin:"踏云而行的轻便战靴。",use:"穿戴后生命上限增加20。"}
 };
 let artifactTab="origin",artifactRotation={x:-8,y:0},artifactDrag=null;
 let artifact3dRenderer=null,artifact3dScene=null,artifact3dCamera=null,artifact3dRoot=null,artifact3dReady=false;
@@ -2037,9 +2237,10 @@ function renderArtifactDetail(){
 function renderBag(){
  const panel=document.getElementById("equipmentPanel");
  if(panel)panel.innerHTML=[
-  ["头部","👑", equipmentEquipped.头盔?"金纹护额":"未穿戴头盔", "生命上限 +"+(equipmentEquipped.头盔?15:0)],
-  ["身体","🛡️", equipmentEquipped.帝王铠甲?"帝王铠甲":equipmentEquipped.护甲?"花果山护心甲":"未穿戴护甲", "生命上限 +"+(equipmentEquipped.帝王铠甲?180:equipmentEquipped.护甲?20:0)],
-  ["手腕","🥋", equipmentEquipped.护腕?"玄铁护腕":"未穿戴护腕", "生命上限 +"+(equipmentEquipped.护腕?15:0)]
+  ["头部","👑", equipmentEquipped.关天盔?"关天盔":equipmentEquipped["天灵盔·赤红"]?"天灵盔·赤红":equipmentEquipped.头盔?"金纹护额":"未穿戴头盔", "头部防护"],
+  ["身体","🛡️", equipmentEquipped.关圣天甲?"关圣天甲":equipmentEquipped.巨银战装?"巨银战装":equipmentEquipped.精良金甲?"精良金甲":equipmentEquipped.普通金甲?"普通金甲":equipmentEquipped.帝王铠甲?"帝王铠甲":equipmentEquipped.护甲?"花果山护心甲":"未穿戴护甲", "身体防护"],
+  ["手部","🥋", equipmentEquipped.赤红手套?"赤红手套":equipmentEquipped.护腕?"玄铁护腕":"未穿戴手部装备", "手部防护"],
+  ["脚部","👢", equipmentEquipped.天云靴?"天云靴":"未穿戴靴子", "移动防护"]
  ].map(x=>'<div class="equipSlot"><strong>'+x[1]+' '+x[0]+'</strong><span>'+x[2]+'</span><span>'+x[3]+'</span></div>').join("");
  const list=document.getElementById("bagItems");list.innerHTML="";
  Object.entries(inventory).forEach(([name,count])=>{
@@ -2051,6 +2252,9 @@ function renderBag(){
  if(!selectedItem||!(inventory[selectedItem]>0))selectedItem=Object.keys(inventory).find(n=>inventory[n]>0)||null;
  renderArtifactDetail();
  const actions=document.getElementById("itemActions");actions.innerHTML="";
+ const addFusion=(label,from,to,need)=>{if((inventory[from]||0)>=need){const b=document.createElement("button");b.textContent=label;b.onclick=()=>{inventory[from]-=need;inventory[to]=(inventory[to]||0)+1;selectedItem=to;updateUI();renderBag();saveProgress(false);showMessage("融合成功！获得"+to+" ×1。");};actions.appendChild(b);}};
+ addFusion("融合：2副普通金甲 → 1副精良金甲","普通金甲","精良金甲",2);
+ addFusion("融合：2副精良金甲 → 1套天将战甲","精良金甲","天将战甲",2);
  if(!selectedItem)return;
  const count=inventory[selectedItem]||0;
  const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.appendChild(b);};
@@ -2064,6 +2268,15 @@ function renderBag(){
   if(equipmentEquipped.护甲)add("卸下护心甲",()=>{equipmentEquipped.护甲=false;recalculateMaxHp(false);updateUI();renderBag();saveProgress(false);showMessage("已卸下护心甲。");});
   if(equipment.帝王铠甲&&!equipmentEquipped.帝王铠甲)add("穿戴帝王铠甲",()=>{equipmentEquipped.帝王铠甲=true;equipmentEquipped.护甲=false;recalculateMaxHp(false);player.hp=Math.min(player.maxHp,player.hp+40);updateUI();renderBag();saveProgress(false);showMessage("帝王铠甲已穿戴！孙悟空换上黑银重甲与金色王冠，生命上限增加180。");});
   if(equipmentEquipped.帝王铠甲)add("卸下帝王铠甲",()=>{equipmentEquipped.帝王铠甲=false;recalculateMaxHp(false);updateUI();renderBag();saveProgress(false);showMessage("已卸下帝王铠甲。");});
+ }else if(["巨银战装","天将战甲","天灵盔·赤红","赤红手套","普通金甲","精良金甲","关圣天甲","关天盔","天云靴"].includes(selectedItem)){
+  const slotOf={"巨银战装":"body","天将战甲":"body","普通金甲":"body","精良金甲":"body","关圣天甲":"body","天灵盔·赤红":"head","关天盔":"head","赤红手套":"hands","天云靴":"feet"};
+  const slot=slotOf[selectedItem],slotKeys={body:["巨银战装","天将战甲","普通金甲","精良金甲","关圣天甲","帝王铠甲","护甲"],head:["天灵盔·赤红","关天盔","头盔"],hands:["赤红手套","护腕"],feet:["天云靴"]};
+  if(!equipmentEquipped[selectedItem])add("穿戴"+selectedItem,()=>{slotKeys[slot].forEach(k=>equipmentEquipped[k]=false);equipmentEquipped[selectedItem]=true;recalculateMaxHp(false);updateUI();renderBag();saveProgress(false);showMessage(selectedItem+"已穿戴！");});
+  if(equipmentEquipped[selectedItem])add("卸下"+selectedItem,()=>{equipmentEquipped[selectedItem]=false;recalculateMaxHp(false);updateUI();renderBag();saveProgress(false);showMessage(selectedItem+"已卸下。");});
+ }else if(selectedItem==="巨斧"||selectedItem==="青龙偃月刀"){
+  add("查看武器",()=>showMessage(selectedItem+"已收入兵器栏。"));
+ }else if(selectedItem==="普通金甲"||selectedItem==="精良金甲"){
+  add("查看装备",()=>showMessage("可以穿戴，也可以在背包中融合升级。"));
  }else if(selectedItem==="桃子"||selectedItem==="草药"){
   add("使用",()=>{if(inventory[selectedItem]<1){showMessage("数量不足");return;}if(player.hp>=player.maxHp){showMessage("生命值已满");return;}inventory[selectedItem]--;player.hp=Math.min(player.maxHp,player.hp+(selectedItem==="桃子"?25:45));updateUI();renderBag();saveProgress(false);showMessage("使用成功，生命恢复！");});
   add("出售（换5金币）",()=>{if(count<1)return;inventory[selectedItem]--;inventory.金币=(inventory.金币||0)+5;player.coins+=5;updateUI();renderBag();saveProgress(false);showMessage("出售成功！");});
