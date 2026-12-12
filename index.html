@@ -338,7 +338,7 @@ function setup(){
 setup();
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
-let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[];
+let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[];
 const fpCanvas=document.getElementById("world3d");
 function initFirstPersonWorld(){
  if(!window.THREE||fpRenderer)return;
@@ -416,7 +416,7 @@ function syncFirstPersonEnemies(){
   const jaw=new THREE.Mesh(new THREE.SphereGeometry(e.boss?10:7,10,8),darkMat);jaw.scale.set(1,.55,.8);jaw.position.set(0,(e.boss?64:43)*scale,7);g.add(jaw);
   const eyeMat=new THREE.MeshStandardMaterial({color:0xffd36b,emissive:0x7c3900,emissiveIntensity:.7});
   for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,6),eyeMat);eye.position.set(side*5,(e.boss?75:51)*scale,9);g.add(eye);
-   const arm=new THREE.Mesh(new THREE.CylinderGeometry(4,5,e.boss?32:23,8),bodyMat);arm.position.set(side*(e.boss?21:15)*scale,(e.boss?36:25)*scale,1);arm.rotation.z=side*.22;g.add(arm);
+   const arm=new THREE.Mesh(new THREE.CylinderGeometry(4,5,e.boss?32:23,8),bodyMat);arm.position.set(side*(e.boss?21:15)*scale,(e.boss?36:25)*scale,1);arm.rotation.z=side*.22;g.add(arm);(g.userData.arms||(g.userData.arms=[])).push({mesh:arm,side});
    const leg=new THREE.Mesh(new THREE.CylinderGeometry(5,6,e.boss?24:18,8),darkMat);leg.position.set(side*6,(e.boss?12:8)*scale,0);g.add(leg);
   }
   // 首领增加肩甲/冠角，夜叉与龙类增加辨识度鲜明的头部轮廓
@@ -459,8 +459,9 @@ function renderFirstPersonWorld(){
  const moonAngle=(hour+12)/24*Math.PI*2-Math.PI/2;fpMoon.position.set(player.x+Math.cos(moonAngle)*900,360+Math.sin(moonAngle)*280,-player.y-780);fpMoon.visible=night>.12;
  fpClouds.forEach(c=>{c.position.x+=c.userData.speed*(1+worldClock.wind*2);if(c.position.x>4700)c.position.x=-100;});
  if(worldClock.weather==="storm"&&Math.sin(now*.009)>0.994)fpSun.intensity=3.8;
- fpEnemyMeshes.forEach(g=>{const e=g.userData.enemy;if(!e||!e.alive||e.scene!=="world"){g.visible=false;return;}g.visible=true;g.position.set(e.x,Math.sin(now*.002+e.jumpPhase)*2,-e.y);g.rotation.y=Math.atan2(player.x-e.x,-player.y+e.y);});
- if(fpStaff){fpStaff.rotation.z=-.32+(player.attackTime>0?Math.sin(now*.035)*.9:0);fpStaff.rotation.y=player.attackTime>0?Math.sin(now*.035)*.45:0;}
+ fpEnemyMeshes.forEach(g=>{const e=g.userData.enemy;if(!e||!e.alive||e.scene!=="world"){g.visible=false;return;}g.visible=true;const walking=Math.sin(now*.012+e.jumpPhase);g.position.set(e.x,Math.sin(now*.002+e.jumpPhase)*2,-e.y);g.rotation.y=Math.atan2(player.x-e.x,-player.y+e.y);if(g.userData.arms)g.userData.arms.forEach(a=>{a.mesh.rotation.z=a.side*(.22+walking*.18+(e.attack>0?.72:0));});if(e.hitFlash>0){e.hitFlash=Math.max(0,e.hitFlash-16.7);g.scale.setScalar(Math.floor(now/55)%2===0?1.07:1);}else g.scale.setScalar(1);});
+ if(fpStaff){const active=player.attackTime>0,phase=active?Math.min(1,(now-(player.attackStarted||now))/430):0,swing=active?Math.sin(phase*Math.PI):0;fpStaff.rotation.z=-.32+(active?(player.attackMode==="thrust"?-.15:swing*1.35):0);fpStaff.rotation.y=active?(player.attackMode==="thrust"?-.42:swing*.72):0;fpStaff.position.x=.66+(active&&player.attackMode==="thrust"?-.18*swing:0);fpStaff.position.z=-1.55-(active&&player.attackMode==="thrust"?.28*swing:0);}
+ fpCombatEffects=fpCombatEffects.filter(g=>{const p=(now-g.userData.started)/g.userData.duration;if(p>=1){fpScene.remove(g);g.children.forEach(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose();});return false;}g.children.forEach(o=>{if(o.userData.vx!==undefined){o.position.x+=o.userData.vx;o.position.y+=o.userData.vy;o.position.z+=o.userData.vz;o.userData.vy-=.035;}else{o.scale.setScalar(1+p*1.8);o.rotation.z=p*2.8;}if(o.material&&!o.material.transparent){o.material=o.material.clone();o.material.transparent=true;}if(o.material)o.material.opacity=1-p;});return true;});
  fpRenderer.render(fpScene,fpCamera);
 }
 
@@ -500,16 +501,24 @@ function gainXP(n){
  }
 }
 
+function spawnFirstPersonHit(e){
+ if(sceneMode!=="world"||!fpScene)return;
+ const group=new THREE.Group(),gold=new THREE.MeshBasicMaterial({color:0xffd66b}),white=new THREE.MeshBasicMaterial({color:0xfff4c5});
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(15,1.8,6,24),gold);ring.position.y=35;group.add(ring);
+ for(let i=0;i<9;i++){const a=i*Math.PI*2/9,sp=new THREE.Mesh(new THREE.SphereGeometry(2.2,6,5),i%2?gold:white);sp.position.set(Math.cos(a)*9,34+Math.sin(a)*9,Math.sin(a)*8);sp.userData.vx=Math.cos(a)*.65;sp.userData.vy=.35+Math.random()*.55;sp.userData.vz=Math.sin(a)*.65;group.add(sp);}
+ group.position.set(e.x,0,-e.y);group.userData.started=performance.now();group.userData.duration=420;fpScene.add(group);fpCombatEffects.push(group);
+}
 function attack(){
  if(!started||player.attackTime>0)return;
- player.attackTime=430;
+ player.attackTime=430;player.attackStarted=performance.now();
  player.attackMode=Math.random()<0.5?"swing":"thrust";
  effects.push({x:player.x,y:player.y,r:68,t:220,type:"attack"});
- let hit=0;
+ let hit=0;const fx=player.faceX||1,fy=player.faceY||0;
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
-  if(Math.hypot(e.x-player.x,e.y-player.y)<88){
-   e.hp-=25+player.level*5;hit++;
+  const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy),inFront=dx*fx+dy*fy>=-8;
+  if(d<112&&(sceneMode!=="world"||inFront)){
+   e.hp-=25+player.level*5;hit++;e.hitFlash=430;spawnFirstPersonHit(e);
    if(e.hp<=0){
     e.alive=false;gainXP(e.boss?100:25);
     player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;
