@@ -488,6 +488,26 @@ function initFirstPersonWorld(){
     boulder.position.set(m.x+Math.cos(a)*r*.82,br*.45-1,-m.y+Math.sin(a)*r*.82);boulder.rotation.set(j*.4,j*.7,j*.2);fpScene.add(boulder);
    }
   });
+  // 各区域专属的 3D 地标与大型地貌
+  const addRock=(x,y,z,sx,sy,sz,color)=>{const o=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),mat(color,.92));o.position.set(x,y,z);o.scale.set(sx,sy,sz);fpScene.add(o);return o;};
+  const addPillar=(x,z,h,color,capColor)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(13,18,h,8),mat(color,.82));p.position.set(x,h/2-1,z);fpScene.add(p);const cap=new THREE.Mesh(new THREE.CylinderGeometry(21,16,9,8),mat(capColor,.72));cap.position.set(x,h-1,z);fpScene.add(cap);};
+  for(let i=0;i<5;i++){addRock(300+i*95,24,-690-i*35,75,36,42,0x607e61);addRock(300+i*95,52,-705-i*35,54,42,34,0x789b70);}
+  const volcano=new THREE.Mesh(new THREE.ConeGeometry(235,260,12),mat(0x9a4930,.95));volcano.position.set(2220,125,-1260);fpScene.add(volcano);
+  const crater=new THREE.Mesh(new THREE.TorusGeometry(62,13,8,24),mat(0xff7935,.5));crater.position.set(2220,245,-1260);crater.rotation.x=Math.PI/2;fpScene.add(crater);
+  const lava=new THREE.Mesh(new THREE.PlaneGeometry(230,42),new THREE.MeshBasicMaterial({color:0xf45a25}));lava.rotation.x=-Math.PI/2;lava.position.set(2350,1,-1370);fpScene.add(lava);
+  for(let i=0;i<9;i++){const x=1050+(i%3)*115,z=-(1080+Math.floor(i/3)*115);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(9,16,105,8),mat(0x59402c));trunk.position.set(x,52,z);fpScene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(55,1),mat(0x285b3b));crown.position.set(x,116,z);fpScene.add(crown);}
+  for(let i=0;i<7;i++){const a=i*Math.PI*2/7;addRock(1400+Math.cos(a)*95,14,-1430+Math.sin(a)*95,17,26,14,0x747c68);}
+  for(let i=0;i<3;i++){addPillar(4850+i*120,-260,150+i*25,0x829a9a,0xd8e4d8);addRock(5000+i*145,95,-390-i*90,32,18,28,0xb4c8c5);}
+  for(let i=0;i<11;i++){const x=4720+(i*137)%1120,z=-(1250+(i*173)%760),h=65+(i%4)*32;const ice=new THREE.Mesh(new THREE.ConeGeometry(22+(i%3)*8,h,6),mat(0x9bd7e8,.22,.18));ice.position.set(x,h/2,z);fpScene.add(ice);}
+  for(let i=0;i<8;i++){const x=4700+(i%4)*250,z=-(2350+Math.floor(i/4)*360);addRock(x,100,z,75,145,65,0x514d69);for(let j=0;j<3;j++){const crystal=new THREE.Mesh(new THREE.ConeGeometry(12,48+j*10,5),mat(0x8d9be2,.28,.3));crystal.position.set(x+(j-1)*23,205,z+12);fpScene.add(crystal);}}
+  for(let i=0;i<54;i++){const x=80+(i%9)*145,z=-(3440+Math.floor(i/9)*155),h=105+(i%4)*22;const stem=new THREE.Mesh(new THREE.CylinderGeometry(3,5,h,6),mat(0x477d43,.72));stem.position.set(x,h/2,z);fpScene.add(stem);for(let k=1;k<5;k++){const node=new THREE.Mesh(new THREE.TorusGeometry(4,1.2,5,10),mat(0xb1bd72));node.position.set(x,h*k/5,z);node.rotation.x=Math.PI/2;fpScene.add(node);}}
+  for(let i=0;i<13;i++){const x=1640+(i*103)%1180,z=-(3430+(i*181)%850),h=45+(i%5)*24;addRock(x,h/2,z,22+(i%3)*9,h,24,0xa85d3b);addRock(x,h+7,z,30,10,31,0xc18454);}
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(210,48,82),mat(0x593b2c));hull.position.set(3700,-4,-3860);hull.rotation.z=-.13;fpScene.add(hull);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(4,6,155,8),mat(0x49372a));mast.position.set(3690,70,-3860);mast.rotation.z=-.18;fpScene.add(mast);
+  const sail=new THREE.Mesh(new THREE.PlaneGeometry(72,86),mat(0xc4b99b));sail.position.set(3655,93,-3860);sail.rotation.y=.35;fpScene.add(sail);
+  for(let i=0;i<6;i++){addPillar(4770+i*145,-3650,155+(i%2)*25,0xb5a783,0xf0dca6);}
+  const gateTop=new THREE.Mesh(new THREE.BoxGeometry(820,32,48),mat(0xc6ad7e));gateTop.position.set(5120,178,-3650);fpScene.add(gateTop);
+  for(let i=0;i<5;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(500-i*48,9,110),mat(0x9d927b));step.position.set(5250,5+i*9,-3850-i*52);fpScene.add(step);}
   // 稳定的伪随机树林分布，避开主要山体和海面
   let seed=24681357;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   for(let i=0;i<205;i++){const x=70+rand()*5860,y=70+rand()*4360;if(mountainAt(x,y)||((x>1120&&x<1740&&y>240&&y<790))||((x>2780&&x<3500&&y>120&&y<760)))continue;
