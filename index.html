@@ -767,7 +767,7 @@ function syncFirstPersonSettlements(){
    const sword=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,19,5),trim);sword.position.set(9,24*h,0);sword.rotation.z=-.2;g.add(sword);
   }
   g.userData={npc:n,arms,legs,phase:Math.random()*6.28};
-  g.scale.setScalar(h);g.position.set(n.x,0,-n.y);fpScene.add(g);fpSettlementMeshes.push(g);
+  g.position.set(n.x,0,-n.y);fpScene.add(g);fpSettlementMeshes.push(g);
  });
 }
 
