@@ -413,6 +413,14 @@ function setup(){
  for(let i=0;i<18;i++)chests.push({x:100+Math.random()*3400,y:100+Math.random()*2500,opened:false,loot:["珍珠","龙鳞","珊瑚","灵石"][i%4]});
  [[2860,300,"珍珠"],[3260,500,"龙鳞"],[3380,710,"龙珠"],[2940,700,"珊瑚"]].forEach(([x,y,loot])=>chests.push({x,y,opened:false,loot,rare:true}));
  addItem("头盔",680,235);addItem("护腕",770,235);
+ [[5000,500,"仙云宝匣"],[5500,1550,"冰晶宝匣"],[5100,2750,"雷纹宝匣"],[750,3900,"竹海宝匣"],[2250,3900,"赤岩宝匣"],[3750,3900,"沉船宝匣"],[5250,3900,"天宫宝匣"]].forEach(([x,y,loot])=>chests.push({x,y,opened:false,loot,rare:true}));
+ addEnemy("云岭守卫",5100,420,620,24,"#91b8c4",true);
+ addEnemy("玄冰巨兽",5500,1650,980,29,"#8dc6dc",true);
+ addEnemy("雷鸣石将",5100,2750,1150,32,"#77728f",true);
+ addEnemy("竹林妖王",820,4050,1050,30,"#4c9865",true);
+ addEnemy("赤岩巨蝎",2250,4050,900,28,"#bb7044",true);
+ addEnemy("沉船幽将",3750,4050,1200,31,"#347d88",true);
+ addEnemy("天宫镇殿将",5250,4100,1600,36,"#b49a68",true);
  const godLines=[
   ["大圣，你若想离开这片山林，沿着西行古道向南走，便能找到通往下一处地域的路。","前方有妖怪把守，记得备好生命和技能。","地图上不同颜色的区域，就是不同的地方。"],
   ["此地并非出口。往地图下方走，寻找西行古道。","若想去火焰山，往东南方向走；若想回花果山，往西北方向走。","看好右上角的区域名称，便知道自己身在何处。"],
@@ -447,7 +455,7 @@ function initFirstPersonWorld(){
   const river=new THREE.Mesh(new THREE.PlaneGeometry(610,180),riverMat);river.rotation.x=-Math.PI/2;river.rotation.z=-.55;river.position.set(1390,-.5,-520);fpScene.add(river);
   // 两片可见的真实 3D 水面：分段网格随时间起伏，支持从水下仰视
   const waterSurfaceMat=new THREE.MeshPhongMaterial({color:0x24b6d2,emissive:0x063b50,specular:0xc8f8ff,shininess:85,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
-  [[1430,515,650,570],[3140,440,760,690]].forEach(([cx,cy,w,h],idx)=>{
+  [[1430,515,650,570],[3140,440,760,690],[3750,3900,1000,900]].forEach(([cx,cy,w,h],idx)=>{
    const geo=new THREE.PlaneGeometry(w,h,36,32),mesh=new THREE.Mesh(geo,waterSurfaceMat.clone());
    mesh.rotation.x=-Math.PI/2;mesh.position.set(cx,.35,-cy);mesh.userData.wavePhase=idx*1.7;fpScene.add(mesh);fpWaterSurfaces.push(mesh);
   });
@@ -552,7 +560,7 @@ function initFirstPersonWorld(){
   fpStaff.position.set(.66,-.57,-1.55);fpStaff.rotation.set(.15,.08,-.32);fpCamera.add(fpStaff);
   // 海底地形、珊瑚礁与海草：低多边形共享材质，兼顾 iPad 性能
   const seabedMat=mat(0x173f4b,.98),sandMat=mat(0x927d58,.95),reefMat=mat(0xd66b69,.72),reefGold=mat(0xe6b65d,.55),seaweedMat=mat(0x267f68,.82),seaweedLight=mat(0x4eb58a,.75),seaRockMat=mat(0x42616b,.94);
-  [[1430,515,650,570],[3140,440,760,690]].forEach(([cx,cy,w,h],idx)=>{
+  [[1430,515,650,570],[3140,440,760,690],[3750,3900,1000,900]].forEach(([cx,cy,w,h],idx)=>{
    const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,h),idx?sandMat:seabedMat);floor.rotation.x=-Math.PI/2;floor.position.set(cx,-27,-cy);fpScene.add(floor);
    const rockGeo=new THREE.DodecahedronGeometry(1,0);
    for(let i=0;i<18;i++){const rock=new THREE.Mesh(rockGeo,seaRockMat),sc=8+Math.random()*19;rock.scale.set(sc,sc*.55,sc*1.25);rock.position.set(cx+(Math.random()-.5)*w*.88,-22,-cy+(Math.random()-.5)*h*.84);rock.rotation.set(Math.random(),Math.random(),Math.random());fpScene.add(rock);fpSeaDecor.push(rock);}
@@ -832,7 +840,7 @@ function movePlayer(dt){
  player.x=nx;player.y=ny;
  if(sceneMode==="world"&&worldCalendar().season==="冬"&&Math.hypot(nx-player.x,ny-player.y)>=0){const moving=!!(dx||dy);if(moving&&Date.now()-worldClock.lastFootprint>210){worldClock.footprints.push({x:nx-player.faceX*9,y:ny+9,angle:Math.atan2(player.faceY,player.faceX),at:Date.now()});worldClock.lastFootprint=Date.now();if(worldClock.footprints.length>100)worldClock.footprints.shift();}}
  const wasSwimming=swimming;
- swimming=sceneMode==="world"&&((player.x>1120&&player.x<1740&&player.y>240&&player.y<790)||(player.x>2780&&player.x<3500&&player.y>120&&player.y<760));
+ swimming=sceneMode==="world"&&((player.x>1120&&player.x<1740&&player.y>240&&player.y<790)||(player.x>2780&&player.x<3500&&player.y>120&&player.y<760)||(player.x>3200&&player.x<4400&&player.y>3450&&player.y<4450));
  if(!swimming){player.diving=false;document.getElementById("dive").textContent="潜水";document.getElementById("dive").classList.remove("active");}
  player.speed=swimming?(player.diving?1.45:2.0):3.2;
  if(swimming&&Math.random()<.18)effects.push({x:player.x,y:player.y+12,r:18,t:260,type:"waterSplash"});
