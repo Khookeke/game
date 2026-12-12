@@ -341,7 +341,7 @@ let camera={x:0,y:0};
 let keys={};
 let touch={x:0,y:0};
 let enemies=[],items=[],effects=[],landGods=[],chests=[];
-let settlementNPCs=[],isCrouching=false,worldSoundLevel=1;
+let settlementNPCs=[],settlementLocations=[],isCrouching=false,worldSoundLevel=1;
 const inventory={桃子:2,草药:1,铜币:0,银币:0,金币:0,灵石:0,仙元石:0,金仙石:0,装备:0,帝王铠甲装备:0,头盔:0,护腕:0,劣质战甲:0,普通战甲:0,精良战甲:0,高级战甲:0,主将天甲:0,仙天甲:0};
 let selectedItem=null;
 let activeDialog=null,dialogLine=0;
@@ -384,16 +384,16 @@ const AQUATIC_ENEMIES=new Set(["海妖","深海魔将","东海龙王","珊瑚守
 function isAquaticEnemy(name){return AQUATIC_ENEMIES.has(name);}
 // 聚落建筑的地面占地检测：使用与3D建筑相同的坐标，避免角色穿过房屋。
 function settlementBuildingAt(x,y,pad=0){
- const places=[
+ const places=settlementLocations.length?settlementLocations:[
   {x:5800,y:850,kind:"sect"},{x:650,y:3900,kind:"sect"},
   {x:520,y:1120,kind:"village"},{x:5300,y:4200,kind:"city"},
   {x:2300,y:3850,kind:"village"}
  ];
  for(const v of places){
-  const count=v.kind==="city"?6:v.kind==="sect"?5:4;
+  const count=v.buildings||(v.kind==="city"?6:v.kind==="sect"?5:4),scale=v.scale||1;
   for(let i=0;i<count;i++){
-   const row=Math.floor(i/3),col=i%3,bx=v.x+(col-1)*(v.kind==="city"?112:92),by=v.y+(row-.5)*105;
-   const main=i===0,ww=main?(v.kind==="city"?100:118):v.kind==="city"?62:68,dd=main?76:56;
+   const row=Math.floor(i/3),col=i%3,bx=v.x+(col-1)*(v.kind==="city"?112:92)*scale,by=v.y+(row-.5)*105*scale;
+   const main=i===0,ww=(main?(v.kind==="city"?100:118):v.kind==="city"?62:68)*scale,dd=(main?76:56)*scale;
    const rx=ww*.5+pad,ry=dd*.5+pad;
    if(Math.abs(x-bx)<rx&&Math.abs(y-by)<ry)return {x:bx,y:by};
   }
@@ -465,25 +465,49 @@ function setup(){
  ];
  landGods.push({x:760,y:690,lines:godLines[0],talked:false});
  const settlements=[
- {name:"云岚大宗门",kind:"大宗门",wealth:"豪华",x:5800,y:850,profession:["外门弟子","内门弟子","杂役","执事","长老"]},
- {name:"青竹小宗门",kind:"小宗门",wealth:"普通",x:650,y:3900,profession:["外门弟子","内门弟子","杂役","药师"]},
- {name:"溪桥村",kind:"小村子",wealth:"贫穷",x:520,y:1120,profession:["村民","樵夫","挑水人","厨娘","货郎"]},
- {name:"锦云城",kind:"大城市",wealth:"富贵",x:5300,y:4200,profession:["掌柜","铁匠","药商","守卫","商贩","钱庄掌柜","居民"]},
- {name:"石坳村",kind:"小村子",wealth:"贫穷",x:2300,y:3850,profession:["村民","樵夫","挑水人","厨娘"]}
+ {name:"云岚大宗门",kind:"大宗门",wealth:"豪华",x:5800,y:850,profession:["外门弟子","内门弟子","杂役","执事","长老"],scale:1.25,buildings:9},
+ {name:"青竹小宗门",kind:"小宗门",wealth:"普通",x:650,y:3900,profession:["外门弟子","内门弟子","杂役","药师"],scale:1.02,buildings:6},
+ {name:"溪桥村",kind:"小村子",wealth:"贫穷",x:520,y:1120,profession:["村民","樵夫","挑水人","厨娘","货郎"],scale:.82,buildings:4},
+ {name:"锦云城",kind:"大城市",wealth:"富贵",x:5300,y:4200,profession:["掌柜","铁匠","药商","守卫","商贩","钱庄掌柜","居民"],scale:1.25,buildings:8},
+ {name:"石坳村",kind:"小村子",wealth:"贫穷",x:2300,y:3850,profession:["村民","樵夫","挑水人","厨娘"],scale:.9,buildings:4},
+ {name:"柳溪村",kind:"小村子",wealth:"普通",x:1250,y:1850,profession:["村民","渔夫","木匠","药农","货郎"],scale:.78,buildings:3},
+ {name:"枫桥村",kind:"小村子",wealth:"富足",x:2850,y:2850,profession:["村民","猎户","厨娘","商贩","铁匠"],scale:1.18,buildings:7},
+ {name:"云渡村",kind:"小村子",wealth:"普通",x:4200,y:760,profession:["村民","船夫","挑水人","药师"],scale:.95,buildings:5},
+ {name:"松风村",kind:"小村子",wealth:"贫穷",x:4700,y:3150,profession:["村民","樵夫","猎户","厨娘"],scale:.72,buildings:3},
+ {name:"石泉村",kind:"小村子",wealth:"富足",x:1050,y:3000,profession:["村民","矿工","工匠","商贩"],scale:1.12,buildings:6},
+ {name:"荷塘村",kind:"小村子",wealth:"普通",x:3450,y:980,profession:["村民","渔夫","船夫","药农"],scale:.88,buildings:4},
+ {name:"赤枫村",kind:"小村子",wealth:"普通",x:5550,y:2350,profession:["村民","猎户","守卫","货郎"],scale:1.04,buildings:5},
+ {name:"玄石小宗门",kind:"小宗门",wealth:"普通",x:1550,y:3850,profession:["外门弟子","内门弟子","杂役","炼器学徒"],scale:.92,buildings:6},
+ {name:"流云小宗门",kind:"小宗门",wealth:"富足",x:3600,y:800,profession:["外门弟子","内门弟子","药师","执事"],scale:1.08,buildings:7},
+ {name:"青霄小宗门",kind:"小宗门",wealth:"普通",x:4300,y:3200,profession:["外门弟子","内门弟子","杂役","巡山弟子"],scale:.86,buildings:5},
+ {name:"万剑大宗门",kind:"大宗门",wealth:"豪华",x:5800,y:3200,profession:["外门弟子","内门弟子","核心弟子","执事","长老","炼器师"],scale:1.32,buildings:10}
  ];
+ // 新聚落在生成时避开山体和水面，保留各自随机大小与建筑数量。
+ settlements.slice(5).forEach((v,i)=>{
+  for(let k=0;k<24&&(mountainAt(v.x,v.y)||waterAt(v.x,v.y));k++){
+   const a=(i*2.399+k*1.17),r=90+k*16;
+   v.x=Math.max(150,Math.min(WORLD.w-150,v.x+Math.cos(a)*r));
+   v.y=Math.max(150,Math.min(WORLD.h-150,v.y+Math.sin(a)*r));
+  }
+ });
+ settlementLocations=settlements.map(v=>({name:v.name,x:v.x,y:v.y,kind:(v.kind==="大宗门"||v.kind==="小宗门")?"sect":v.kind==="大城市"?"city":"village",wealth:v.wealth,rich:["豪华","富贵","富足"].includes(v.wealth),scale:v.scale||1,buildings:v.buildings||4}));
  const names=["阿禾","石头","小满","云生","青禾","老周","月娘","林七","阿福","清远","明珠","铁山","小杏","守义","长风","灵芝","阿木","秋水","小川","白鹭"];
  settlements.forEach((v,si)=>{for(let i=0;i<6;i++){const job=v.profession[i%v.profession.length],homeX=v.x+(i%3-1)*48,homeY=v.y+128+Math.floor(i/3)*34;settlementNPCs.push({name:names[(si*6+i)%names.length],settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:homeX,y:homeY,homeX,homeY,task:"闲逛",targetX:homeX,targetY:homeY,phase:Math.random()*6.28,speed:.18+Math.random()*.12,changeAt:0,dialogue:0,alive:true});}});
  // 新增100位有姓名、有职业、有固定居住点的居民，分布在五座聚落。
  const extraSurnames=["顾","沈","陆","苏","叶","林","周","秦","白","许"];
  const extraGiven=["知远","明川","若溪","景行","云舒","安宁","长乐","星河","清和","闻笙"];
  const extraJobs=["守卫","商贩","药师","弟子","村民","工匠","巡逻兵","学徒","乐师","书生"];
- settlements.forEach((v,si)=>{for(let i=0;i<20;i++){
-  const angle=(i/20)*Math.PI*2+si*.31,rad=148+(i%4)*13;
+ settlements.forEach((v,si)=>{for(let i=0;i<44;i++){
+  const angle=(i/44)*Math.PI*2+si*.31,rad=155+(i%7)*15;
   let homeX=v.x+Math.cos(angle)*rad,homeY=v.y+Math.sin(angle)*rad+118;
   for(let tries=0;tries<5&&(mountainAt(homeX,homeY)||waterAt(homeX,homeY)||settlementBuildingAt(homeX,homeY,18));tries++){homeX=v.x+Math.cos(angle+tries*.22)*(rad+tries*18);homeY=v.y+Math.sin(angle+tries*.22)*(rad+tries*18)+118;}
-  const name=extraSurnames[i%10]+extraGiven[(Math.floor(i/10)+i*7)%10];
-  const job=extraJobs[(i+si*3)%extraJobs.length];
-  settlementNPCs.push({name,settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:homeX,y:homeY,homeX,homeY,task:"日常活动",targetX:homeX,targetY:homeY,phase:Math.random()*6.28,speed:.16+Math.random()*.1,changeAt:0,dialogue:0,alive:true});
+  const name=extraSurnames[(i+si*3)%10]+extraGiven[(Math.floor(i/10)+i*7+si)%10]+String(si*44+i+1);
+  const job=v.profession[(i+si)%v.profession.length]||extraJobs[(i+si*3)%extraJobs.length];
+  const height=.78+Math.random()*.48,gender=Math.random()<.5?"女":"男";
+  const skinTone=[0xd9a77e,0xc99268,0xe4b98f,0x9e6849,0xf0c9a1][Math.floor(Math.random()*5)];
+  const robeTone=[0x315d91,0x668b75,0x8b4e83,0x75634c,0x9a493d,0x3e7779,0xb18a48,0x59617f,0x9a704f][Math.floor(Math.random()*9)];
+  const hairTone=[0x211b19,0x30251f,0x514039,0x77716a,0x3b2b25][Math.floor(Math.random()*5)];
+  settlementNPCs.push({name,settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:homeX,y:homeY,homeX,homeY,task:"日常活动",targetX:homeX,targetY:homeY,phase:Math.random()*6.28,speed:.14+Math.random()*.14,changeAt:0,dialogue:0,alive:true,height,gender,skinTone,robeTone,hairTone,elder:Math.random()<.18,hat:Math.random()<.38,beard:gender==="男"&&Math.random()<.22,bodyType:Math.random()<.5?"slim":"broad"});
  }});
 
 }
@@ -686,20 +710,14 @@ function syncFirstPersonSettlements(){
  fpSettlementBuildings.forEach(g=>fpScene.remove(g));fpSettlementBuildings=[];
  const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const wood=mat(0x70472d),darkWood=mat(0x493020),stone=mat(0x9b927b),richStone=mat(0xd6c59a),roofRed=mat(0x9e4937),roofBlue=mat(0x315b70),roofGold=mat(0x9c7130,.58,.25),glass=mat(0x8ed8e8,.2,.18),gold=mat(0xe5bd62,.38,.55);
- const settlements=[
-  {name:"云岚大宗门",x:5800,y:850,kind:"sect",rich:true},
-  {name:"青竹小宗门",x:650,y:3900,kind:"sect",rich:false},
-  {name:"溪桥村",x:520,y:1120,kind:"village",rich:false},
-  {name:"锦云城",x:5300,y:4200,kind:"city",rich:true},
-  {name:"石坳村",x:2300,y:3850,kind:"village",rich:false}
- ];
+ const settlements=settlementLocations;
  const box=(g,m,w,h,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
  settlements.forEach((v,si)=>{
   const group=new THREE.Group(),wall=v.rich?richStone:stone,roof=v.kind==="sect"?(v.rich?roofGold:roofBlue):(v.rich?roofBlue:roofRed);
-  const count=v.kind==="city"?6:v.kind==="sect"?5:4;
+  const count=v.buildings||(v.kind==="city"?6:v.kind==="sect"?5:4),scale=v.scale||1;
   for(let i=0;i<count;i++){
-   const row=Math.floor(i/3),col=i%3,x=(col-1)*(v.kind==="city"?112:92),z=(row-.5)*105;
-   const main=i===0,ww=main?(v.kind==="city"?100:118):v.kind==="city"?62:68,dd=main?76:56,hh=main?58:39;
+   const row=Math.floor(i/3),col=i%3,x=(col-1)*(v.kind==="city"?112:92)*scale,z=(row-.5)*105*scale;
+   const main=i===0,ww=(main?(v.kind==="city"?100:118):v.kind==="city"?62:68)*scale,dd=(main?76:56)*scale,hh=(main?58:39)*scale;
    const b=new THREE.Group();b.position.set(v.x+x,0,-(v.y+z));
    box(b,wall,ww,hh,dd,0,hh/2,0);
    const r=new THREE.Mesh(new THREE.ConeGeometry(ww*.72,main?42:30,4),roof);r.position.set(0,hh+(main?17:12),0);r.rotation.y=Math.PI/4;b.add(r);
@@ -718,31 +736,38 @@ function syncFirstPersonSettlements(){
   for(let i=0;i<4;i++){const lamp=new THREE.Group();lamp.position.set(v.x+(i%2?1:-1)*155,0,-(v.y+(i<2?-125:125)));const pole=new THREE.Mesh(new THREE.CylinderGeometry(2,3,28,6),wood);pole.position.y=14;lamp.add(pole);const glow=new THREE.Mesh(new THREE.SphereGeometry(5,7,6),new THREE.MeshBasicMaterial({color:0xffd98b}));glow.position.y=30;lamp.add(glow);fpScene.add(lamp);fpSettlementBuildings.push(lamp);}
  });
  const jobs=settlementNPCs;
+ const skins=[0xd9a77e,0xc99268,0xe4b98f,0x9e6849,0xf0c9a1].map(c=>mat(c));
+ const robes=[0x315d91,0x668b75,0x8b4e83,0x75634c,0x9a493d,0x3e7779,0xb18a48,0x59617f,0x9a704f].map(c=>mat(c,.76,.08));
+ const hairs=[0x211b19,0x30251f,0x514039,0x77716a,0x3b2b25].map(c=>mat(c));
+ const trim=mat(0xd7b35f,.5,.35),darkCloth=mat(0x352b25);
+ const bodyGeo=new THREE.SphereGeometry(6.2,7,6),headGeo=new THREE.SphereGeometry(5.8,7,6),hairGeo=new THREE.SphereGeometry(6.1,7,5),armGeo=new THREE.CylinderGeometry(2.1,2.6,13,5),legGeo=new THREE.CylinderGeometry(2.5,3,11,5),beltGeo=new THREE.TorusGeometry(5.5,1.1,4,10);
  jobs.forEach((n,i)=>{
-  const g=new THREE.Group(),skin=mat(i%4===0?0xd9a77e:0xc99268),cloth=mat(n.kind==="大宗门"?(n.job==="内门弟子"?0x315d91:0x668b75):(n.wealth==="富贵"||n.wealth==="豪华")?0x8b4e83:0x75634c),trim=mat(0xd7b35f,.5,.35),hair=mat(0x30251f);
-  const torso=new THREE.Mesh(new THREE.SphereGeometry(6.2,10,8),cloth);torso.scale.y=1.45;torso.position.y=22;g.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(5.8,9,7),skin);head.position.y=36;g.add(head);
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(6.1,8,6),hair);cap.scale.y=.48;cap.position.set(0,40,-.5);g.add(cap);
+  const g=new THREE.Group(),skin=skins[i%skins.length],cloth=robes[(i*7+(n.settlement.length*3))%robes.length],hair=hairs[(i*3+Math.floor(i/7))%hairs.length];
+  const h=n.height||(.82+Math.random()*.35),wide=n.bodyType==="broad"?1.12:.88;
+  const torso=new THREE.Mesh(bodyGeo,cloth);torso.scale.set(wide,1.45*h, .72);torso.position.y=22*h;g.add(torso);
+  const head=new THREE.Mesh(headGeo,skin);head.scale.set(.88*h,1.02*h,.86*h);head.position.y=36*h;g.add(head);
+  const cap=new THREE.Mesh(hairGeo,hair);cap.scale.set(.98*h,.48*h,.9*h);cap.position.set(0,40*h,-.5);g.add(cap);
+  if(n.hat){const hat=new THREE.Mesh(new THREE.ConeGeometry(8*h,7*h,6),n.kind==="大宗门"||n.kind==="小宗门"?trim:cloth);hat.position.y=44*h;g.add(hat);}
   const arms=[],legs=[];
   for(const side of [-1,1]){
-   const arm=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.6,13,6),cloth);arm.position.set(side*7,23,0);arm.rotation.z=side*.22;g.add(arm);arms.push(arm);
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(2.5,3,11,6),darkWood);leg.position.set(side*3,7,0);g.add(leg);legs.push(leg);
+   const arm=new THREE.Mesh(armGeo,cloth);arm.position.set(side*7*wide,23*h,0);arm.rotation.z=side*.22;g.add(arm);arms.push(arm);
+   const leg=new THREE.Mesh(legGeo,darkCloth);leg.position.set(side*3*wide,7*h,0);g.add(leg);legs.push(leg);
   }
-  const belt=new THREE.Mesh(new THREE.TorusGeometry(5.5,1.1,5,12),trim);belt.position.y=17;g.add(belt);
-  // 职业道具：挑水担、樵夫短斧、商贩货篮或弟子佩剑
-  if(n.job==="挑水人"){
-   const pole=new THREE.Mesh(new THREE.CylinderGeometry(1,1,25,6),wood);pole.rotation.z=Math.PI/2;pole.position.y=29;g.add(pole);
-   for(const side of [-1,1]){const bucket=new THREE.Mesh(new THREE.CylinderGeometry(3,2.5,6,7),darkWood);bucket.position.set(side*10,22,0);g.add(bucket);}
-  }else if(n.job==="樵夫"){
-   const handle=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,17,5),wood);handle.position.set(9,26,0);handle.rotation.z=-.35;g.add(handle);
-   const blade=new THREE.Mesh(new THREE.BoxGeometry(7,6,2),trim);blade.position.set(12,34,0);g.add(blade);
-  }else if(["商贩","货郎","掌柜","药商","铁匠"].includes(n.job)){
-   const basket=new THREE.Mesh(new THREE.BoxGeometry(8,6,7),n.job==="铁匠"?darkWood:trim);basket.position.set(8,18,0);g.add(basket);
+  const belt=new THREE.Mesh(beltGeo,trim);belt.position.y=17*h;g.add(belt);
+  if(n.elder&&n.beard){const beard=new THREE.Mesh(new THREE.ConeGeometry(2.8,7,5),hair);beard.position.set(0,29*h,5);g.add(beard);}
+  if(["挑水人","渔夫","船夫"].includes(n.job)){
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(1,1,25,5),wood);pole.rotation.z=Math.PI/2;pole.position.y=29*h;g.add(pole);
+   for(const side of [-1,1]){const bucket=new THREE.Mesh(new THREE.CylinderGeometry(3,2.5,6,6),darkWood);bucket.position.set(side*10,22*h,0);g.add(bucket);}
+  }else if(["樵夫","猎户","矿工"].includes(n.job)){
+   const handle=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,17,5),wood);handle.position.set(9,26*h,0);handle.rotation.z=-.35;g.add(handle);
+   const blade=new THREE.Mesh(new THREE.BoxGeometry(7,6,2),trim);blade.position.set(12,34*h,0);g.add(blade);
+  }else if(["商贩","货郎","掌柜","药商","铁匠","木匠"].includes(n.job)){
+   const basket=new THREE.Mesh(new THREE.BoxGeometry(8,6,7),n.job==="铁匠"?darkWood:trim);basket.position.set(8,18*h,0);g.add(basket);
   }else if(n.kind==="大宗门"||n.kind==="小宗门"){
-   const sword=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,19,5),trim);sword.position.set(9,24,0);sword.rotation.z=-.2;g.add(sword);
+   const sword=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,19,5),trim);sword.position.set(9,24*h,0);sword.rotation.z=-.2;g.add(sword);
   }
   g.userData={npc:n,arms,legs,phase:Math.random()*6.28};
-  fpScene.add(g);fpSettlementMeshes.push(g);
+  g.scale.setScalar(h);g.position.set(n.x,0,-n.y);fpScene.add(g);fpSettlementMeshes.push(g);
  });
 }
 
@@ -805,8 +830,8 @@ function renderFirstPersonWorld(){
  fpSettlementBuildings.forEach(b=>{if(b.userData&&b.userData.lock)b.userData.lock.visible=nightNow;});
  fpSettlementMeshes.forEach(g=>{
   const n=g.userData.npc;if(!n){return;}
-  const homeDist=Math.hypot(n.x-n.homeX,n.y-n.homeY);
-  g.visible=!(nightNow&&homeDist<18);
+  const homeDist=Math.hypot(n.x-n.homeX,n.y-n.homeY),viewDist=Math.hypot(n.x-player.x,n.y-player.y);
+  g.visible=viewDist<1250&&!(nightNow&&homeDist<18);
   g.position.set(n.x,0,-n.y);
   const dx=n.targetX-n.x,dy=n.targetY-n.y;
   if(Math.hypot(dx,dy)>3)g.rotation.y=Math.atan2(dx,-dy);
