@@ -167,6 +167,7 @@ body{background:#14251b;color:#fff}
   <button class="control action" id="pick">拾取</button>
   <button class="control action" id="jump">跳跃</button>
   <button class="control action" id="climb">攀爬</button>
+  <button class="control action" id="dive" style="background:#167eaa">潜水</button>
   <button class="control action" id="attack">⚔️<br>攻击</button>
   <button class="control action" id="skill">金箍棒<br>巨大化</button>
   
@@ -283,7 +284,7 @@ const player={
  x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160,
  level:1,xp:0,next:100,coins:0,peaches:0,flyingTime:0,
  attackTime:0,skillTime:0,invincible:0,
- faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing"
+ faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing",diving:false
 };
 let camera={x:0,y:0};
 let keys={};
@@ -368,7 +369,7 @@ function setup(){
 setup();
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
-let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[];
+let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[],fpWaterSurfaces=[],fpBubbles=[];
 const fpCanvas=document.getElementById("world3d");
 function initFirstPersonWorld(){
  if(!window.THREE||fpRenderer)return;
@@ -390,6 +391,18 @@ function initFirstPersonWorld(){
   const islandMat=mat(0x568b4b),island=new THREE.Mesh(new THREE.CylinderGeometry(560,610,12,64),islandMat);island.position.set(420,-1,-330);fpScene.add(island);
   const riverMat=new THREE.MeshStandardMaterial({color:0x36b9df,roughness:.2,metalness:.18,transparent:true,opacity:.9});
   const river=new THREE.Mesh(new THREE.PlaneGeometry(610,180),riverMat);river.rotation.x=-Math.PI/2;river.rotation.z=-.55;river.position.set(1390,-.5,-520);fpScene.add(river);
+  // 两片可见的真实 3D 水面：分段网格随时间起伏，支持从水下仰视
+  const waterSurfaceMat=new THREE.MeshPhongMaterial({color:0x24b6d2,emissive:0x063b50,specular:0xc8f8ff,shininess:85,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false});
+  [[1430,515,650,570],[3140,440,760,690]].forEach(([cx,cy,w,h],idx)=>{
+   const geo=new THREE.PlaneGeometry(w,h,36,32),mesh=new THREE.Mesh(geo,waterSurfaceMat.clone());
+   mesh.rotation.x=-Math.PI/2;mesh.position.set(cx,.35,-cy);mesh.userData.wavePhase=idx*1.7;fpScene.add(mesh);fpWaterSurfaces.push(mesh);
+  });
+  // 水下气泡粒子，潜水时围绕镜头缓慢上浮
+  const bubbleMat=new THREE.MeshBasicMaterial({color:0xb9f5ff,transparent:true,opacity:.48});
+  for(let i=0;i<24;i++){
+   const bubble=new THREE.Mesh(new THREE.SphereGeometry(1.2+(i%4)*.55,7,6),bubbleMat.clone());
+   bubble.visible=false;bubble.userData.phase=i*.71;bubble.userData.speed=.035+(i%5)*.012;fpScene.add(bubble);fpBubbles.push(bubble);
+  }
   // 水面涟漪：河流与近岸海面有缓慢扩散的柔和波纹
   const rippleMat=new THREE.MeshBasicMaterial({color:0xb9f4ff,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide});
   for(let i=0;i<13;i++){
@@ -497,10 +510,22 @@ function renderFirstPersonWorld(){
  if(!world){return;}
  const forward=new THREE.Vector3(player.faceX||1,0,-(player.faceY||0));if(forward.length()<.01)forward.set(1,0,0);forward.normalize();
  const bob=(Math.abs(touch.x)+Math.abs(touch.y)>0||player.walkTime>0)?Math.sin(performance.now()*.012)*1.1:0;
- fpCamera.position.set(player.x,17+bob+(player.jumpTime>0?9:0),-player.y);
- fpCamera.lookAt(player.x+forward.x*110,17+bob+(player.jumpTime>0?9:0),-player.y+forward.z*110);
+ const underwater=!!(swimming&&player.diving),cameraHeight=underwater?-9:swimming?7:17;
+ fpCamera.position.set(player.x,cameraHeight+bob+(player.jumpTime>0&&!underwater?9:0),-player.y);
+ fpCamera.lookAt(player.x+forward.x*110,cameraHeight+bob+(player.jumpTime>0&&!underwater?9:0),-player.y+forward.z*110);
  const cal=worldCalendar(),hour=cal.hour,daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI)),night=1-daylight,now=performance.now();
  fpWaterRipples.forEach(r=>{const wave=(Math.sin(now*.00135+r.userData.phase)+1)/2;r.scale.setScalar(r.userData.base+wave*.55);r.material.opacity=.12+wave*.25;});
+ fpWaterSurfaces.forEach(mesh=>{
+  const pos=mesh.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.026+now*.0014+mesh.userData.wavePhase)*.42+Math.cos(z*.031-now*.0011)*.28);}
+  pos.needsUpdate=true;mesh.geometry.computeVertexNormals();
+ });
+ fpBubbles.forEach((b,i)=>{
+  b.visible=underwater;
+  if(underwater){const t=now*.001*b.userData.speed+b.userData.phase;b.position.set(player.x+Math.sin(t*2.1)*22+Math.cos(i*1.7)*17,-12+((t*13+i*3)%20),-player.y+Math.cos(t*1.6)*24);b.material.opacity=.22+.28*(.5+.5*Math.sin(t*3));}
+ });
+ if(underwater){fpScene.fog.color.setHex(0x07506b);fpScene.fog.density=.012;fpScene.background.setHex(0x063c59);fpSun.intensity=.16;}
+ else{fpScene.fog.color.setHex(0x9acde0);fpScene.fog.density=.00052;}
  const isRain=worldClock.weather==="rain"||worldClock.weather==="storm",isSnow=cal.season==="冬";
  fpWeatherPoints.visible=isRain||isSnow;
  if(fpWeatherMaterial){fpWeatherMaterial.color.setHex(isSnow?0xf1f8ff:0x9edcff);fpWeatherMaterial.size=isSnow?3.2:2.0;fpWeatherMaterial.opacity=isSnow?.86:.58;}
@@ -543,7 +568,7 @@ function updateUI(){
  document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
  document.getElementById("coins").textContent=player.coins;
  document.getElementById("peaches").textContent=inventory.桃子;
- document.getElementById("areaName").textContent=swimming?"游泳中 · "+zoneAt(player.x,player.y).name:sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":sceneMode==="dragonPalace"?"东海龙宫":sceneMode==="lair"?lairName:zoneAt(player.x,player.y).name;
+ document.getElementById("areaName").textContent=swimming?(player.diving?"水下潜行 · ":"游泳中 · ")+zoneAt(player.x,player.y).name:sceneMode==="cave"?"水帘洞":sceneMode==="fanCave"?"芭蕉洞":sceneMode==="dragonPalace"?"东海龙宫":sceneMode==="lair"?lairName:zoneAt(player.x,player.y).name;
  document.getElementById("enemyCount").textContent="附近妖怪："+enemies.filter(e=>e.alive&&Math.hypot(e.x-player.x,e.y-player.y)<400).length;
  
 }
@@ -690,9 +715,13 @@ function movePlayer(dt){
  }
  player.x=nx;player.y=ny;
  if(sceneMode==="world"&&worldCalendar().season==="冬"&&Math.hypot(nx-player.x,ny-player.y)>=0){const moving=!!(dx||dy);if(moving&&Date.now()-worldClock.lastFootprint>210){worldClock.footprints.push({x:nx-player.faceX*9,y:ny+9,angle:Math.atan2(player.faceY,player.faceX),at:Date.now()});worldClock.lastFootprint=Date.now();if(worldClock.footprints.length>100)worldClock.footprints.shift();}}
+ const wasSwimming=swimming;
  swimming=sceneMode==="world"&&((player.x>1120&&player.x<1740&&player.y>240&&player.y<790)||(player.x>2780&&player.x<3500&&player.y>120&&player.y<760));
- player.speed=swimming?2.0:3.2;
+ if(!swimming){player.diving=false;document.getElementById("dive").textContent="潜水";document.getElementById("dive").classList.remove("active");}
+ player.speed=swimming?(player.diving?1.45:2.0):3.2;
  if(swimming&&Math.random()<.18)effects.push({x:player.x,y:player.y+12,r:18,t:260,type:"waterSplash"});
+ if(swimming&&(dx||dy)&&Math.random()<.22)effects.push({x:player.x-player.faceX*12,y:player.y-player.faceY*12,r:10,t:320,type:"waterSplash"});
+ if(wasSwimming&&!swimming)showMessage("离开水域，回到岸上。");
 }
 
 function sceneBounds(){if(sceneMode==="cave")return {w:CAVE.w,h:CAVE.h};if(sceneMode==="lair")return {w:LAIR.w,h:LAIR.h};if(sceneMode==="world")return WORLD;return {w:W,h:H};}
@@ -1417,7 +1446,7 @@ addEventListener("keydown",e=>{
  let k=e.key.length===1?e.key.toLowerCase():e.key;
  keys[k]=true;
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
- if(k==="j")attack();
+ if(k==="j")attack(); if(k==="v"&&swimming){player.diving=!player.diving;document.getElementById("dive").textContent=player.diving?"上浮":"潜水";document.getElementById("dive").classList.toggle("active",player.diving);showMessage(player.diving?"潜入水下！":"浮出水面！");}
  if(k==="k")skill();
  if(k===" ")jump();
  if(k==="c"){climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启":"攀爬模式关闭");}
@@ -1468,6 +1497,14 @@ document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDef
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
 document.getElementById("climb").addEventListener("pointerdown",e=>{e.preventDefault();climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启：靠近山壁可向上攀登":"已退出攀爬模式");});
 document.getElementById("pick").addEventListener("pointerdown",e=>{e.preventDefault();pickup();});
+document.getElementById("dive").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ if(!swimming){showMessage("先进入碧水潭或东海外海，才能潜水！");return;}
+ player.diving=!player.diving;
+ document.getElementById("dive").textContent=player.diving?"上浮":"潜水";
+ document.getElementById("dive").classList.toggle("active",player.diving);
+ showMessage(player.diving?"潜入水下！镜头已切换到水下视角。":"浮出水面，继续游泳！");
+});
 
 // 本地存档：保存角色、物资、等级和所在场景/坐标
 const SAVE_KEY="xiyou_qitian_save_v1";
