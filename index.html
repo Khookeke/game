@@ -30,6 +30,7 @@ body{background:#14251b;color:#fff}
  font-size:14px;display:none;white-space:nowrap
 }
 
+.shopExchange{margin:10px 0;padding:10px;border:1px solid #d7ad5966;border-radius:10px;background:#0c1915aa}.shopExchange h3{margin:2px 0 6px;color:#ffdf9b;font-size:14px}.shopExchange p{font-size:11px;color:#d6d0bd;margin:4px 0 8px}.shopExchange .shopGood{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 4px;border-top:1px solid #ffffff20}.shopExchange button:disabled{opacity:.35}
 #shopPanel{display:none;position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:linear-gradient(145deg,#332719f5,#17251df5);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b;color:#fff}
 #shopPanel h2{margin:0 0 6px;color:#ffd879}#shopPanel p{margin:6px 0 12px;color:#e6d8bd;font-size:13px}
 .shopGood{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:8px 0;padding:11px;border:1px solid #b99b5d;border-radius:10px;background:#463a28;color:#fff;font-size:14px}
@@ -56,7 +57,7 @@ body{background:#14251b;color:#fff}
 #bag{width:min(1040px,98vw);height:min(690px,88dvh);overflow:hidden;background:linear-gradient(145deg,#25382f,#101d1b);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b;display:flex;flex-direction:column}
 #bag h2{margin:0 0 5px;color:#ffd879}
 #bagIntro{margin:0 0 12px;color:#c8d4c9;font-size:12px}
-#exchangePanel{display:grid;grid-template-columns:1fr;gap:7px;margin:0 0 12px;padding:10px;background:#0c1915aa;border:1px solid #d7ad5966;border-radius:12px}#exchangePanel h3{margin:2px 0;color:#ffdf9b;font-size:14px}.exchangeRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 8px;background:#ffffff0b;border-radius:8px;font-size:12px}.exchangeRow button{border:1px solid #d7ad59;border-radius:8px;background:#c99a45;color:#24180b;padding:7px 9px;font-weight:bold;font-size:12px}.exchangeRow button:disabled{opacity:.35;filter:grayscale(1)}#equipmentPanel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 14px} .equipSlot{background:rgba(255,255,255,.07);border:1px solid rgba(255,220,150,.25);border-radius:10px;padding:8px;font-size:12px;min-width:0} .equipSlot strong{display:block;color:#ffd77b;margin-bottom:4px} .equipSlot span{display:block;color:#e7e0d3;overflow-wrap:anywhere} #bagLayout{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:14px;min-height:0;flex:1}
+#equipmentPanel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 14px} .equipSlot{background:rgba(255,255,255,.07);border:1px solid rgba(255,220,150,.25);border-radius:10px;padding:8px;font-size:12px;min-width:0} .equipSlot strong{display:block;color:#ffd77b;margin-bottom:4px} .equipSlot span{display:block;color:#e7e0d3;overflow-wrap:anywhere} #bagLayout{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:14px;min-height:0;flex:1}
 #bagLeft{overflow:auto;padding-right:4px}
 #bagItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #bagRight{min-width:0;display:flex;flex-direction:column;gap:10px;background:linear-gradient(160deg,#34473d,#182722);border:1px solid #caa65b88;border-radius:13px;padding:12px;overflow:auto}
@@ -170,7 +171,7 @@ body{background:#14251b;color:#fff}
 </div>
 
 <div id="message"></div>
-<div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="equipmentPanel" aria-live="polite"></div><div id="exchangePanel" aria-live="polite"></div><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><canvas id="artifact3dCanvas" aria-label="物品三维模型"></canvas><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
+<div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="equipmentPanel" aria-live="polite"></div><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><canvas id="artifact3dCanvas" aria-label="物品三维模型"></canvas><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
 <div id="shopPanel" role="dialog" aria-label="商店"><h2 id="shopTitle">商店</h2><p id="shopDesc">挑选需要的物资。购买后会直接放入背包。</p><div id="shopGoods"></div><button id="shopClose">离开商店</button></div>
 
@@ -467,7 +468,7 @@ function setup(){
  {name:"云岚大宗门",kind:"大宗门",wealth:"豪华",x:5800,y:850,profession:["外门弟子","内门弟子","杂役","执事","长老"]},
  {name:"青竹小宗门",kind:"小宗门",wealth:"普通",x:650,y:3900,profession:["外门弟子","内门弟子","杂役","药师"]},
  {name:"溪桥村",kind:"小村子",wealth:"贫穷",x:520,y:1120,profession:["村民","樵夫","挑水人","厨娘","货郎"]},
- {name:"锦云城",kind:"大城市",wealth:"富贵",x:5300,y:4200,profession:["掌柜","铁匠","药商","守卫","商贩","居民"]},
+ {name:"锦云城",kind:"大城市",wealth:"富贵",x:5300,y:4200,profession:["掌柜","铁匠","药商","守卫","商贩","钱庄掌柜","居民"]},
  {name:"石坳村",kind:"小村子",wealth:"贫穷",x:2300,y:3850,profession:["村民","樵夫","挑水人","厨娘"]}
  ];
  const names=["阿禾","石头","小满","云生","青禾","老周","月娘","林七","阿福","清远","明珠","铁山","小杏","守义","长风","灵芝","阿木","秋水","小川","白鹭"];
@@ -1054,7 +1055,7 @@ function updateSettlementNPCs(dt){
    n.changeAt=performance.now()+4500+Math.random()*6500;
   }
   // 居民只在自己的街区活动，避免走出村镇或穿过远处地形
-  const homeRadius=(["掌柜","铁匠","药商","商贩","货郎"].includes(n.job)?72:125);
+  const homeRadius=(["掌柜","铁匠","药商","商贩","货郎","钱庄掌柜"].includes(n.job)?72:125);
   let tx=n.targetX,ty=n.targetY,ox=tx-n.homeX,oy=ty-n.homeY,od=Math.hypot(ox,oy);
   if(od>homeRadius){tx=n.homeX+ox/od*homeRadius;ty=n.homeY+oy/od*homeRadius;}
   const dx=tx-n.x,dy=ty-n.y,d=Math.hypot(dx,dy);
@@ -1088,11 +1089,52 @@ function talkToSettlementNPC(){
 }
 function openSettlementShop(n){
  const panel=document.getElementById("shopPanel"),goods=document.getElementById("shopGoods");
- document.getElementById("shopTitle").textContent=n.settlement+" · "+(n.job==="铁匠"?"铁匠铺":n.job==="药商"?"药铺":"杂货铺");
- document.getElementById("shopDesc").textContent=n.name+"：需要什么尽管看看。当前金币："+player.coins+"。";
- const stock=[{name:"桃子",price:12,icon:"🍑",desc:"恢复25点生命值"},{name:"草药",price:20,icon:"🌿",desc:"恢复45点生命值"},{name:"灵石",price:80,icon:"💎",desc:"可用于稀有交换"}];
+ document.getElementById("shopTitle").textContent=n.settlement+" · "+(n.job==="铁匠"?"铁匠铺":n.job==="钱庄掌柜"?"钱庄":n.job==="药商"?"药铺":"杂货铺");
+ document.getElementById("shopDesc").textContent=n.name+"："+(n.job==="铁匠"?"需要锻造什么战甲？":n.job==="钱庄掌柜"?"欢迎来到钱庄，可办理各阶货币兑换。":"需要什么尽管看看。")+" 当前金币："+player.coins+"，银币："+(inventory.银币||0)+"。";
+ const stock=n.job==="铁匠"?[]:n.job==="钱庄掌柜"?[]:[{name:"桃子",price:12,icon:"🍑",desc:"恢复25点生命值"},{name:"草药",price:20,icon:"🌿",desc:"恢复45点生命值"},{name:"灵石",price:80,icon:"💎",desc:"可用于稀有交换"}];
  goods.innerHTML="";
  stock.forEach(item=>{const row=document.createElement("div");row.className="shopGood";const info=document.createElement("span");info.textContent=item.icon+" "+item.name+" · "+item.desc+" · "+item.price+"金币";const buy=document.createElement("button");buy.textContent="购买";buy.onclick=()=>{if(player.coins<item.price){showMessage("金币不够，还差"+(item.price-player.coins)+"枚。");return;}player.coins-=item.price;inventory.金币=Math.max(0,(inventory.金币||0)-item.price);inventory[item.name]=(inventory[item.name]||0)+1;updateUI();renderBag();document.getElementById("shopDesc").textContent="购买成功！剩余金币："+player.coins+"。";saveProgress(false);};row.append(info,buy);goods.appendChild(row);});
+
+ if(["掌柜","商贩","货郎","钱庄掌柜"].includes(n.job)){
+  const box=document.createElement("div");box.className="shopExchange";
+  box.innerHTML='<h3>💱 货币兑换</h3><p>每100枚低阶货币兑换1枚高阶货币。</p>';
+  const rates=[["铜币","银币"],["银币","金币"],["金币","灵石"],["灵石","仙元石"],["仙元石","金仙石"]];
+  rates.forEach(([from,to])=>{
+   const row=document.createElement("div");row.className="shopGood";
+   const count=from==="金币"?Math.max(0,player.coins||0):(inventory[from]||0),amount=Math.floor(count/100);
+   const label=document.createElement("span");label.textContent=from+" ×100 → "+to+" ×1（持有："+count+"）";
+   const btn=document.createElement("button");btn.textContent="兑换";btn.disabled=amount<1;
+   btn.onclick=()=>{
+    if(from==="金币"){player.coins-=100;inventory.金币=player.coins;}else inventory[from]-=100;
+    if(to==="金币"){player.coins+=1;inventory.金币=player.coins;}else inventory[to]=(inventory[to]||0)+1;
+    updateUI();renderBag();document.getElementById("shopDesc").textContent="兑换成功！当前金币："+player.coins+"，银币："+(inventory.银币||0)+"。";saveProgress(false);openSettlementShop(n);
+   };
+   row.append(label,btn);box.appendChild(row);
+  });
+  goods.appendChild(box);
+ }
+ if(n.job==="铁匠"){
+  const box=document.createElement("div");box.className="shopExchange";
+  box.innerHTML='<h3>⚒️ 战甲锻造</h3><p>每次锻造收取20银币。可逐级提升战甲品质。</p>';
+  const recipes=[["劣质战甲","普通战甲",5],["普通战甲","精良战甲",5],["精良战甲","高级战甲",5],["高级战甲","主将天甲",4],["主将天甲","仙天甲",4]];
+  recipes.forEach(([from,to,need])=>{
+   const row=document.createElement("div");row.className="shopGood";
+   const available=(inventory[from]||0)+(from==="主将天甲"?(inventory.关圣天甲||0):0);
+   const label=document.createElement("span");label.textContent=from+" ×"+need+" → "+to+" ×1（材料："+available+"）· 20银币";
+   const btn=document.createElement("button");btn.textContent="锻造";btn.disabled=available<need||(inventory.银币||0)<20;
+   btn.onclick=()=>{
+    if((inventory.银币||0)<20){showMessage("锻造需要20银币。");return;}
+    if((inventory[from]||0)+(from==="主将天甲"?(inventory.关圣天甲||0):0)<need){showMessage("战甲材料不足。");return;}
+    inventory.银币-=20;
+    if(from==="主将天甲"&&inventory.主将天甲<need){const fromLegacy=need-(inventory.主将天甲||0);inventory.主将天甲=0;inventory.关圣天甲=Math.max(0,(inventory.关圣天甲||0)-fromLegacy);if(!inventory.关圣天甲)equipmentEquipped.关圣天甲=false;}
+    else inventory[from]-=need;
+    inventory[to]=(inventory[to]||0)+1;updateUI();renderBag();saveProgress(false);showMessage("锻造成功！获得"+to+" ×1，支付20银币。");openSettlementShop(n);
+   };
+   row.append(label,btn);box.appendChild(row);
+  });
+  goods.appendChild(box);
+ }
+
  panel.style.display="block";
 }
 document.getElementById("shopClose").onclick=()=>{document.getElementById("shopPanel").style.display="none";};
@@ -2248,41 +2290,6 @@ function renderArtifactDetail(){
  document.querySelectorAll(".artifactTab").forEach(b=>b.classList.toggle("active",b.dataset.tab===artifactTab));
  const obj=document.getElementById("artifactObject");obj.style.transform="rotateX("+artifactRotation.x+"deg) rotateY("+artifactRotation.y+"deg)";renderArtifact3D();
 }
-function renderExchangePanel(){
- const panel=document.getElementById("exchangePanel");if(!panel)return;
- const currencies=[["铜币","银币",100],["银币","金币",100],["金币","灵石",100],["灵石","仙元石",100],["仙元石","金仙石",100]];
- const currencyCount=name=>name==="金币"?Math.max(0,player.coins||0):(inventory[name]||0);
- let html="<h3>💱 货币兑换（按比例逐级兑换）</h3>";
- currencies.forEach(([from,to,rate])=>{
-  const count=currencyCount(from),can=Math.floor(count/rate);
-  html+='<div class="exchangeRow"><span>'+from+'：'+count+'　→　'+to+'（'+rate+' : 1）</span><button data-currency="'+from+'" '+(can<1?'disabled':'')+'>兑换 '+can+' '+to+'</button></div>';
- });
- html+='<h3>⚔️ 战甲品质合成</h3>';
- const armorRates=[["劣质战甲","普通战甲",5],["普通战甲","精良战甲",5],["精良战甲","高级战甲",5],["高级战甲","主将天甲",4],["主将天甲","仙天甲",4]];
- armorRates.forEach(([from,to,rate])=>{
-  const count=(inventory[from]||0)+(from==="主将天甲"?(inventory["关圣天甲"]||0):0);
-  const can=Math.floor(count/rate);
-  html+='<div class="exchangeRow"><span>'+from+'：'+count+'　→　'+to+'（'+rate+' : 1）</span><button data-armor="'+from+'" '+(can<1?'disabled':'')+'>合成 '+can+' '+to+'</button></div>';
- });
- panel.innerHTML=html;
- panel.querySelectorAll("[data-currency]").forEach(btn=>btn.onclick=()=>{
-  const from=btn.dataset.currency,idx=currencies.findIndex(x=>x[0]===from);if(idx<0)return;
-  const [,to,rate]=currencies[idx],amount=Math.floor(currencyCount(from)/rate);if(amount<1)return;
-  if(from==="金币"){player.coins-=amount*rate;inventory.金币=player.coins;}else inventory[from]-=amount*rate;
-  if(to==="金币"){player.coins+=amount;inventory.金币=player.coins;}else inventory[to]=(inventory[to]||0)+amount;
-  updateUI();renderBag();saveProgress(false);showMessage("兑换成功："+amount+" "+to+"！");
- });
- panel.querySelectorAll("[data-armor]").forEach(btn=>btn.onclick=()=>{
-  const from=btn.dataset.armor,rule=armorRates.find(x=>x[0]===from);if(!rule)return;
-  const [src,to,rate]=rule;let available=(inventory[src]||0)+(src==="主将天甲"?(inventory["关圣天甲"]||0):0);
-  const amount=Math.floor(available/rate);if(amount<1)return;
-  let need=amount*rate;
-  if(src==="主将天甲"&&inventory.主将天甲<need){const use=Math.max(0,need-(inventory.主将天甲||0));inventory.主将天甲=0;inventory.关圣天甲=Math.max(0,(inventory.关圣天甲||0)-use);if(!inventory.关圣天甲)equipmentEquipped.关圣天甲=false;}
-  else inventory[src]-=need;
-  inventory[to]=(inventory[to]||0)+amount;
-  updateUI();renderBag();saveProgress(false);showMessage("战甲合成成功："+to+" ×"+amount+"！");
- });
-}
 function renderBag(){
  const panel=document.getElementById("equipmentPanel");
  if(panel)panel.innerHTML=[
@@ -2301,10 +2308,7 @@ function renderBag(){
  if(!selectedItem||!(inventory[selectedItem]>0))selectedItem=Object.keys(inventory).find(n=>inventory[n]>0)||null;
  renderArtifactDetail();
  const actions=document.getElementById("itemActions");actions.innerHTML="";
- renderExchangePanel();
- const addFusion=(label,from,to,need)=>{if((inventory[from]||0)>=need){const b=document.createElement("button");b.textContent=label;b.onclick=()=>{inventory[from]-=need;inventory[to]=(inventory[to]||0)+1;selectedItem=to;updateUI();renderBag();saveProgress(false);showMessage("融合成功！获得"+to+" ×1。");};actions.appendChild(b);}};
- addFusion("融合：2副普通金甲 → 1副精良金甲","普通金甲","精良金甲",2);
- addFusion("融合：2副精良金甲 → 1套天将战甲","精良金甲","天将战甲",2);
+
  if(!selectedItem)return;
  const count=inventory[selectedItem]||0;
  const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.appendChild(b);};
