@@ -418,7 +418,8 @@ function setup(){
 
  // 不再随机向地图撒落桃子、草药和金币；补给改由宝箱、商店和任务奖励获得。
  // 宝箱和土地公公在不同区域随机出现
- for(let i=0;i<18;i++)chests.push({x:100+Math.random()*3400,y:100+Math.random()*2500,opened:false,loot:["珍珠","龙鳞","珊瑚","灵石"][i%4]});
+ const chestSites=[[260,330],[520,1120],[1260,1010],[1600,1500],[2100,700],[2520,1250],[620,2200],[1160,2200],[1710,2200],[2100,2480],[2600,2500],[3850,2350],[4400,2900],[600,3500],[1400,3800],[2900,3800],[3500,3800],[4400,3800]];
+ chestSites.forEach((p,i)=>chests.push({x:p[0],y:p[1],opened:false,loot:["珍珠","龙鳞","珊瑚","灵石"][i%4]}));
  [[2860,300,"珍珠"],[3260,500,"龙鳞"],[3380,710,"龙珠"],[2940,700,"珊瑚"]].forEach(([x,y,loot])=>chests.push({x,y,opened:false,loot,rare:true}));
  addItem("头盔",680,235);addItem("护腕",770,235);
  [[5000,500,"仙云宝匣"],[5500,1550,"冰晶宝匣"],[5100,2750,"雷纹宝匣"],[750,3900,"竹海宝匣"],[2250,3900,"赤岩宝匣"],[3750,3900,"沉船宝匣"],[5250,3900,"天宫宝匣"]].forEach(([x,y,loot])=>chests.push({x,y,opened:false,loot,rare:true}));
@@ -436,10 +437,10 @@ function setup(){
  ];
  landGods.push({x:760,y:690,lines:godLines[0],talked:false});
  const settlements=[
- {name:"云岚大宗门",kind:"大宗门",wealth:"豪华",x:5200,y:700,profession:["外门弟子","内门弟子","杂役","执事","长老"]},
+ {name:"云岚大宗门",kind:"大宗门",wealth:"豪华",x:5800,y:850,profession:["外门弟子","内门弟子","杂役","执事","长老"]},
  {name:"青竹小宗门",kind:"小宗门",wealth:"普通",x:650,y:3900,profession:["外门弟子","内门弟子","杂役","药师"]},
  {name:"溪桥村",kind:"小村子",wealth:"贫穷",x:520,y:1120,profession:["村民","樵夫","挑水人","厨娘","货郎"]},
- {name:"锦云城",kind:"大城市",wealth:"富贵",x:5300,y:4380,profession:["掌柜","铁匠","药商","守卫","商贩","居民"]},
+ {name:"锦云城",kind:"大城市",wealth:"富贵",x:5300,y:4200,profession:["掌柜","铁匠","药商","守卫","商贩","居民"]},
  {name:"石坳村",kind:"小村子",wealth:"贫穷",x:2300,y:3850,profession:["村民","樵夫","挑水人","厨娘"]}
  ];
  const names=["阿禾","石头","小满","云生","青禾","老周","月娘","林七","阿福","清远","明珠","铁山","小杏","守义","长风","灵芝","阿木","秋水","小川","白鹭"];
@@ -926,8 +927,9 @@ function movePlayer(dt){
   player.walkTime+=dt;
   const boost=player.jumpTime>0?1.35:1;
   const flightBoost=player.flyingTime>0?3:1;
-  player.x+=dx*player.speed*boost*flightBoost*dt/16.67;
-  player.y+=dy*player.speed*boost*flightBoost*dt/16.67;
+  const movementSpeed=swimming?(player.diving?1.45:2.0):(isCrouching?2.1:3.2);
+  player.x+=dx*movementSpeed*boost*flightBoost*dt/16.67;
+  player.y+=dy*movementSpeed*boost*flightBoost*dt/16.67;
  }else{
   player.walkTime=0;
  }
@@ -951,7 +953,7 @@ function movePlayer(dt){
   if(nx>1940&&nx<2440&&ny>1130&&ny<1530&&player.invincible<=0){player.hp=Math.max(1,player.hp-7);player.invincible=650;showMessage("岩浆灼伤！快离开火焰山岩浆！");}
  }
  player.x=nx;player.y=ny;
- if(sceneMode==="world"&&worldCalendar().season==="冬"&&Math.hypot(nx-player.x,ny-player.y)>=0){const moving=!!(dx||dy);if(moving&&Date.now()-worldClock.lastFootprint>210){worldClock.footprints.push({x:nx-player.faceX*9,y:ny+9,angle:Math.atan2(player.faceY,player.faceX),at:Date.now()});worldClock.lastFootprint=Date.now();if(worldClock.footprints.length>100)worldClock.footprints.shift();}}
+ if(sceneMode==="world"&&worldCalendar().season==="冬"&&Math.hypot(nx-moveStartX,ny-moveStartY)>1){const moving=!!(dx||dy);if(moving&&Date.now()-worldClock.lastFootprint>210){worldClock.footprints.push({x:nx-player.faceX*9,y:ny+9,angle:Math.atan2(player.faceY,player.faceX),at:Date.now()});worldClock.lastFootprint=Date.now();if(worldClock.footprints.length>100)worldClock.footprints.shift();}}
  const wasSwimming=swimming;
  swimming=sceneMode==="world"&&((player.x>1120&&player.x<1740&&player.y>240&&player.y<790)||(player.x>2780&&player.x<3500&&player.y>120&&player.y<760)||(player.x>3200&&player.x<4400&&player.y>3450&&player.y<4450));
  if(!swimming){player.diving=false;document.getElementById("dive").textContent="潜水";document.getElementById("dive").classList.remove("active");}
@@ -1023,9 +1025,9 @@ function updateEnemies(dt){
   if(e.freezeUntil>Date.now())continue;
   if(e.snowballUntil&&e.snowballUntil<=Date.now()){e.snowballUntil=0;e.freezeUntil=0;}
   let d=Math.hypot(player.x-e.x,player.y-e.y);
-  const keepAway=e.r+player.r+92; if(d<(player.flyingTime>0?850:(isCrouching?230:470))&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x=tx;e.y=ty;}}
+  const detectRange=player.flyingTime>0?850:Math.round(470*worldSoundLevel);const keepAway=e.r+player.r+12; if(d<detectRange&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null;for(let k=1;k<=samples;k++){const t=k/samples;const hit=mountainAt(e.x+(tx-e.x)*t,e.y+(ty-e.y)*t);if(hit){hill=hit;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else{e.climbing=false;e.x=tx;e.y=ty;}}
   // 怪物改为远程攻击；命中有火花/光效，但绝不推动孙悟空。
-   if(player.flyingTime<=0&&player.invincible<=0&&d<620&&d>keepAway&&e.attack<=0){
+   if(player.flyingTime<=0&&player.invincible<=0&&d<detectRange&&d>keepAway&&e.attack<=0){
     e.attackAnim=performance.now()+560;e.attackWindup=performance.now();
     const ang=Math.atan2(player.y-e.y,player.x-e.x);
     if(e.name==="雪巨人"){
@@ -1726,13 +1728,17 @@ requestAnimationFrame(loop);
 
 addEventListener("keydown",e=>{
  let k=e.key.length===1?e.key.toLowerCase():e.key;
- keys[k]=true;
+ const wasDown=!!keys[k];keys[k]=true;
  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();
- if(k==="j")attack(); if(k==="v"&&swimming){player.diving=!player.diving;document.getElementById("dive").textContent=player.diving?"上浮":"潜水";document.getElementById("dive").classList.toggle("active",player.diving);showMessage(player.diving?"潜入水下！":"浮出水面！");}
- if(k==="k")skill(); if(k==="r")toggleCrouch(); if(k==="f")talkToSettlementNPC();
+ if(wasDown)return;
+ if(k==="j")attack();
+ if(k==="v"&&swimming){player.diving=!player.diving;document.getElementById("dive").textContent=player.diving?"上浮":"潜水";document.getElementById("dive").classList.toggle("active",player.diving);showMessage(player.diving?"潜入水下！":"浮出水面！");}
+ if(k==="k")skill();
+ if(k==="r")toggleCrouch();
+ if(k==="f")talkToSettlementNPC();
  if(k===" ")jump();
  if(k==="c"){climbing=!climbing;document.getElementById("climb").classList.toggle("active",climbing);showMessage(climbing?"攀爬模式开启":"攀爬模式关闭");}
- if(k==="e")pickup(); if(k==="f")talkToSettlementNPC();
+ if(k==="e")pickup();
 });
 addEventListener("keyup",e=>{
  let k=e.key.length===1?e.key.toLowerCase():e.key;
@@ -1776,7 +1782,7 @@ pad.addEventListener("pointercancel",resetStick);
 pad.addEventListener("lostpointercapture",resetStick);
 document.getElementById("attack").addEventListener("pointerdown",e=>{e.preventDefault();attack();});
 document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();skill();});
-function toggleCrouch(){isCrouching=!isCrouching;const b=document.getElementById("crouch");b.innerHTML=isCrouching?"R<br>站起":"R<br>蹲下";b.classList.toggle("active",isCrouching);worldSoundLevel=isCrouching ? .28 : 1;showMessage(isCrouching?"已蹲下：脚步声降低，更不容易被远处怪物发现。":"已站起：恢复正常移动和脚步声。");}
+function toggleCrouch(){isCrouching=!isCrouching;const b=document.getElementById("crouch");b.innerHTML=isCrouching?"R<br>站起":"R<br>蹲下";b.classList.toggle("active",isCrouching);worldSoundLevel=isCrouching?.55:1;showMessage(isCrouching?"已蹲下：移动变慢，脚步声降低，怪物更难发现你。":"已站起：恢复正常移动和脚步声。");}
 document.getElementById("crouch").addEventListener("pointerdown",e=>{e.preventDefault();toggleCrouch();});
 document.getElementById("crouch").addEventListener("contextmenu",e=>e.preventDefault());
 document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump();});
