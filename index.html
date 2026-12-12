@@ -98,6 +98,35 @@ body{background:#14251b;color:#fff}
 .small{font-size:13px;line-height:1.8;color:#ddd}
 @media(min-width:800px){#controls{opacity:.8}#hint{bottom:18px;left:50%;}}
 #top{zoom:var(--screen-zoom,.82)}
+
+/* iPad 触控操纵台：摇杆居中、动作键分组，适配横竖屏与安全区域 */
+#controls{bottom:max(12px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));gap:clamp(8px,2vw,22px);align-items:flex-end}
+#pad{width:176px;height:176px;background:radial-gradient(circle at 50% 45%,#34483ddd,#14251dee 72%);border:2px solid #f4d58aaa;box-shadow:0 5px 22px #0008,inset 0 0 18px #ffffff18}
+#stick{display:block;width:58px;height:58px;left:59px;top:59px;z-index:2;background:linear-gradient(145deg,#ffe39a,#b87928);border:2px solid #fff9;box-shadow:0 4px 14px #0009}
+#actions{display:grid;grid-template-columns:repeat(4,minmax(54px,64px));gap:8px;align-items:center;justify-content:end;max-width:none;padding:9px;background:#101d19a8;border:1px solid #f4d58a55;border-radius:18px;backdrop-filter:blur(7px)}
+.action{width:62px;height:62px;min-width:0;border-radius:17px;font-size:13px;line-height:1.15;box-shadow:0 3px 9px #0006;border:1px solid #ffffff77}
+#attack{background:linear-gradient(145deg,#c44c40,#70251f)}
+#skill{background:linear-gradient(145deg,#438bd4,#214c83)}
+#jump{background:linear-gradient(145deg,#a47bd1,#61418b)}
+#climb{background:linear-gradient(145deg,#5c9b68,#315b3c)}
+#pick{background:linear-gradient(145deg,#bd984b,#73501f)}
+#inventoryBtn{width:62px;height:62px}
+#climb.active{outline:3px solid #ffe17b;box-shadow:0 0 16px #ffcf54}
+.control:focus-visible,.dir:focus-visible{outline:3px solid #fff1a8;outline-offset:2px}
+@media(max-width:620px){
+ #pad{width:148px;height:148px}
+ #stick{left:45px;top:45px;width:54px;height:54px}
+ #actions{grid-template-columns:repeat(3,minmax(48px,56px));gap:6px;padding:7px}
+ .action,#inventoryBtn{width:54px;height:54px;font-size:12px}
+ #controls{gap:6px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #controls{bottom:5px}
+ #pad{width:132px;height:132px}
+ #stick{width:48px;height:48px;left:42px;top:42px}
+ #actions{grid-template-columns:repeat(5,52px);gap:5px;padding:6px}
+ .action,#inventoryBtn{width:52px;height:52px;font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -127,6 +156,7 @@ body{background:#14251b;color:#fff}
 
 <div id="controls">
  <div id="pad" aria-label="方向控制">
+  <div id="stick" aria-hidden="true"></div>
   <button class="dir up" data-dir="up">▲</button>
   <button class="dir left" data-dir="left">◀</button>
   <button class="dir right" data-dir="right">▶</button>
@@ -1451,16 +1481,16 @@ function setStick(e){
  const rect=pad.getBoundingClientRect();
  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
  let dx=e.clientX-cx,dy=e.clientY-cy;
- const max=43,len=Math.hypot(dx,dy);
- if(len<9){dx=0;dy=0;}
+ const max=Math.min(rect.width,rect.height)*.29,len=Math.hypot(dx,dy);
+ if(len<8){dx=0;dy=0;}
  else if(len>max){dx=dx/len*max;dy=dy/len*max;}
  touch.x=dx/max;touch.y=dy/max;
- stick.style.left=(42+dx-29)+"px";
- stick.style.top=(42+dy-29)+"px";
+ stick.style.left=(rect.width/2+dx-29)+"px";
+ stick.style.top=(rect.height/2+dy-29)+"px";
 }
 function resetStick(){
  touch.x=0;touch.y=0;padPointer=null;
- stick.style.left="40px";stick.style.top="40px";
+ stick.style.left=(pad.clientWidth/2-29)+"px";stick.style.top=(pad.clientHeight/2-29)+"px";
 }
 // 四方向按住移动：避免摇杆触控区域太小或向下拖动失灵
 document.querySelectorAll(".dir").forEach(btn=>{
