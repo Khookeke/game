@@ -29,6 +29,12 @@ body{background:#14251b;color:#fff}
  background:#17251ddd;padding:10px 18px;border-radius:20px;
  font-size:14px;display:none;white-space:nowrap
 }
+
+#shopPanel{display:none;position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:linear-gradient(145deg,#332719f5,#17251df5);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b;color:#fff}
+#shopPanel h2{margin:0 0 6px;color:#ffd879}#shopPanel p{margin:6px 0 12px;color:#e6d8bd;font-size:13px}
+.shopGood{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:8px 0;padding:11px;border:1px solid #b99b5d;border-radius:10px;background:#463a28;color:#fff;font-size:14px}
+.shopGood button{border:0;border-radius:8px;background:#d7ad59;color:#21180d;padding:8px 12px;font-weight:bold}
+#shopClose{width:100%;margin-top:8px;padding:10px;border:1px solid #d7ad59;border-radius:10px;background:#17251d;color:#fff}
 #dialog{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);width:min(520px,calc(100vw - 28px));background:linear-gradient(145deg,#30251bfa,#17251df5);border:2px solid #d7ad59;border-radius:16px;padding:14px 16px;display:none;z-index:5;box-shadow:0 8px 30px #0009}
 #dialog strong{color:#ffd879;font-size:16px}#dialog p{font-size:14px;line-height:1.7;margin:8px 0 12px}#dialog button{background:#c78d36;color:#24180b;border:0;border-radius:9px;padding:8px 16px;font-weight:bold;margin-right:8px}
 #controls{position:fixed;bottom:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;zoom:var(--screen-zoom,.82)}
@@ -166,6 +172,7 @@ body{background:#14251b;color:#fff}
 <div id="message"></div>
 <div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="equipmentPanel" aria-live="polite"></div><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><canvas id="artifact3dCanvas" aria-label="物品三维模型"></canvas><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
+<div id="shopPanel" role="dialog" aria-label="商店"><h2 id="shopTitle">商店</h2><p id="shopDesc">挑选需要的物资。购买后会直接放入背包。</p><div id="shopGoods"></div><button id="shopClose">离开商店</button></div>
 
 <div id="hint">WASD移动 · J攻击 · K金箍棒 · R蹲下/站起 · F交谈 · E拾取</div>
 
@@ -431,12 +438,12 @@ function setup(){
  const settlements=[
  {name:"云岚大宗门",kind:"大宗门",wealth:"豪华",x:5200,y:700,profession:["外门弟子","内门弟子","杂役","执事","长老"]},
  {name:"青竹小宗门",kind:"小宗门",wealth:"普通",x:650,y:3900,profession:["外门弟子","内门弟子","杂役","药师"]},
- {name:"溪桥村",kind:"小村子",wealth:"贫穷",x:1150,y:700,profession:["村民","樵夫","挑水人","厨娘"]},
- {name:"锦云城",kind:"大城市",wealth:"富贵",x:4900,y:3850,profession:["掌柜","铁匠","药商","守卫","商贩","居民"]},
+ {name:"溪桥村",kind:"小村子",wealth:"贫穷",x:520,y:1120,profession:["村民","樵夫","挑水人","厨娘","货郎"]},
+ {name:"锦云城",kind:"大城市",wealth:"富贵",x:5300,y:4380,profession:["掌柜","铁匠","药商","守卫","商贩","居民"]},
  {name:"石坳村",kind:"小村子",wealth:"贫穷",x:2300,y:3850,profession:["村民","樵夫","挑水人","厨娘"]}
  ];
  const names=["阿禾","石头","小满","云生","青禾","老周","月娘","林七","阿福","清远","明珠","铁山","小杏","守义","长风","灵芝","阿木","秋水","小川","白鹭"];
- settlements.forEach((v,si)=>{for(let i=0;i<6;i++){const job=v.profession[i%v.profession.length];settlementNPCs.push({name:names[(si*6+i)%names.length],settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:v.x+(i%3)*42-42,y:v.y+Math.floor(i/3)*48-24,homeX:v.x+(i%3)*42-42,homeY:v.y+Math.floor(i/3)*48-24,task:"闲逛",targetX:v.x,targetY:v.y,phase:Math.random()*6.28,speed:.22+Math.random()*.18,dialogue:0,alive:true});}});
+ settlements.forEach((v,si)=>{for(let i=0;i<6;i++){const job=v.profession[i%v.profession.length],homeX=v.x+(i%3-1)*48,homeY=v.y+128+Math.floor(i/3)*34;settlementNPCs.push({name:names[(si*6+i)%names.length],settlement:v.name,kind:v.kind,wealth:v.wealth,job,x:homeX,y:homeY,homeX,homeY,task:"闲逛",targetX:homeX,targetY:homeY,phase:Math.random()*6.28,speed:.18+Math.random()*.12,changeAt:0,dialogue:0,alive:true});}});
 
 }
 setup();
@@ -670,7 +677,7 @@ function syncFirstPersonSettlements(){
  });
  const jobs=settlementNPCs;
  jobs.forEach((n,i)=>{
-  const g=new THREE.Group(),skin=mat(i%4===0?0xd9a77e:0xc99268),cloth=mat(n.kind==="大宗门"?(n.job==="内门弟子"?0x315d91:0x668b75):n.wealth==="富贵"?0x8b4e83:0x75634c),trim=mat(0xd7b35f,.5,.35),hair=mat(0x30251f);
+  const g=new THREE.Group(),skin=mat(i%4===0?0xd9a77e:0xc99268),cloth=mat(n.kind==="大宗门"?(n.job==="内门弟子"?0x315d91:0x668b75):(n.wealth==="富贵"||n.wealth==="豪华")?0x8b4e83:0x75634c),trim=mat(0xd7b35f,.5,.35),hair=mat(0x30251f);
   const torso=new THREE.Mesh(new THREE.SphereGeometry(6.2,10,8),cloth);torso.scale.y=1.45;torso.position.y=22;g.add(torso);
   const head=new THREE.Mesh(new THREE.SphereGeometry(5.8,9,7),skin);head.position.y=36;g.add(head);
   const cap=new THREE.Mesh(new THREE.SphereGeometry(6.1,8,6),hair);cap.scale.y=.48;cap.position.set(0,40,-.5);g.add(cap);
@@ -687,7 +694,7 @@ function syncFirstPersonSettlements(){
   }else if(n.job==="樵夫"){
    const handle=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,17,5),wood);handle.position.set(9,26,0);handle.rotation.z=-.35;g.add(handle);
    const blade=new THREE.Mesh(new THREE.BoxGeometry(7,6,2),trim);blade.position.set(12,34,0);g.add(blade);
-  }else if(["商贩","掌柜","药商","铁匠"].includes(n.job)){
+  }else if(["商贩","货郎","掌柜","药商","铁匠"].includes(n.job)){
    const basket=new THREE.Mesh(new THREE.BoxGeometry(8,6,7),n.job==="铁匠"?darkWood:trim);basket.position.set(8,18,0);g.add(basket);
   }else if(n.kind==="大宗门"||n.kind==="小宗门"){
    const sword=new THREE.Mesh(new THREE.CylinderGeometry(.8,1,19,5),trim);sword.position.set(9,24,0);sword.rotation.z=-.2;g.add(sword);
@@ -978,7 +985,7 @@ function updateSettlementNPCs(dt){
    else if(n.job==="挑水人"){n.task="挑水";n.targetX=n.homeX+Math.sin(n.phase)*95;n.targetY=n.homeY+75;}
    else if(n.job==="樵夫"){n.task="砍柴";n.targetX=n.homeX+90;n.targetY=n.homeY+Math.cos(n.phase)*55;}
    else if(n.job==="厨娘"||n.job==="杂役"){n.task="做饭";n.targetX=n.homeX-35;n.targetY=n.homeY-25;}
-   else if(["商贩","掌柜","药商","铁匠"].includes(n.job)){n.task="经营店铺";n.targetX=n.homeX+Math.sin(n.phase)*36;n.targetY=n.homeY+Math.cos(n.phase)*22;}
+   else if(["商贩","货郎","掌柜","药商","铁匠"].includes(n.job)){n.task="经营店铺";n.targetX=n.homeX+Math.sin(n.phase)*36;n.targetY=n.homeY+Math.cos(n.phase)*22;}
    else if(n.kind==="大宗门"||n.kind==="小宗门"){n.task=roll<.45?"练功":roll<.7?"巡山":"闲逛";n.targetX=n.homeX+Math.sin(n.phase)*95;n.targetY=n.homeY+Math.cos(n.phase)*70;}
    else{n.task=roll<.5?"闲逛":"交谈";n.targetX=n.homeX+Math.sin(n.phase)*80;n.targetY=n.homeY+Math.cos(n.phase)*65;}
    n.changeAt=performance.now()+4500+Math.random()*6500;
@@ -991,6 +998,7 @@ function nearestSettlementNPC(){return settlementNPCs.filter(n=>n.alive&&Math.hy
 function talkToSettlementNPC(){
  const n=nearestSettlementNPC();if(!n){showMessage("附近没有可以交谈的居民。");return;}
  const hour=(worldClock&&worldClock.hour!=null)?worldClock.hour:12,night=hour>=20||hour<6;
+ if(["掌柜","铁匠","药商","商贩","货郎"].includes(n.job)&&!night){openSettlementShop(n);return;}
  const lines=night?["夜深了，我得回屋休息。明早再聊吧。","夜里街巷安静，店铺和民居都已经上锁。"]:
  n.job==="挑水人"?["我正去溪边挑水，村里每天都要用水。","这附近的水源很清甜，记得避开妖怪出没的地方。"]:
  n.job==="樵夫"?["我在林子里砍些柴，晚上村民还要生火做饭。","山路不太好走，最近林子里有怪物活动。"]:
@@ -998,6 +1006,17 @@ function talkToSettlementNPC(){
  ["欢迎来到"+n.settlement+"。这里是"+(n.wealth==="贫穷"?"普通百姓生活的地方，房屋简朴。":"商旅往来之地，店铺和客栈都很齐全。"),"我是"+n.job+"，平日会自己忙活，不会一直站在原地。"];
  showMessage(n.name+"（"+n.job+"）："+lines[n.dialogue++%lines.length]);
 }
+function openSettlementShop(n){
+ const panel=document.getElementById("shopPanel"),goods=document.getElementById("shopGoods");
+ document.getElementById("shopTitle").textContent=n.settlement+" · "+(n.job==="铁匠"?"铁匠铺":n.job==="药商"?"药铺":"杂货铺");
+ document.getElementById("shopDesc").textContent=n.name+"：需要什么尽管看看。当前金币："+player.coins+"。";
+ const stock=[{name:"桃子",price:12,icon:"🍑",desc:"恢复25点生命值"},{name:"草药",price:20,icon:"🌿",desc:"恢复45点生命值"},{name:"灵石",price:80,icon:"💎",desc:"可用于稀有交换"}];
+ goods.innerHTML="";
+ stock.forEach(item=>{const row=document.createElement("div");row.className="shopGood";const info=document.createElement("span");info.textContent=item.icon+" "+item.name+" · "+item.desc+" · "+item.price+"金币";const buy=document.createElement("button");buy.textContent="购买";buy.onclick=()=>{if(player.coins<item.price){showMessage("金币不够，还差"+(item.price-player.coins)+"枚。");return;}player.coins-=item.price;inventory.金币=Math.max(0,(inventory.金币||0)-item.price);inventory[item.name]=(inventory[item.name]||0)+1;updateUI();renderBag();document.getElementById("shopDesc").textContent="购买成功！剩余金币："+player.coins+"。";saveProgress(false);};row.append(info,buy);goods.appendChild(row);});
+ panel.style.display="block";
+}
+document.getElementById("shopClose").onclick=()=>{document.getElementById("shopPanel").style.display="none";};
+document.getElementById("shopPanel").addEventListener("pointerdown",e=>e.stopPropagation());
 function updateEnemies(dt){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
