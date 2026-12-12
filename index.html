@@ -646,10 +646,10 @@ function syncFirstPersonSettlements(){
  const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  const wood=mat(0x70472d),darkWood=mat(0x493020),stone=mat(0x9b927b),richStone=mat(0xd6c59a),roofRed=mat(0x9e4937),roofBlue=mat(0x315b70),roofGold=mat(0x9c7130,.58,.25),glass=mat(0x8ed8e8,.2,.18),gold=mat(0xe5bd62,.38,.55);
  const settlements=[
-  {name:"云岚大宗门",x:5200,y:700,kind:"sect",rich:true},
+  {name:"云岚大宗门",x:5800,y:850,kind:"sect",rich:true},
   {name:"青竹小宗门",x:650,y:3900,kind:"sect",rich:false},
-  {name:"溪桥村",x:1150,y:700,kind:"village",rich:false},
-  {name:"锦云城",x:4900,y:3850,kind:"city",rich:true},
+  {name:"溪桥村",x:520,y:1120,kind:"village",rich:false},
+  {name:"锦云城",x:5300,y:4200,kind:"city",rich:true},
   {name:"石坳村",x:2300,y:3850,kind:"village",rich:false}
  ];
  const box=(g,m,w,h,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
