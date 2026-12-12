@@ -338,7 +338,7 @@ function setup(){
 setup();
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
-let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpGroundGroup=null;
+let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpEnemyMeshes=[],fpStaff=null,fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[];
 const fpCanvas=document.getElementById("world3d");
 function initFirstPersonWorld(){
  if(!window.THREE||fpRenderer)return;
@@ -352,7 +352,7 @@ function initFirstPersonWorld(){
   fpScene.add(new THREE.HemisphereLight(0xc8eaff,0x43502c,1.35));
   const sunLight=new THREE.DirectionalLight(0xffe2a5,2.0);sunLight.position.set(900,1300,500);fpScene.add(sunLight);fpSun=sunLight;
   const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-  const groundMats=zones.map(z=>mat(z.color));
+  const groundMats=zones.map(z=>mat(z.color));fpGroundMats=groundMats;
   fpGroundGroup=new THREE.Group();fpScene.add(fpGroundGroup);
   zones.forEach((z,i)=>{const g=new THREE.PlaneGeometry(z.w,z.h,1,1),o=new THREE.Mesh(g,groundMats[i]);o.rotation.x=-Math.PI/2;o.position.set(z.x+z.w/2,-2,-z.y-z.h/2);fpGroundGroup.add(o);});
   // 海面与河流使用独立的蓝绿色平面，带柔和高光
@@ -380,6 +380,12 @@ function initFirstPersonWorld(){
   }
   const sun=new THREE.Mesh(new THREE.SphereGeometry(32,20,16),new THREE.MeshBasicMaterial({color:0xfff1b5}));fpScene.add(sun);fpSun.userData.mesh=sun;
   const moon=new THREE.Mesh(new THREE.SphereGeometry(23,20,16),new THREE.MeshBasicMaterial({color:0xe3edff}));fpScene.add(moon);fpMoon=moon;
+  // 3D 天气粒子：雨雪会在镜头周围持续飘落
+  fpWeatherPositions=new Float32Array(420*3);
+  for(let i=0;i<420;i++){fpWeatherPositions[i*3]=(rand()-.5)*520;fpWeatherPositions[i*3+1]=rand()*190;fpWeatherPositions[i*3+2]=(rand()-.5)*520;}
+  const weatherGeo=new THREE.BufferGeometry();weatherGeo.setAttribute("position",new THREE.BufferAttribute(fpWeatherPositions,3));
+  fpWeatherMaterial=new THREE.PointsMaterial({color:0xcceeff,size:2.2,transparent:true,opacity:.68,depthWrite:false});
+  fpWeatherPoints=new THREE.Points(weatherGeo,fpWeatherMaterial);fpScene.add(fpWeatherPoints);
   // 第一人称视野下方可见金箍棒一端，攻击时会挥动
   fpStaff=new THREE.Group();const rod=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,108,12),mat(0xd89a32,.25,.78));rod.rotation.z=Math.PI/2;fpStaff.add(rod);
   for(const x of [-48,48]){const ring=new THREE.Mesh(new THREE.CylinderGeometry(4,4,5,12),mat(0xffd65c,.2,.7));ring.rotation.z=Math.PI/2;ring.position.x=x;fpStaff.add(ring);}
@@ -413,13 +419,25 @@ function renderFirstPersonWorld(){
  fpCamera.position.set(player.x,17+bob+(player.jumpTime>0?9:0),-player.y);
  fpCamera.lookAt(player.x+forward.x*110,17+bob+(player.jumpTime>0?9:0),-player.y+forward.z*110);
  const cal=worldCalendar(),hour=cal.hour,daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI)),night=1-daylight,now=performance.now();
+ const isRain=worldClock.weather==="rain"||worldClock.weather==="storm",isSnow=cal.season==="冬";
+ fpWeatherPoints.visible=isRain||isSnow;
+ if(fpWeatherMaterial){fpWeatherMaterial.color.setHex(isSnow?0xf1f8ff:0x9edcff);fpWeatherMaterial.size=isSnow?3.2:2.0;fpWeatherMaterial.opacity=isSnow?.86:.58;}
+ if(fpWeatherPoints.visible&&fpWeatherPositions){
+  for(let i=0;i<420;i++){const k=i*3;fpWeatherPositions[k+1]-=isSnow?.55:3.8;fpWeatherPositions[k]+=isSnow?Math.sin(now*.001+i)*.18:worldClock.wind*.9;fpWeatherPositions[k+2]+=isSnow?.12:-1.1;
+   if(fpWeatherPositions[k+1]<-5){fpWeatherPositions[k+1]=150+Math.random()*55;fpWeatherPositions[k]=(Math.random()-.5)*520;fpWeatherPositions[k+2]=(Math.random()-.5)*520;}
+  }
+  fpWeatherPoints.geometry.attributes.position.needsUpdate=true;
+  fpWeatherPoints.position.set(player.x,0,-player.y);
+ }
+
  const skyColor=new THREE.Color().setHSL(.56,.52,.17+daylight*.39);fpScene.background=skyColor;fpScene.fog.color.copy(skyColor);fpScene.fog.density=.00052+night*.00022;
- fpSun.intensity=.18+daylight*2.0;fpSun.color.setHex(daylight>.2?0xffe2a5:0x829bd8);
+ fpSun.intensity=.12+daylight*2.0;fpSun.color.setHex(daylight>.2?0xffe2a5:0x829bd8);fpSun.position.set(player.x+Math.cos(angle)*650,700, -player.y-Math.sin(angle)*420);
  const angle=hour/24*Math.PI*2-Math.PI/2;
  const sx=player.x+Math.cos(angle)*950,sy=380+Math.sin(angle)*330,sz=-player.y-850;
  fpSun.userData.mesh.position.set(sx,sy,sz);fpSun.userData.mesh.visible=daylight>.04;
  const moonAngle=(hour+12)/24*Math.PI*2-Math.PI/2;fpMoon.position.set(player.x+Math.cos(moonAngle)*900,360+Math.sin(moonAngle)*280,-player.y-780);fpMoon.visible=night>.12;
  fpClouds.forEach(c=>{c.position.x+=c.userData.speed*(1+worldClock.wind*2);if(c.position.x>4700)c.position.x=-100;});
+ if(worldClock.weather==="storm"&&Math.sin(now*.009)>0.994)fpSun.intensity=3.8;
  fpEnemyMeshes.forEach(g=>{const e=g.userData.enemy;if(!e||!e.alive||e.scene!=="world"){g.visible=false;return;}g.visible=true;g.position.set(e.x,Math.sin(now*.002+e.jumpPhase)*2,-e.y);g.rotation.y=Math.atan2(player.x-e.x,-player.y+e.y);});
  if(fpStaff){fpStaff.rotation.z=-.32+(player.attackTime>0?Math.sin(now*.035)*.9:0);fpStaff.rotation.y=player.attackTime>0?Math.sin(now*.035)*.45:0;}
  fpRenderer.render(fpScene,fpCamera);
