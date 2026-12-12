@@ -360,10 +360,18 @@ function initFirstPersonWorld(){
   const islandMat=mat(0x568b4b),island=new THREE.Mesh(new THREE.CylinderGeometry(560,610,12,64),islandMat);island.position.set(420,-1,-330);fpScene.add(island);
   const riverMat=new THREE.MeshStandardMaterial({color:0x36b9df,roughness:.2,metalness:.18,transparent:true,opacity:.9});
   const river=new THREE.Mesh(new THREE.PlaneGeometry(610,180),riverMat);river.rotation.x=-Math.PI/2;river.rotation.z=-.55;river.position.set(1390,-.5,-520);fpScene.add(river);
-  // 立体山峰：多层岩体叠出山脊和山脚
+  // 立体山体：主峰、错落副峰、岩脊与山脚巨石，形成可辨认的山势轮廓
   mountainRanges.forEach((m,i)=>{const h=95+(i%5)*34,r=m.r*.78,rock=mat(i%3===0?0x777d70:i%3===1?0x8c806d:0x64765f);
-   const peak=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),rock);peak.position.set(m.x,h/2-1,-m.y);peak.rotation.y=i*.73;fpScene.add(peak);
-   const foot=new THREE.Mesh(new THREE.ConeGeometry(r*1.12,h*.42,8),mat(0x4d6947));foot.position.set(m.x,-h*.27,-m.y);foot.rotation.y=i*.4;fpScene.add(foot);
+   const peak=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),rock);peak.position.set(m.x,h/2-1,-m.y);peak.rotation.y=i*.73;fpScene.add(peak);
+   const foot=new THREE.Mesh(new THREE.ConeGeometry(r*1.12,h*.42,10),mat(0x4d6947));foot.position.set(m.x,-h*.27,-m.y);foot.rotation.y=i*.4;fpScene.add(foot);
+   for(let j=0;j<3;j++){const side=j-1,subH=h*(.34+(j%2)*.12),subR=r*(.34+(j%2)*.09);
+    const spur=new THREE.Mesh(new THREE.ConeGeometry(subR,subH,7),mat(j===1?0x85877b:0x6e786b));
+    spur.position.set(m.x+side*r*.48,subH*.38-2,-m.y+(j%2?1:-1)*r*.28);spur.rotation.z=side*.16;spur.rotation.y=i+j;fpScene.add(spur);
+   }
+   for(let j=0;j<7;j++){const a=j*Math.PI*2/7,br=7+(j%3)*4;
+    const boulder=new THREE.Mesh(new THREE.DodecahedronGeometry(br,0),mat(j%2?0x77796e:0x918b7b));
+    boulder.position.set(m.x+Math.cos(a)*r*.82,br*.45-1,-m.y+Math.sin(a)*r*.82);boulder.rotation.set(j*.4,j*.7,j*.2);fpScene.add(boulder);
+   }
   });
   // 稳定的伪随机树林分布，避开主要山体和海面
   let seed=24681357;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -400,10 +408,23 @@ function syncFirstPersonEnemies(){
  fpEnemyMeshes.forEach(o=>fpScene.remove(o));fpEnemyMeshes=[];
  enemies.filter(e=>e.scene==="world").forEach(e=>{
   const g=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:e.color||0x9b7555,roughness:.78});
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(e.boss?17:11,e.boss?21:13,e.boss?42:29,10),bodyMat);body.position.y=e.boss?34:23;g.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(e.boss?17:11,12,10),bodyMat);head.position.y=e.boss?70:48;g.add(head);
-  const eyeMat=new THREE.MeshBasicMaterial({color:0xffd36b});
-  for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,6),eyeMat);eye.position.set(side*5,e.boss?72:50,9);g.add(eye);}
+  const darkMat=new THREE.MeshStandardMaterial({color:0x342b27,roughness:.9});
+  const goldMat=new THREE.MeshStandardMaterial({color:0xd7ad56,metalness:.48,roughness:.42});
+  const scale=e.boss?1.35:1, torso=new THREE.Mesh(new THREE.CapsuleGeometry?new THREE.SphereGeometry(1,12,10):new THREE.SphereGeometry(1,12,10),bodyMat);
+  torso.scale.set((e.boss?17:12)*scale,(e.boss?25:17)*scale,(e.boss?12:9)*scale);torso.position.y=(e.boss?39:26)*scale;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(e.boss?16:11,14,12),bodyMat);head.position.y=(e.boss?73:49)*scale;g.add(head);
+  const jaw=new THREE.Mesh(new THREE.SphereGeometry(e.boss?10:7,10,8),darkMat);jaw.scale.set(1,.55,.8);jaw.position.set(0,(e.boss?64:43)*scale,7);g.add(jaw);
+  const eyeMat=new THREE.MeshStandardMaterial({color:0xffd36b,emissive:0x7c3900,emissiveIntensity:.7});
+  for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,6),eyeMat);eye.position.set(side*5,(e.boss?75:51)*scale,9);g.add(eye);
+   const arm=new THREE.Mesh(new THREE.CylinderGeometry(4,5,e.boss?32:23,8),bodyMat);arm.position.set(side*(e.boss?21:15)*scale,(e.boss?36:25)*scale,1);arm.rotation.z=side*.22;g.add(arm);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(5,6,e.boss?24:18,8),darkMat);leg.position.set(side*6,(e.boss?12:8)*scale,0);g.add(leg);
+  }
+  // 首领增加肩甲/冠角，夜叉与龙类增加辨识度鲜明的头部轮廓
+  if(e.boss){for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(5,19,7),goldMat);horn.position.set(side*11,91*scale,0);horn.rotation.z=-side*.42;g.add(horn);}
+   const chest=new THREE.Mesh(new THREE.BoxGeometry(27,8,5),goldMat);chest.position.set(0,43*scale,10);g.add(chest);
+  }
+  if(e.name==="夜叉"||e.name==="深海魔将"||e.name==="东海龙王"){for(const side of [-1,1]){const fin=new THREE.Mesh(new THREE.ConeGeometry(5,23,7),goldMat);fin.position.set(side*13,60*scale,-1);fin.rotation.z=side*.8;g.add(fin);}}
+  if(e.name==="哥斯拉"||e.name==="岩甲巨兽"){for(let j=0;j<4;j++){const spike=new THREE.Mesh(new THREE.ConeGeometry(5,15,6),goldMat);spike.position.set((j-1.5)*8,62*scale,-9);spike.rotation.x=-.35;g.add(spike);}}
   g.position.set(e.x,0,-e.y);g.userData.enemy=e;fpScene.add(g);fpEnemyMeshes.push(g);
  });
 }
@@ -626,8 +647,15 @@ function movePlayer(dt){
  let ny=Math.max(indoor?65:45,Math.min(indoor?indoorH-45:WORLD.h-45,player.y));
  if(sceneMode==="world"){
   const hill=mountainAt(nx,ny);
-  if(hill&&!climbing){nx=player.x;ny=player.y;showMessage("前方是陡峭山壁，按攀爬键沿山路向上！");}
-  if(hill&&climbing){player.faceX=0;player.faceY=-1;ny-=Math.max(0.8,Math.abs(dy))*1.15;player.walkTime+=dt;}
+  if(hill&&!climbing){nx=player.x;ny=player.y;if(!movePlayer.hillNotice||performance.now()-movePlayer.hillNotice>1800){showMessage("前方是陡峭山壁，开启攀爬后沿山壁向上！");movePlayer.hillNotice=performance.now();}}
+  if(hill&&climbing){
+   // 攀爬时沿山壁缓慢上行，不再把角色强制瞬移到固定方向；松开方向即停
+   const climbInput=Math.max(.25,Math.abs(dy)||Math.abs(dx));
+   const climbStep=Math.max(.35,Math.min(1.15,climbInput*1.05))*dt/16.67;
+   nx=player.x+dx*.18;ny=player.y-climbStep;
+   player.faceX=0;player.faceY=-1;player.walkTime+=dt;
+   effects.push({x:player.x,y:player.y+8,r:5,t:180,type:"spark"});
+  }
   if(!hill&&climbing)climbing=false;
   if(nx>1940&&nx<2440&&ny>1130&&ny<1530&&player.invincible<=0){player.hp=Math.max(1,player.hp-7);player.invincible=650;showMessage("岩浆灼伤！快离开火焰山岩浆！");}
  }
