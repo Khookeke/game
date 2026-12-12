@@ -299,7 +299,7 @@ function renderHero3D(){
  hero3dParts.arms?.forEach((p,i)=>p.rotation.x=(i===0?-1:1)*stride*.7);
  if(hero3dParts.cape)hero3dParts.cape.rotation.z=-.08+Math.sin(t/180)*.07;
  if(hero3dParts.staff)hero3dParts.staff.rotation.z=-.25+(player.attackTime>0?Math.sin(t/45)*.8:0);
- hero3dParts.chestArmor.visible=!!equipmentEquipped.护甲&&!equipmentEquipped.帝王铠甲;hero3dParts.imperialArmor.visible=!!equipmentEquipped.帝王铠甲;hero3dParts.headGear.visible=!!equipmentEquipped.头盔;hero3dParts.wristGear.visible=!!equipmentEquipped.护腕;
+ hero3dParts.chestArmor.visible=!!(equipmentEquipped.护甲||equipmentEquipped.普通金甲||equipmentEquipped.精良金甲)&&!equipmentEquipped.帝王铠甲;hero3dParts.imperialArmor.visible=!!(equipmentEquipped.帝王铠甲||equipmentEquipped.巨银战装||equipmentEquipped.天将战甲||equipmentEquipped.关圣天甲);hero3dParts.headGear.visible=!!(equipmentEquipped.头盔||equipmentEquipped["天灵盔·赤红"]||equipmentEquipped.关天盔);hero3dParts.wristGear.visible=!!(equipmentEquipped.护腕||equipmentEquipped.赤红手套);
  hero3dRoot.visible=started&&sceneMode!=="cave"&&sceneMode!=="lair"&&sceneMode!=="fanCave"&&sceneMode!=="dragonPalace";
  hero3dRenderer.render(hero3dScene,hero3dCamera);
 }
@@ -2069,6 +2069,7 @@ function restoreProgress(){
   if(d.lairReturn)lairReturn=d.lairReturn;if(d.returnPoint)returnPoint=d.returnPoint;if(d.fireReturnPoint)fireReturnPoint=d.fireReturnPoint;
   if(d.equipment)Object.assign(equipment,d.equipment);
   if(d.equipmentEquipped)Object.assign(equipmentEquipped,d.equipmentEquipped);else if(d.equipment?.帝王铠甲)equipmentEquipped.帝王铠甲=true;
+  if(sceneMode==="tower"){refreshTowerVisitors();if(towerState.stage===1)addTowerEnemy("巨灵神",W/2,H*.34,360,18,"#9b8b78",true);else if(towerState.stage===2)spawnTowerWave();else if(towerState.stage===3){towerState.guanYu=addTowerEnemy("关羽",W/2,H*.34,760,20,"#26764d",true);towerState.warriorsSpawned=false;}}
   recalculateMaxHp(false);
   const scale=document.getElementById("screenScale");if(scale&&d.screenScale)scale.value=d.screenScale;
   applyScreenScale();updateUI();return true;
@@ -2118,6 +2119,7 @@ const artifactInfo={
  "护腕":{icon:"🥋",origin:"以玄铁与金属环锻造的护腕，内侧有柔软衬垫，适合长途冒险。",use:"穿戴后生命上限增加15，孙悟空双腕会出现玄铁护腕和金色镶边。"},
  "巨斧":{icon:"🪓",origin:"第一关巨灵神留下的厚重战斧，斧刃带有银色云纹。",use:"收藏于兵器栏，可作为后续武器系统的装备。"},
  "巨银战装":{icon:"🛡️",origin:"巨灵神的银色战装，胸甲厚实，肩部带有赤金装饰。",use:"穿戴后生命上限增加80。"},
+ "天将战甲":{icon:"🛡️",origin:"由两副精良金甲融合而成，胸口有天将纹章。",use:"穿戴后生命上限增加100。"},
  "天灵盔·赤红":{icon:"⛑️",origin:"赤红色天灵盔，盔顶有金色灵纹。",use:"穿戴后生命上限增加25。"},
  "赤红手套":{icon:"🧤",origin:"以赤红皮革和金属护片制成的手套。",use:"穿戴后生命上限增加20。"},
  "普通金甲":{icon:"🛡️",origin:"天兵常备的金色护甲，适合基础防护。",use:"可穿戴，或两副融合成一副精良金甲。"},
