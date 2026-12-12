@@ -1151,6 +1151,77 @@ function drawSeasonWeather(){
  if(worldClock.weather==="rain"||worldClock.weather==="storm"){ctx.save();ctx.globalAlpha=.35;for(let i=0;i<35;i++){const x=(i*83+now*.37)%W,y=(i*127+now*.63)%H;const phase=(now*.22+i*19)%80;if(phase<18){ctx.strokeStyle="#d9f8ff";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,3+phase*.35,1+phase*.1,0,0,Math.PI*2);ctx.stroke();}}ctx.globalAlpha=1;ctx.strokeStyle="#b9e9ff99";ctx.lineWidth=2;for(let i=0;i<130;i++){const x=(i*79+now*.55)%W,y=(i*131+now*.9)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-8-worldClock.wind*12,y+20);ctx.stroke();if(i%5===0){ctx.strokeStyle="#d8f6ffbb";ctx.beginPath();ctx.ellipse(x-8,y+22,5,2,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#b9e9ff99";}}ctx.restore();}
  ctx.save();ctx.fillStyle="#fff";ctx.font="bold 14px Arial";ctx.textAlign="left";ctx.shadowColor="#172b33";ctx.shadowBlur=5;ctx.fillText(cal.season+"季 · 第"+cal.day+"天 "+String(Math.floor(cal.hour)).padStart(2,"0")+":"+String(Math.floor(cal.hour%1*60)).padStart(2,"0"),12,24);ctx.fillText("天气："+({clear:"晴朗",rain:"下雨",wind:"大风",storm:"雷暴"})[worldClock.weather],12,44);ctx.fillText("现实1小时 = 游戏5天",12,64);ctx.restore();
 }
+
+// 动态天空与立体氛围层：按游戏时钟平滑推进太阳、月亮、云层与色彩雾气
+function drawSkyAtmosphere(){
+ if(sceneMode!=="world")return;
+ const cal=worldCalendar(),hour=cal.hour,now=performance.now();
+ const daylight=Math.max(0,Math.sin((hour-6)/12*Math.PI));
+ const twilight=Math.max(0,1-Math.abs(hour-6)/2.2,1-Math.abs(hour-18)/2.2);
+ const night=1-daylight;
+ const sky=ctx.createLinearGradient(0,0,0,H*.58);
+ const top=night? "#101c3b":"#55b9ed";
+ const horizon=night?"#35466a":(twilight?"#f3a16e":"#d9f2fb");
+ sky.addColorStop(0,top);sky.addColorStop(.62,horizon);sky.addColorStop(1,"rgba(224,239,230,0)");
+ ctx.save();ctx.globalAlpha=.72;ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.58);ctx.restore();
+
+ // 天空柔光与彩色体积雾：多层半透明渐变叠加，避免生硬色块
+ ctx.save();
+ const haze=ctx.createRadialGradient(W*.52,H*.34,8,W*.52,H*.34,Math.max(W,H)*.7);
+ haze.addColorStop(0,daylight?"rgba(255,244,205,.25)":"rgba(93,128,205,.20)");
+ haze.addColorStop(.48,twilight?"rgba(236,133,113,.13)":"rgba(95,181,224,.12)");
+ haze.addColorStop(1,"rgba(30,55,95,0)");
+ ctx.fillStyle=haze;ctx.fillRect(0,0,W,H*.72);
+ for(let layer=0;layer<3;layer++){
+  const drift=now*(.006+layer*.003),y=H*(.20+layer*.105);
+  const fog=ctx.createLinearGradient(0,y-45,0,y+75);
+  fog.addColorStop(0,"rgba(205,235,246,0)");
+  fog.addColorStop(.5,layer===0?"rgba(190,226,241,.15)":"rgba(164,208,229,.10)");
+  fog.addColorStop(1,"rgba(205,235,246,0)");
+  ctx.fillStyle=fog;ctx.beginPath();ctx.moveTo(0,y+25);
+  for(let x=0;x<=W+30;x+=30)ctx.lineTo(x,y+Math.sin(x*.009+drift+layer)*15+Math.sin(x*.021-drift)*7);
+  ctx.lineTo(W,H*.58);ctx.lineTo(0,H*.58);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+
+ // 太阳与月亮沿天空弧线移动
+ const phase=(hour/24)*Math.PI*2-Math.PI/2;
+ const sx=W*.5+Math.cos(phase)*W*.39, sy=H*.31-Math.sin(phase)*H*.22;
+ const sunAlpha=Math.max(0,Math.min(1,(daylight-.03)*2.5));
+ if(sunAlpha>0){
+  ctx.save();ctx.globalAlpha=sunAlpha;
+  const glow=ctx.createRadialGradient(sx,sy,5,sx,sy,72);
+  glow.addColorStop(0,"rgba(255,250,205,.95)");glow.addColorStop(.28,"rgba(255,220,133,.34)");glow.addColorStop(1,"rgba(255,205,112,0)");
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,sy,72,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff1b4";ctx.beginPath();ctx.arc(sx,sy,17,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+ const moonPhase=((hour+12)%24)/24*Math.PI*2-Math.PI/2;
+ const mx=W*.5+Math.cos(moonPhase)*W*.39,my=H*.31-Math.sin(moonPhase)*H*.22;
+ ctx.save();ctx.globalAlpha=Math.max(.12,night);
+ const mg=ctx.createRadialGradient(mx,my,3,mx,my,55);mg.addColorStop(0,"rgba(222,237,255,.65)");mg.addColorStop(1,"rgba(133,169,221,0)");
+ ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mx,my,55,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#e7efff";ctx.beginPath();ctx.arc(mx,my,13,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#9baed0";ctx.beginPath();ctx.arc(mx+5,my-3,11,0,Math.PI*2);ctx.fill();ctx.restore();
+
+ // 蓝白立体云团：多个柔边椭圆与高光叠出体积，缓慢横向漂移
+ for(let i=0;i<7;i++){
+  const speed=.006+i*.0007,cx=((i*197+now*speed)%(W+260))-130;
+  const cy=H*(.09+(i%3)*.075),scale=.62+(i%4)*.16;
+  ctx.save();ctx.globalAlpha=(.32+daylight*.38)*(night?.34:1);ctx.translate(cx,cy);ctx.scale(scale,scale);
+  const cloud=ctx.createRadialGradient(0,-8,4,0,0,68);
+  cloud.addColorStop(0,"rgba(255,255,255,.92)");cloud.addColorStop(.55,"rgba(216,239,250,.78)");cloud.addColorStop(1,"rgba(151,202,229,0)");
+  ctx.fillStyle=cloud;
+  for(const [x,y,rx,ry] of [[-35,3,37,18],[-8,-9,34,24],[22,-4,39,22],[48,7,30,15],[0,10,66,15]]){
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ }
+ // 夜空星点随昼夜淡入淡出
+ ctx.save();ctx.globalAlpha=night*.78;ctx.fillStyle="#fff";
+ for(let i=0;i<42;i++){const x=(i*157+31)%W,y=(i*67+19)%(H*.34);const tw=.5+.5*Math.sin(now*.002+i*4);ctx.globalAlpha=night*(.25+tw*.55);ctx.beginPath();ctx.arc(x,y,1+(i%3)*.45,0,Math.PI*2);ctx.fill();}
+ ctx.restore();
+}
+
 function render(){
  ctx.clearRect(0,0,W,H);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(VIEW_ZOOM,VIEW_ZOOM);ctx.translate(-W/2,-H/2);
@@ -1160,6 +1231,7 @@ function render(){
  ctx.restore();
  const ink=ctx.createLinearGradient(0,0,W,H);ink.addColorStop(0,"rgba(20,28,27,.10)");ink.addColorStop(.48,"rgba(235,224,198,.07)");ink.addColorStop(1,"rgba(18,27,28,.20)");ctx.fillStyle=ink;ctx.fillRect(0,0,W,H);
  const windT=performance.now()/1800;const wind=ctx.createLinearGradient(Math.sin(windT)*W*.25,0,W+Math.cos(windT)*W*.2,H);wind.addColorStop(0,"rgba(218,230,213,.015)");wind.addColorStop(.42,"rgba(226,216,190,.075)");wind.addColorStop(1,"rgba(111,157,151,.025)");ctx.fillStyle=wind;ctx.fillRect(0,0,W,H);
+ drawSkyAtmosphere();
  const vignette=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.22,W/2,H/2,Math.max(W,H)*.72);vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(12,18,20,.28)");ctx.fillStyle=vignette;ctx.fillRect(0,0,W,H);
  if(sceneMode==="world")drawMiniMap();
 }
