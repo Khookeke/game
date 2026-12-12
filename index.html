@@ -410,7 +410,7 @@ function syncFirstPersonEnemies(){
   const g=new THREE.Group(),bodyMat=new THREE.MeshStandardMaterial({color:e.color||0x9b7555,roughness:.78});
   const darkMat=new THREE.MeshStandardMaterial({color:0x342b27,roughness:.9});
   const goldMat=new THREE.MeshStandardMaterial({color:0xd7ad56,metalness:.48,roughness:.42});
-  const scale=e.boss?1.35:1, torso=new THREE.Mesh(new THREE.CapsuleGeometry?new THREE.SphereGeometry(1,12,10):new THREE.SphereGeometry(1,12,10),bodyMat);
+  const scale=e.boss?1.35:1, torso=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),bodyMat);
   torso.scale.set((e.boss?17:12)*scale,(e.boss?25:17)*scale,(e.boss?12:9)*scale);torso.position.y=(e.boss?39:26)*scale;g.add(torso);
   const head=new THREE.Mesh(new THREE.SphereGeometry(e.boss?16:11,14,12),bodyMat);head.position.y=(e.boss?73:49)*scale;g.add(head);
   const jaw=new THREE.Mesh(new THREE.SphereGeometry(e.boss?10:7,10,8),darkMat);jaw.scale.set(1,.55,.8);jaw.position.set(0,(e.boss?64:43)*scale,7);g.add(jaw);
