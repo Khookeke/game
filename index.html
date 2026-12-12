@@ -150,7 +150,7 @@ body{background:#14251b;color:#fff}
 <div id="top">
  <div class="panel" id="stats">
   <div>🐵 <span id="heroName">齐天大圣</span>　等级 <span id="level">1</span></div>
-  <div>❤️ 生命 <span id="hpText">100</span>/100</div>
+  <div>❤️ 生命 <span id="hpText">160</span>/<span id="hpMaxText">160</span></div>
   <div class="bar"><div id="hp"></div></div>
   <div>⭐ 经验</div>
   <div class="bar"><div id="xp"></div></div>
@@ -635,6 +635,7 @@ function updateUI(){
  const nameNode=document.getElementById("heroName");if(nameNode)nameNode.textContent=heroName||"齐天大圣";
  document.getElementById("level").textContent=player.level;
  document.getElementById("hpText").textContent=Math.ceil(player.hp);
+ document.getElementById("hpMaxText").textContent=Math.ceil(player.maxHp);
  document.getElementById("hp").style.width=(player.hp/player.maxHp*100)+"%";
  document.getElementById("xp").style.width=(player.xp/player.next*100)+"%";
  document.getElementById("coins").textContent=player.coins;
