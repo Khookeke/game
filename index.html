@@ -431,8 +431,8 @@ function renderFirstPersonWorld(){
  }
 
  const skyColor=new THREE.Color().setHSL(.56,.52,.17+daylight*.39);fpScene.background=skyColor;fpScene.fog.color.copy(skyColor);fpScene.fog.density=.00052+night*.00022;
- fpSun.intensity=.12+daylight*2.0;fpSun.color.setHex(daylight>.2?0xffe2a5:0x829bd8);fpSun.position.set(player.x+Math.cos(angle)*650,700, -player.y-Math.sin(angle)*420);
  const angle=hour/24*Math.PI*2-Math.PI/2;
+ fpSun.intensity=.12+daylight*2.0;fpSun.color.setHex(daylight>.2?0xffe2a5:0x829bd8);fpSun.position.set(player.x+Math.cos(angle)*650,700, -player.y-Math.sin(angle)*420);
  const sx=player.x+Math.cos(angle)*950,sy=380+Math.sin(angle)*330,sz=-player.y-850;
  fpSun.userData.mesh.position.set(sx,sy,sz);fpSun.userData.mesh.visible=daylight>.04;
  const moonAngle=(hour+12)/24*Math.PI*2-Math.PI/2;fpMoon.position.set(player.x+Math.cos(moonAngle)*900,360+Math.sin(moonAngle)*280,-player.y-780);fpMoon.visible=night>.12;
