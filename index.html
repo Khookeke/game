@@ -879,7 +879,7 @@ function attack(){
   if(!e.alive||e.scene!==sceneMode)continue;
   const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy),inFront=dx*fx+dy*fy>=-8;
   if(d<112&&(sceneMode!=="world"||inFront)){
-   e.hp-=25+player.level*5;hit++;e.hitFlash=430;spawnFirstPersonHit(e);
+   e.hp-=25+player.level*5;if(e.name==="关羽"&&sceneMode==="tower"&&!towerState.warriorsSpawned&&e.hp<=e.maxHp*.2)e.hp=Math.max(1,e.maxHp*.2);hit++;e.hitFlash=430;spawnFirstPersonHit(e);
    if(e.hp<=0){
     e.alive=false;gainXP(e.boss?100:25);
     player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;
@@ -899,7 +899,7 @@ function jump(){
  player.x=Math.max(25,Math.min(WORLD.w-25,player.x+player.faceX*38));
  player.y=Math.max(25,Math.min(WORLD.h-25,player.y+player.faceY*38));
 }
-function skill(){if(!started||player.skillTime>0||player.hp<=0)return;player.skillTime=5200;player.skillAnim=1450;player.attackMode="swing";effects.push({x:player.x,y:player.y,r:300,t:1150,type:"skill",style:"giantRod"});effects.push({x:player.x,y:player.y,r:215,t:900,type:"gold"});let hit=0,defeated=0;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);if(d<300){hit++;e.hp-=190+player.level*20;e.hitFlash=620;e.staggerUntil=performance.now()+420;spawnFirstPersonHit(e);if(e.hp<=0){e.alive=false;defeated++;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}showMessage(hit?("金箍棒巨大化！命中"+hit+"只妖怪，击败"+defeated+"只！"):"金箍棒巨大化！附近没有妖怪。");}
+function skill(){if(!started||player.skillTime>0||player.hp<=0)return;player.skillTime=5200;player.skillAnim=1450;player.attackMode="swing";effects.push({x:player.x,y:player.y,r:300,t:1150,type:"skill",style:"giantRod"});effects.push({x:player.x,y:player.y,r:215,t:900,type:"gold"});let hit=0,defeated=0;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;const dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);if(d<300){hit++;e.hp-=190+player.level*20;if(e.name==="关羽"&&sceneMode==="tower"&&!towerState.warriorsSpawned&&e.hp<=e.maxHp*.2)e.hp=Math.max(1,e.maxHp*.2);e.hitFlash=620;e.staggerUntil=performance.now()+420;spawnFirstPersonHit(e);if(e.hp<=0){e.alive=false;defeated++;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}showMessage(hit?("金箍棒巨大化！命中"+hit+"只妖怪，击败"+defeated+"只！"):"金箍棒巨大化！附近没有妖怪。");}
 function pickup(){
  if(!started)return;
  if(sceneMode==="world"&&Math.hypot(player.x-5200,player.y-3550)<150){enterTower();return;}
@@ -1138,8 +1138,8 @@ function update(dt){
  if(performance.now()>knockbackUntil&&Math.hypot(player.x-lastSafePosition.x,player.y-lastSafePosition.y)<420)lastSafePosition={x:player.x,y:player.y,scene:sceneMode};
  movePlayer(dt);updateEnemies(dt);updateSettlementNPCs(dt);updateTower(dt);
  player.attackTime=Math.max(0,player.attackTime-dt);
- for(const ef of effects){if(ef.type!=="flyingRod")continue;ef.x+=ef.vx*dt/16.67;ef.y+=ef.vy*dt/16.67;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;if(Math.hypot(e.x-ef.x,e.y-ef.y)<e.r+22){e.hp-=95;e.burnUntil=performance.now()+5000;e.burnTick=500;e.hitFlash=300;ef.t=0;effects.push({x:ef.x,y:ef.y,r:30,t:450,type:"impact"});if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}break;}}}
- for(const e of enemies){if(e.alive&&e.scene===sceneMode&&e.burnUntil>performance.now()){e.burnTick=(e.burnTick||0)-dt;if(e.burnTick<=0){e.hp-=24;e.burnTick=500;if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}}
+ for(const ef of effects){if(ef.type!=="flyingRod")continue;ef.x+=ef.vx*dt/16.67;ef.y+=ef.vy*dt/16.67;for(const e of enemies){if(!e.alive||e.scene!==sceneMode)continue;if(Math.hypot(e.x-ef.x,e.y-ef.y)<e.r+22){e.hp-=95;if(e.name==="关羽"&&sceneMode==="tower"&&!towerState.warriorsSpawned&&e.hp<=e.maxHp*.2)e.hp=Math.max(1,e.maxHp*.2);e.burnUntil=performance.now()+5000;e.burnTick=500;e.hitFlash=300;ef.t=0;effects.push({x:ef.x,y:ef.y,r:30,t:450,type:"impact"});if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}break;}}}
+ for(const e of enemies){if(e.alive&&e.scene===sceneMode&&e.burnUntil>performance.now()){e.burnTick=(e.burnTick||0)-dt;if(e.burnTick<=0){e.hp-=24;if(e.name==="关羽"&&sceneMode==="tower"&&!towerState.warriorsSpawned&&e.hp<=e.maxHp*.2)e.hp=Math.max(1,e.maxHp*.2);e.burnTick=500;if(e.hp<=0){e.alive=false;gainXP(e.boss?100:25);player.coins+=e.boss?50:5;inventory.金币+=e.boss?50:5;}}}}
  player.skillTime=Math.max(0,player.skillTime-dt);
  const skillBtn=document.getElementById("skill");if(skillBtn){const remain=Math.ceil(player.skillTime/1000);skillBtn.dataset.cooldown=remain>0?String(remain):"";skillBtn.classList.toggle("cooling",remain>0);}
  player.jumpTime=Math.max(0,player.jumpTime-dt);
