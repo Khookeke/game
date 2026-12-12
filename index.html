@@ -47,14 +47,29 @@ body{background:#14251b;color:#fff}
 #actions{display:flex;gap:10px;pointer-events:auto;align-items:end;flex-wrap:wrap;justify-content:flex-end;max-width:390px}
 #inventoryBtn{background:#6b5728dd;width:64px;height:64px;border-radius:14px;font-size:13px;font-weight:bold}
 #inventory{position:fixed;inset:0;background:#07130dcc;display:none;align-items:center;justify-content:center;padding:14px;z-index:20}
-#bag{width:min(560px,100%);max-height:82dvh;overflow:auto;background:linear-gradient(145deg,#293b2d,#171f1a);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b}
-#bag h2{margin:0 0 10px;color:#ffd879}
+#bag{width:min(1040px,98vw);height:min(690px,88dvh);overflow:hidden;background:linear-gradient(145deg,#25382f,#101d1b);border:2px solid #d7ad59;border-radius:18px;padding:16px;box-shadow:0 12px 40px #000b;display:flex;flex-direction:column}
+#bag h2{margin:0 0 5px;color:#ffd879}
+#bagIntro{margin:0 0 12px;color:#c8d4c9;font-size:12px}
+#bagLayout{display:grid;grid-template-columns:minmax(220px,34%) 1fr;gap:14px;min-height:0;flex:1}
+#bagLeft{overflow:auto;padding-right:4px}
 #bagItems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#bagRight{min-width:0;display:flex;flex-direction:column;gap:10px;background:linear-gradient(160deg,#34473d,#182722);border:1px solid #caa65b88;border-radius:13px;padding:12px;overflow:auto}
+#artifactStage{height:clamp(190px,33vh,300px);min-height:170px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 50% 48%,#c2b47b55,#25453d 55%,#101c20);border:1px solid #d5bd7955;perspective:850px;touch-action:pan-y}
+#artifactStage:before{content:"";position:absolute;width:160px;height:35px;bottom:24px;border-radius:50%;background:#050d0c99;filter:blur(12px)}
+#artifactObject{position:relative;z-index:1;font-size:clamp(88px,16vw,150px);line-height:1;filter:drop-shadow(0 18px 12px #0009);transform-style:preserve-3d;user-select:none;touch-action:none;cursor:grab}
+#artifactName{font-size:20px;color:#ffe2a0;font-weight:bold;text-align:center}
+#artifactHint{text-align:center;color:#aebfb4;font-size:11px;margin-top:-6px}
+#artifactTabs{display:flex;gap:8px}
+.artifactTab{flex:1;border:1px solid #a9b7a766;background:#ffffff10;color:#dce6dc;padding:9px;border-radius:8px}
+.artifactTab.active{background:#b98b3b;color:#21190e;border-color:#f4d27b;font-weight:bold}
+#artifactText{flex:1;min-height:72px;overflow:auto;white-space:pre-wrap;line-height:1.65;color:#e4e9dc;background:#0b171477;border-radius:9px;padding:12px;font-size:13px}
+#itemActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .bagItem{background:#ffffff12;border:1px solid #ffffff33;border-radius:10px;padding:10px;text-align:left;color:white}
 .bagItem.selected{border-color:#ffd36b;background:#9d762633}
 #itemActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #itemActions button,#bagClose{border:0;border-radius:9px;padding:10px 14px;background:#c78d36;color:#24180b;font-weight:bold}
 #bagClose{background:#59685c;color:white;margin-top:12px}#saveProgressBtn{border:0;border-radius:9px;padding:10px 14px;background:#d6ad57;color:#24180b;font-weight:bold;margin:12px 8px 0 0}
+@media(max-width:650px){#bag{height:91dvh;padding:10px}#bagLayout{grid-template-columns: minmax(118px,38%) 1fr;gap:8px}#bagItems{grid-template-columns:1fr}#bagRight{padding:8px}#artifactStage{height:clamp(150px,26vh,220px);min-height:145px}#artifactObject{font-size:88px}#artifactName{font-size:17px}#artifactText{font-size:12px;padding:9px}}
 @media(max-width:520px){#pad{width:154px;height:154px}.dir{width:48px;height:48px}.dir.up{left:53px;top:4px}.dir.down{left:53px;bottom:4px}.dir.left{left:4px;top:53px}.dir.right{right:4px;top:53px}#actions{max-width:250px;gap:7px}.action{width:56px;height:56px}#inventoryBtn{width:56px;height:56px}}
 .action{width:70px;height:70px;border-radius:50%;font-size:14px;font-weight:bold}
 #attack{background:#a33b32dd}
@@ -149,7 +164,7 @@ body{background:#14251b;color:#fff}
 </div>
 
 <div id="message"></div>
-<div id="inventory"><div id="bag"><h2>🎒 大圣的物资背包</h2><p class="small">选择物品后，可使用、购买或出售。暂不可使用的物品会显示对应操作。</p><div id="bagItems"></div><div id="itemActions"></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
+<div id="inventory"><div id="bag"><h2>🎒 大圣的珍藏背包</h2><p id="bagIntro">选择左侧物品，在右侧查看立体详情。拖动宝物可旋转查看。</p><div id="bagLayout"><div id="bagLeft"><div id="bagItems"></div><div id="itemActions"></div></div><div id="bagRight"><div id="artifactStage"><div id="artifactObject">🎒</div></div><div id="artifactName">选择一件物品</div><div id="artifactHint">按住图片左右拖动，可旋转查看</div><div id="artifactTabs"><button class="artifactTab active" data-tab="origin">来历</button><button class="artifactTab" data-tab="use">用途</button></div><div id="artifactText">从左侧选择物品，查看它的故事和用途。</div></div></div><button id="saveProgressBtn">💾 保存进度</button><button id="bagClose">关闭背包</button></div></div>
 <div id="dialog"><strong id="dialogName">土地公公</strong><p id="dialogText"></p><button id="dialogNext">继续</button><button id="dialogClose">告辞</button></div>
 
 <div id="hint">电脑：WASD / 方向键移动 · J攻击 · K技能 · E拾取</div>
@@ -358,10 +373,7 @@ function setup(){
  addEnemy("龙宫巡海兵",3050,760,230,15,"#3c9ca8",false,"dragonPalace");
  addEnemy("龙宫守门将",W*.76,H*.40,520,24,"#246d8d",true,"dragonPalace");
 
- for(let i=0;i<130;i++){
-  let x=80+Math.random()*3440,y=80+Math.random()*2540;
-  addItem(Math.random()<.48?"桃子":Math.random()<.5?"草药":"金币",x,y);
- }
+ // 不再随机向地图撒落桃子、草药和金币；补给改由宝箱、商店和任务奖励获得。
  // 宝箱和土地公公在不同区域随机出现
  for(let i=0;i<18;i++)chests.push({x:100+Math.random()*3400,y:100+Math.random()*2500,opened:false,loot:["珍珠","龙鳞","珊瑚","灵石"][i%4]});
  [[2860,300,"珍珠"],[3260,500,"龙鳞"],[3380,710,"龙珠"],[2940,700,"珊瑚"]].forEach(([x,y,loot])=>chests.push({x,y,opened:false,loot,rare:true}));
@@ -1605,35 +1617,64 @@ document.getElementById("startBtn").onclick=()=>{
 updateUI();
 
 // 背包：物品分为可使用、可出售、可购买或暂不可使用
+const artifactInfo={
+ "桃子":{icon:"🍑",origin:"花果山桃林的灵桃，吸收山间灵气后成熟。猴群会将成熟的桃子留给远行的同伴。",use:"食用后恢复25点生命值。生命值已满时不能使用。"},
+ "草药":{icon:"🌿",origin:"生长在山谷与溪流边的常见灵草，经过土地公公辨认后可以入药。",use:"使用后恢复45点生命值。"},
+ "金币":{icon:"🪙",origin:"各地商旅与妖怪巢穴中流通的通用钱币，边缘刻有古老云纹。",use:"用于向商人购买补给、道具，也可以在部分地点交换物资。"},
+ "灵石":{icon:"💎",origin:"天地灵气凝结而成的晶石，常见于古洞、山脉和遗迹深处。",use:"可作为稀有交易材料，后续也可用于解锁特殊收藏与装备。"},
+ "珍珠":{icon:"⚪",origin:"东海贝类历经多年孕育而成，龙宫将其中光泽最好的珍珠收藏在珊瑚宝箱中。",use:"可收藏，也可出售换取金币。"},
+ "龙鳞":{icon:"🐉",origin:"来自东海龙族的天然鳞片，表面留有海潮与龙族灵力的纹路。",use:"稀有收藏品，可兑换金币；也可作为后续龙族装备的材料。"},
+ "龙珠":{icon:"🔮",origin:"龙宫深处保存的珍贵宝珠，内部仿佛有海潮般的光芒流动。",use:"非常稀有，可兑换较多金币，是重要的龙宫收藏品。"},
+ "珊瑚":{icon:"🪸",origin:"东海海底缓慢生长的珊瑚枝，颜色鲜艳，常被龙宫工匠用来装饰宝殿。",use:"可收藏或出售，也可作为制作海底装饰与饰品的材料。"},
+ "法宝":{icon:"✨",origin:"由古老修行者或神话人物留下的灵物，通常藏在妖王巢穴和龙宫秘库中。",use:"当前可收藏或出售；特殊法宝效果将在后续装备系统中逐步开放。"},
+ "装备":{icon:"🛡️",origin:"冒险途中获得的防护装备，经过锻造后可以保护穿戴者。",use:"获得护心甲后可在这里装备，提升最大生命值。"},
+ "帝王铠甲装备":{icon:"⚔️",origin:"帝王遗迹守护者留下的古代战甲，带有沉稳的金属光泽。",use:"特殊装备收藏。靠近掉落物并按拾取可获得。"}
+};
+let artifactTab="origin",artifactRotation={x:-8,y:0},artifactDrag=null;
+function renderArtifactDetail(){
+ const name=selectedItem,info=artifactInfo[name]||{icon:"🎁",origin:"这件物品的来历尚未被完全记载。继续探索，也许能发现它背后的故事。",use:"暂时没有发现特殊用途。"};
+ document.getElementById("artifactObject").textContent=info.icon;
+ document.getElementById("artifactName").textContent=name||"选择一件物品";
+ document.getElementById("artifactText").textContent=name?info[artifactTab]:"从左侧选择物品，查看它的故事和用途。";
+ document.querySelectorAll(".artifactTab").forEach(b=>b.classList.toggle("active",b.dataset.tab===artifactTab));
+ const obj=document.getElementById("artifactObject");obj.style.transform="rotateX("+artifactRotation.x+"deg) rotateY("+artifactRotation.y+"deg)";
+}
 function renderBag(){
- const list=document.getElementById("bagItems");
- list.innerHTML="";
+ const list=document.getElementById("bagItems");list.innerHTML="";
  Object.entries(inventory).forEach(([name,count])=>{
+  if(count<=0)return;
   const b=document.createElement("button");b.className="bagItem"+(selectedItem===name?" selected":"");
-  const icon=({"桃子":"🍑","草药":"🌿","金币":"🪙","灵石":"💎","珍珠":"⚪","龙鳞":"🐉","龙珠":"🔮","珊瑚":"🪸","法宝":"✨"})[name]||"🎁";b.textContent=icon+" "+name+" × "+count;
-  b.onclick=()=>{selectedItem=name;renderBag();};list.appendChild(b);
+  const info=artifactInfo[name];b.textContent=(info?info.icon:"🎁")+" "+name+" × "+count;
+  b.onclick=()=>{selectedItem=name;artifactTab="origin";artifactRotation={x:-8,y:0};renderBag();};list.appendChild(b);
  });
+ if(!selectedItem||!(inventory[selectedItem]>0))selectedItem=Object.keys(inventory).find(n=>inventory[n]>0)||null;
+ renderArtifactDetail();
  const actions=document.getElementById("itemActions");actions.innerHTML="";
  if(!selectedItem)return;
  const count=inventory[selectedItem]||0;
  const add=(label,fn)=>{const b=document.createElement("button");b.textContent=label;b.onclick=fn;actions.appendChild(b);};
- if(selectedItem==="装备"){
-  add("装备护心甲",()=>{if(!equipment.护甲){showMessage("还没有获得护心甲");return;}showMessage("护心甲已装备！防御提升！");player.maxHp+=20;player.hp=Math.min(player.maxHp,player.hp+20);equipment.护甲=false;updateUI();});
+ if(selectedItem==="装备"||selectedItem==="帝王铠甲装备"){
+  add("查看装备",()=>showMessage("装备详情已显示在右侧。"));
+  if(equipment.护甲)add("装备护心甲",()=>{showMessage("护心甲已装备！防御提升！");player.maxHp+=20;player.hp=Math.min(player.maxHp,player.hp+20);equipment.护甲=false;updateUI();renderBag();});
  }else if(selectedItem==="桃子"||selectedItem==="草药"){
   add("使用",()=>{if(inventory[selectedItem]<1){showMessage("数量不足");return;}if(player.hp>=player.maxHp){showMessage("生命值已满");return;}inventory[selectedItem]--;player.hp=Math.min(player.maxHp,player.hp+(selectedItem==="桃子"?25:45));updateUI();renderBag();showMessage("使用成功，生命恢复！");});
-  add("出售（换5金币）",()=>{if(count<1){showMessage("数量不足");return;}inventory[selectedItem]--;inventory.金币+=5;player.coins+=5;updateUI();renderBag();showMessage("出售成功！");});
+  add("出售（换5金币）",()=>{if(count<1)return;inventory[selectedItem]--;inventory.金币+=5;player.coins+=5;updateUI();renderBag();showMessage("出售成功！");});
  }else if(selectedItem==="金币"){
   add("购买桃子（10金币）",()=>{if(player.coins<10){showMessage("金币不足");return;}player.coins-=10;inventory.桃子++;updateUI();renderBag();});
   add("购买草药（15金币）",()=>{if(player.coins<15){showMessage("金币不足");return;}player.coins-=15;inventory.草药++;updateUI();renderBag();});
  }else if(["珍珠","龙鳞","龙珠","珊瑚","法宝"].includes(selectedItem)){
   add("收藏宝物",()=>showMessage(selectedItem+"已收进宝物栏，可继续探索龙宫秘藏！"));
   add("出售换取金币",()=>{if(count<1)return;inventory[selectedItem]--;const value=selectedItem==="龙珠"?50:selectedItem==="龙鳞"?25:12;player.coins+=value;inventory.金币+=value;updateUI();renderBag();showMessage("宝物已兑换金币！");});
- }else{
-  add("暂不可使用",()=>showMessage("该物品暂不可使用"));
-  add("支付5金币解锁鉴定",()=>{if(player.coins<5){showMessage("金币不足");return;}player.coins-=5;inventory.灵石++;updateUI();renderBag();showMessage("鉴定完成，获得灵石！");});
- }
+ }else{add("查看介绍",()=>{artifactTab="origin";renderArtifactDetail();});}
 }
+
 document.getElementById("inventoryBtn").onclick=()=>{renderBag();document.getElementById("inventory").style.display="flex";};
+document.querySelectorAll(".artifactTab").forEach(b=>b.addEventListener("click",()=>{artifactTab=b.dataset.tab;renderArtifactDetail();}));
+const artifactStage=document.getElementById("artifactStage"),artifactObject=document.getElementById("artifactObject");
+artifactStage.addEventListener("pointerdown",e=>{artifactDrag={x:e.clientX,y:e.clientY,rx:artifactRotation.x,ry:artifactRotation.y};artifactObject.setPointerCapture(e.pointerId);});
+artifactStage.addEventListener("pointermove",e=>{if(!artifactDrag)return;artifactRotation.y=artifactDrag.ry+(e.clientX-artifactDrag.x)*.8;artifactRotation.x=Math.max(-55,Math.min(55,artifactDrag.rx-(e.clientY-artifactDrag.y)*.65));renderArtifactDetail();});
+artifactStage.addEventListener("pointerup",()=>artifactDrag=null);
+artifactStage.addEventListener("pointercancel",()=>artifactDrag=null);
 document.getElementById("bagClose").onclick=()=>document.getElementById("inventory").style.display="none";
 document.getElementById("saveProgressBtn").onclick=()=>saveProgress(true);
 setInterval(()=>{if(started)saveProgress(false);},10000);
