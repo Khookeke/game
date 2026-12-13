@@ -2209,7 +2209,7 @@ function applyScreenScale(){
 
 document.getElementById("screenScale").addEventListener("change",applyScreenScale);
 document.getElementById("playerName").addEventListener("input",e=>{heroName=e.target.value.trim()||"齐天大圣";});
-const hasSavedProgress=!!localStorage.getItem(SAVE_KEY);
+let hasSavedProgress=false;try{hasSavedProgress=!!localStorage.getItem(SAVE_KEY);}catch(_){hasSavedProgress=false;}
 if(hasSavedProgress){try{const old=JSON.parse(localStorage.getItem(SAVE_KEY));document.getElementById("playerName").value=old.name||"";}catch(_){}}
 updateSavePreview();
 document.getElementById("continueBtn").onclick=()=>{
