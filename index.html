@@ -693,7 +693,7 @@ function syncFirstPersonEnemies(){
   const eyeMat=new THREE.MeshStandardMaterial({color:0xffd36b,emissive:0x7c3900,emissiveIntensity:.7});
   for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(2.5,8,6),eyeMat);eye.position.set(side*5,(e.boss?75:51)*scale,9);g.add(eye);
    const arm=new THREE.Mesh(new THREE.CylinderGeometry(4,5,e.boss?32:23,8),bodyMat);arm.position.set(side*(e.boss?21:15)*scale,(e.boss?36:25)*scale,1);arm.rotation.z=side*.22;g.add(arm);(g.userData.arms||(g.userData.arms=[])).push({mesh:arm,side});
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(5,6,e.boss?24:18,8),darkMat);leg.position.set(side*6,(e.boss?12:8)*scale,0);g.add(leg);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(5,6,e.boss?24:18,8),darkMat);leg.position.set(side*6,(e.boss?12:8)*scale,0);g.add(leg);(g.userData.legs||(g.userData.legs=[])).push(leg);
   }
   // 首领增加肩甲/冠角，夜叉与龙类增加辨识度鲜明的头部轮廓
   if(e.boss){for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(5,19,7),goldMat);horn.position.set(side*11,91*scale,0);horn.rotation.z=-side*.42;g.add(horn);}
@@ -825,7 +825,7 @@ function renderFirstPersonWorld(){
  fpFishGroups.forEach(g=>{g.position.x+=g.userData.speed*.12;if(g.position.x>3550)g.position.x=2750;if(g.position.x<1300)g.position.x=1780;g.children.forEach((f,i)=>{f.rotation.y=Math.sin(now*.003+i)*.16;});});
  fpSeaDecor.forEach((o,i)=>{if(o.geometry&&o.geometry.type==="CylinderGeometry")o.rotation.z=Math.sin(now*.0018+(o.userData.sway||i))*.12;});
  fpChestMeshes.forEach(g=>{const c=g.userData.chest;g.visible=!!c&&!c.opened;});
- fpEnemyMeshes.forEach(g=>{const e=g.userData.enemy;if(!e||!e.alive||e.scene!=="world"){g.visible=false;return;}g.visible=true;const walking=Math.sin(now*.012+e.jumpPhase);g.position.set(e.x,Math.sin(now*.002+e.jumpPhase)*2,-e.y);g.rotation.y=Math.atan2(player.x-e.x,-player.y+e.y);if(g.userData.arms)g.userData.arms.forEach(a=>{a.mesh.rotation.z=a.side*(.22+walking*.18+(e.attackAnim>now?.72:0));});if(e.hitFlash>0){e.hitFlash=Math.max(0,e.hitFlash-16.7);g.scale.setScalar(Math.floor(now/55)%2===0?1.07:1);}else g.scale.setScalar(1);});
+ fpEnemyMeshes.forEach(g=>{const e=g.userData.enemy;if(!e||!e.alive||e.scene!=="world"){g.visible=false;return;}const viewDist=Math.hypot(e.x-player.x,e.y-player.y);g.visible=viewDist<1500;if(!g.visible)return;const walking=Math.sin(now*.012+e.jumpPhase),air=(e.jumpLift||0),attacking=e.attackAnim>now;g.position.set(e.x+(e.hopOffsetX||0),air+Math.sin(now*.002+e.jumpPhase)*1.5,-e.y-(e.hopOffsetY||0));g.rotation.y=Math.atan2(player.x-e.x,-player.y+e.y);g.rotation.z=(e.motionSway||0)+(attacking?-.13:0);if(g.userData.arms)g.userData.arms.forEach(a=>{a.mesh.rotation.z=a.side*(.22+walking*.24+(attacking?.88:0));a.mesh.rotation.x=attacking?-.42:Math.sin(now*.009+e.jumpPhase)*.13;});if(g.userData.legs)g.userData.legs.forEach((a,i)=>{a.rotation.x=Math.sin(now*.014+e.jumpPhase+i*Math.PI)*.3+(air>4?-.2:0);});if(e.hitFlash>0){e.hitFlash=Math.max(0,e.hitFlash-16.7);g.scale.setScalar(Math.floor(now/55)%2===0?1.07:1);}else g.scale.setScalar(1);});
  const calHour=worldCalendar().hour,nightNow=calHour>=20||calHour<6;
  fpSettlementBuildings.forEach(b=>{if(b.userData&&b.userData.lock)b.userData.lock.visible=nightNow;});
  fpSettlementMeshes.forEach(g=>{
@@ -1169,6 +1169,16 @@ function updateEnemies(dt){
   if(!e.alive||e.scene!==sceneMode)continue;
   if(e.freezeUntil>Date.now())continue;
   if(e.snowballUntil&&e.snowballUntil<=Date.now()){e.snowballUntil=0;e.freezeUntil=0;}
+  // 战斗人物的连续跃动轨迹：起跳、向前腾跃、落地缓冲循环；不改变真实碰撞坐标。
+  const hopPeriod=e.boss?1480:1850;
+  e.jumpTime=(e.jumpTime+dt)%hopPeriod;
+  const hopPhase=e.jumpTime/hopPeriod;
+  const hopArc=Math.max(0,Math.sin(Math.PI*hopPhase));
+  e.jumpLift=hopArc*(e.boss?34:21);
+  const hopDistance=hopArc*(e.boss?34:21);
+  e.hopOffsetX=(e.faceX||-1)*hopDistance;
+  e.hopOffsetY=(e.faceY||0)*hopDistance;
+  e.motionSway=Math.sin(performance.now()*.006+(e.jumpPhase||0))*.12;
   let d=Math.hypot(player.x-e.x,player.y-e.y);
   const detectRange=player.flyingTime>0?850:Math.round(470*worldSoundLevel);const keepAway=e.r+player.r+12; if(d<detectRange&&d>keepAway){const vx=(player.x-e.x)/Math.max(1,d),vy=(player.y-e.y)/Math.max(1,d);e.faceX=(e.faceX||vx)*.72+vx*.28;e.faceY=(e.faceY||vy)*.72+vy*.28;const fl=Math.hypot(e.faceX,e.faceY)||1;e.faceX/=fl;e.faceY/=fl;e.walkTime=(e.walkTime||0)+dt;const chaseBoost=player.flyingTime>0?1.25:(isCrouching ? .62 : 1);const step=e.speed*chaseBoost*dt/16.67;const tx=e.x+vx*step,ty=e.y+vy*step,travel=Math.hypot(tx-e.x,ty-e.y),samples=Math.max(1,Math.ceil(travel/10));let hill=null,terrainBlocked=false;for(let k=1;k<=samples;k++){const t=k/samples,px=e.x+(tx-e.x)*t,py=e.y+(ty-e.y)*t;const hit=mountainAt(px,py);if(hit){hill=hit;break;}if(sceneMode==="world"&&(settlementBuildingAt(px,py,e.r*.55)||(!isAquaticEnemy(e.name)&&waterAt(px,py)))){terrainBlocked=true;break;}}if(hill){e.climbing=true;e.faceX=0;e.faceY=-1;e.y-=step*.58;if(e.y<hill.y-hill.r*.78)e.climbing=false;}else if(terrainBlocked){e.climbing=false;e.attack=Math.max(e.attack,180);/* 沿途检测，避免怪物高速穿过建筑或水岸 */}else{e.climbing=false;e.x=tx;e.y=ty;}}
   // 怪物改为远程攻击；命中有火花/光效，但绝不推动孙悟空。
@@ -1193,7 +1203,7 @@ function updateEnemies(dt){
      player.hp=Math.max(1,player.hp-Math.max(1,Math.round(e.damage*.42)));player.invincible=650;e.attack=2100;
     }
    }
-   e.attack=Math.max(0,e.attack-dt);e.jumpTime=(e.jumpTime+dt)%1900;e.attackAnim=e.attackAnim||0;
+   e.attack=Math.max(0,e.attack-dt);e.attackAnim=e.attackAnim||0;
   if(player.hp<=0){player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");started=false;document.getElementById("start").style.display="flex";document.querySelector("#start h1").textContent="冒险暂时结束";document.getElementById("startBtn").textContent="重新开始";break;}
  }
 }
@@ -1838,11 +1848,11 @@ function drawGuanYu(x,y,lift=0,attacking=false){
 function drawEnemies(){
  for(const e of enemies){
   if(!e.alive||e.scene!==sceneMode)continue;
-  const x=e.x-camera.x,y=e.y-camera.y;
-  if(x<-70||x>W+70||y<-80||y>H+80)continue;
+  const x=e.x+(e.hopOffsetX||0)-camera.x,y=e.y+(e.hopOffsetY||0)-camera.y;
+  if(x<-110||x>W+110||y<-130||y>H+130)continue;
   if(e.snowballUntil>Date.now()){ctx.save();ctx.shadowColor="#8eeaff";ctx.shadowBlur=22;ctx.fillStyle="#f2fdff";ctx.strokeStyle="#8acde7";ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y-8,e.r*.95,e.r*1.12,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#d2f1fa";ctx.beginPath();ctx.arc(x-e.r*.3,y-12,5,0,Math.PI*2);ctx.arc(x+e.r*.3,y-12,5,0,Math.PI*2);ctx.fill();ctx.restore();continue;}
   const kind=e.boss?"boss":e.name==="白骨精"?"skeleton":e.name==="蜘蛛精"?"spider":"demon";
-  const walkBob=Math.sin((e.walkTime||0)/105)*5;const attackLift=e.attackAnim>performance.now()?Math.sin((performance.now()-(e.attackWindup||0))/560*Math.PI)*8:0;const jumpLift=Math.max(0,Math.sin((e.jumpTime/1900)*Math.PI*2))*18+walkBob+attackLift;
+  const walkBob=Math.sin((e.walkTime||0)/105)*5;const attackLift=e.attackAnim>performance.now()?Math.sin((performance.now()-(e.attackWindup||0))/560*Math.PI)*11:0;const jumpLift=(e.jumpLift||0)+walkBob+attackLift;
   if(e.name==="雪巨人"){drawBeast(x,y,1.55,e.faceX||-1,e.faceY||0,e.walkTime||0,"boss",jumpLift);ctx.save();ctx.fillStyle="#eafaff";ctx.strokeStyle="#8bd7ef";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-28,38,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle="#b8e8f6";ctx.beginPath();ctx.arc(x-13,y-31,5,0,Math.PI*2);ctx.arc(x+13,y-31,5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x-13,y-33,2,0,Math.PI*2);ctx.arc(x+13,y-33,2,0,Math.PI*2);ctx.fill();ctx.restore();}
   else if(e.name==="牛魔王"){drawBullKing(x,y,jumpLift,e.attackAnim>performance.now());}
   else if(e.name==="关羽"){drawGuanYu(x,y,jumpLift,e.attackAnim>performance.now());}
