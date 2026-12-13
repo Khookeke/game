@@ -2089,6 +2089,8 @@ function render(){
 }
 
 function loop(t){
+ // 标题页不运行世界模拟与逐帧绘制，避免 iPad 首屏卡顿、触控按钮无法响应。
+ if(!started){last=t;requestAnimationFrame(loop);return;}
  let dt=Math.min(40,t-last||16);last=t;
  update(dt);if(sceneMode==="world"&&fpScene&&fpEnemyMeshes.length!==enemies.filter(e=>e.scene==="world").length)syncFirstPersonEnemies();render();
  requestAnimationFrame(loop);
