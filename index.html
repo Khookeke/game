@@ -215,7 +215,7 @@ body{background:#14251b;color:#fff}
  </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
@@ -326,13 +326,14 @@ const CAVE={get w(){return W*2.6;},get h(){return H*2.2;}};
 const LAIR={get w(){return W*2.2;},get h(){return H*1.8;}};
 let caveCamX=0,caveCamY=0,climbing=false,swimming=false,knockbackUntil=0,knockbackDisplayUntil=0,lastSafePosition={x:330,y:330,scene:"world"},knockbackOrigin={x:330,y:330},lairReturn={x:330,y:330},lairName="妖王巢穴";
 let equipmentEquipped={护甲:false,帝王铠甲:false,头盔:false,护腕:false,"巨银战装":false,"天将战甲":false,"天灵盔·赤红":false,"赤红手套":false,"普通金甲":false,"精良金甲":false,"关圣天甲":false,"关天盔":false,"天云靴":false,"巨斧":false,"青龙偃月刀":false};
-let sceneMode="world";let specialSceneReturn={x:330,y:330};let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
-const worldClock={startedAt:Number(localStorage.getItem("wukongWorldStart"))||Date.now(),weather:"clear",weatherUntil:0,nextWeatherAt:Date.now()+45000,scorched:[],footprints:[],lastFootprint:0,snowGiantSpawnAt:0,lastLightning:0,wind:0};
-localStorage.setItem("wukongWorldStart",String(worldClock.startedAt));
+let sceneMode="cave";let specialSceneReturn={x:330,y:330};let returnPoint={x:330,y:330};let fireReturnPoint={x:330,y:330};let ironFan={x:1780,y:1050,name:"铁扇公主"};let caveMonkeys=[{x:330,y:330,name:"猴小兵",said:false},{x:510,y:370,name:"老猴长老",said:false}];let equipment={头盔:false,护甲:false,护腕:false};
+let savedWorldStart=Date.now();try{savedWorldStart=Number(localStorage.getItem("wukongWorldStart"))||savedWorldStart;}catch(_){}
+const worldClock={startedAt:savedWorldStart,weather:"clear",weatherUntil:0,nextWeatherAt:Date.now()+45000,scorched:[],footprints:[],lastFootprint:0,snowGiantSpawnAt:0,lastLightning:0,wind:0};
+try{localStorage.setItem("wukongWorldStart",String(worldClock.startedAt));}catch(_){}
 function worldCalendar(){const days=(Date.now()-worldClock.startedAt)/3600000*5,idx=Math.floor(days/30)%4;return {days,day:Math.floor(days)%30+1,hour:(days%1)*24,season:["春","夏","秋","冬"][idx]};}
 function weatherUpdate(){const now=Date.now(),cal=worldCalendar();worldClock.wind*=.985;if(now>=worldClock.nextWeatherAt){const r=Math.random();worldClock.weather=r<(cal.season==="夏"?.58:.28)?"rain":r<.39?"wind":r<.46?"storm":"clear";worldClock.weatherUntil=now+(worldClock.weather==="storm"?25000+Math.random()*30000:worldClock.weather==="rain"?45000+Math.random()*100000:worldClock.weather==="wind"?22000:30000);worldClock.nextWeatherAt=worldClock.weatherUntil+30000+Math.random()*90000;}if(now>worldClock.weatherUntil)worldClock.weather="clear";if(worldClock.weather==="wind"||worldClock.weather==="storm")worldClock.wind=Math.min(1,worldClock.wind+.018);else if(worldClock.weather==="rain")worldClock.wind=Math.min(.45,worldClock.wind+.004);if(worldClock.weather==="storm"&&now-worldClock.lastLightning>5000+Math.random()*5000){worldClock.lastLightning=now;const target=items.find(it=>/铁|金|铜|刀|剑|棍|甲|盔/.test(it.type||""));const tx=target?target.x:player.x+(Math.random()-.5)*520,ty=target?target.y:player.y+(Math.random()-.5)*380;effects.push({x:tx,y:ty,r:75,t:950,type:"lightning",seed:Math.random()});effects.push({x:tx,y:ty,r:55,t:650,type:"impact"});if(target){target.lightningHit=now;showMessage("雷电击中了金属物品！");}else worldClock.scorched.push({x:tx,y:ty,at:now});}if(cal.season==="冬"&&sceneMode==="world"&&now>worldClock.snowGiantSpawnAt&&!enemies.some(e=>e.name==="雪巨人"&&e.alive)){addEnemy("雪巨人",player.x+420,player.y-180,340,24,"#d9f5ff",true);worldClock.snowGiantSpawnAt=now+180000;}}
 const player={
- x:330,y:330,r:19,speed:3.2,hp:160,maxHp:160,
+ x:W*1.3,y:H*1.1,r:19,speed:3.2,hp:160,maxHp:160,
  level:1,xp:0,next:100,coins:0,peaches:0,flyingTime:0,
  attackTime:0,skillTime:0,invincible:0,
  faceX:1,faceY:0,walkTime:0,jumpTime:0,skillAnim:0,attackMode:"swing",diving:false
@@ -890,10 +891,8 @@ function renderFirstPersonWorld(){
  fpRenderer.render(fpScene,fpCamera);
 }
 
-initFirstPersonWorld();
-addWorldPortal3D(5750,250,0x7bd9ff,"九重天庭");
-addWorldPortal3D(2850,4200,0x9a65d6,"幽冥地府");
-addWorldPortal3D(5200,3550,0xffbd57,"摩神塔");
+let outdoor3DInitialized=false;
+function ensureOutdoor3D(){if(outdoor3DInitialized||!window.THREE)return;initFirstPersonWorld();if(fpScene){addWorldPortal3D(5750,250,0x7bd9ff,"九重天庭");addWorldPortal3D(2850,4200,0x9a65d6,"幽冥地府");addWorldPortal3D(5200,3550,0xffbd57,"摩神塔");outdoor3DInitialized=true;}}
 
 function showMessage(t){
  const el=document.getElementById("message");
@@ -1029,7 +1028,7 @@ function enterCave(){
  if(!enemies.some(e=>e.scene==="cave")){addEnemy("水帘洞小妖",CAVE.w*.36,CAVE.h*.48,90,8,"#6e9b63",false,"cave");addEnemy("洞穴石妖",CAVE.w*.52,CAVE.h*.58,160,12,"#87958b",false,"cave");addEnemy("守洞妖将",CAVE.w*.62,CAVE.h*.42,260,17,"#a45b45",true,"cave");}
  showMessage("穿过瀑布，进入水帘洞！洞内妖怪可以战斗。");
 }
-function exitCave(){sceneMode="world";player.x=returnPoint.x+65;player.y=returnPoint.y;camera.x=0;camera.y=0;showMessage("离开水帘洞，回到花果山！");}
+function exitCave(){ensureOutdoor3D();sceneMode="world";player.x=returnPoint.x+65;player.y=returnPoint.y;camera.x=0;camera.y=0;showMessage("离开水帘洞，回到花果山！");}
 function openGodDialog(god){activeDialog=god;dialogLine=0;document.getElementById("dialogName").textContent="土地公公";document.getElementById("dialogText").textContent=god.lines[0];document.getElementById("dialog").style.display="block";}
 document.getElementById("dialogNext").onclick=()=>{if(!activeDialog){document.getElementById("dialog").style.display="none";document.getElementById("dialogNext").textContent="继续";return;}dialogLine++;if(dialogLine>=activeDialog.lines.length){document.getElementById("dialogText").textContent="路上小心，大圣！";document.getElementById("dialogNext").textContent="知道了";activeDialog=null;return;}document.getElementById("dialogText").textContent=activeDialog.lines[dialogLine];};
 document.getElementById("dialogClose").onclick=()=>{document.getElementById("dialog").style.display="none";activeDialog=null;document.getElementById("dialogNext").textContent="继续";};
@@ -2221,7 +2220,8 @@ document.getElementById("continueBtn").onclick=()=>{
 document.getElementById("startBtn").onclick=()=>{
  heroName=document.getElementById("playerName").value.trim()||"齐天大圣";
  applyScreenScale();
- if(player.hp<=0){player.hp=player.maxHp;player.x=330;player.y=330;sceneMode="world";enemies.forEach(e=>e.alive=true);}
+ if(player.hp<=0){player.hp=player.maxHp;enemies.forEach(e=>e.alive=true);}
+ sceneMode="cave";player.x=CAVE.w*.5;player.y=CAVE.h*.55;caveCamX=Math.max(0,player.x-W*.5);caveCamY=Math.max(0,player.y-H*.5);camera.x=0;camera.y=0;
  started=true;document.getElementById("start").style.display="none";
  saveProgress(false);
  showMessage(heroName+"，冒险开始！祝你一路顺利！");
