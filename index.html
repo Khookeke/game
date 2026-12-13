@@ -814,8 +814,9 @@ function syncFirstPersonSettlements(){
 }
 
 function renderFirstPersonWorld(){
- if(!fpRenderer||!fpScene||!fpCamera)return;
  const world=sceneMode==="world";
+ if(world&&!fpRenderer&&window.THREE)ensureOutdoor3D();
+ if(!fpRenderer||!fpScene||!fpCamera){if(world){fpCanvas.style.display="none";canvas.style.display="block";hero3dCanvas.style.display="block";}return;}
  fpCanvas.style.display=world?"block":"none";
  canvas.style.display=world?"none":"block";
  hero3dCanvas.style.display=world?"none":"block";
@@ -2075,7 +2076,7 @@ function drawSkyAtmosphere(){
 
 function render(){
  renderFirstPersonWorld();
- if(sceneMode==="world")return;
+ if(sceneMode==="world"&&fpRenderer)return;
  ctx.clearRect(0,0,W,H);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(VIEW_ZOOM,VIEW_ZOOM);ctx.translate(-W/2,-H/2);
  ctx.save();ctx.translate(W/2,H/2);ctx.scale(player.flyingTime>0?.68:1,player.flyingTime>0?.68:1);ctx.translate(-W/2,-H/2);
