@@ -1254,7 +1254,7 @@ function updateEnemies(dt){
     }
    }
    e.attack=Math.max(0,e.attack-dt);e.attackAnim=e.attackAnim||0;
-  if(player.hp<=0){player.hp=0;showMessage("大圣暂时休息了！点击开始重新冒险");started=false;document.getElementById("start").style.display="flex";document.querySelector("#start h1").textContent="冒险暂时结束";document.getElementById("startBtn").textContent="重新开始";break;}
+  if(player.hp<=0){player.hp=0;player.hp=player.maxHp;player.x=CAVE.w*.5;player.y=CAVE.h*.55;sceneMode="cave";caveCamX=Math.max(0,player.x-W*.5);caveCamY=Math.max(0,player.y-H*.5);player.invincible=1800;showMessage("大圣恢复了精神，已回到水帘洞！");saveProgress(false);break;}
  }
 }
 function update(dt){
@@ -2214,6 +2214,14 @@ document.getElementById("playerName").addEventListener("input",e=>{heroName=e.ta
 let hasSavedProgress=false;try{hasSavedProgress=!!localStorage.getItem(SAVE_KEY);}catch(_){hasSavedProgress=false;}
 if(hasSavedProgress){try{const old=JSON.parse(localStorage.getItem(SAVE_KEY));document.getElementById("playerName").value=old.name||"";}catch(_){}}
 updateSavePreview();
+// 取消标题页：进入网页后自动读取本机存档；没有存档则从水帘洞开始。
+ensureWorldSetup();
+const autoRestored=restoreProgress();
+if(!autoRestored){heroName="齐天大圣";sceneMode="cave";player.x=CAVE.w*.5;player.y=CAVE.h*.55;player.hp=player.maxHp;caveCamX=Math.max(0,player.x-W*.5);caveCamY=Math.max(0,player.y-H*.5);camera.x=0;camera.y=0;}
+applyScreenScale();
+started=true;
+document.getElementById("start").style.display="none";
+updateUI();
 document.getElementById("continueBtn").onclick=()=>{
  ensureWorldSetup();
  if(!restoreProgress()){showMessage("没有找到可继续的存档");return;}
