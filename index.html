@@ -512,7 +512,8 @@ function setup(){
  }});
 
 }
-setup();
+let worldSetupDone=false;
+function ensureWorldSetup(){if(!worldSetupDone){setup();worldSetupDone=true;}}
 
 /* 第一人称 3D 世界：本批先覆盖室外地图，洞府场景暂时保留原有视图 */
 let fpRenderer=null,fpScene=null,fpCamera=null,fpSun=null,fpMoon=null,fpClouds=[],fpSettlementMeshes=[],fpSettlementBuildings=[],fpEnemyMeshes=[],fpStaff=null,fpCombatEffects=[],fpGroundGroup=null,fpWeatherPoints=null,fpWeatherPositions=null,fpWeatherMaterial=null,fpGroundMats=[],fpWaterRipples=[],fpWaterSurfaces=[],fpBubbles=[],fpSwimRings=[],fpSeaDecor=[],fpFishGroups=[],fpChestMeshes=[];
@@ -2214,12 +2215,14 @@ let hasSavedProgress=false;try{hasSavedProgress=!!localStorage.getItem(SAVE_KEY)
 if(hasSavedProgress){try{const old=JSON.parse(localStorage.getItem(SAVE_KEY));document.getElementById("playerName").value=old.name||"";}catch(_){}}
 updateSavePreview();
 document.getElementById("continueBtn").onclick=()=>{
+ ensureWorldSetup();
  if(!restoreProgress()){showMessage("没有找到可继续的存档");return;}
  heroName=document.getElementById("playerName").value.trim()||heroName;
  started=true;document.getElementById("start").style.display="none";
  showMessage("欢迎回来，"+heroName+"！已回到上次保存的位置。");
 };
 document.getElementById("startBtn").onclick=()=>{
+ ensureWorldSetup();
  heroName=document.getElementById("playerName").value.trim()||"齐天大圣";
  applyScreenScale();
  if(player.hp<=0){player.hp=player.maxHp;enemies.forEach(e=>e.alive=true);}
