@@ -200,23 +200,9 @@ body{background:#14251b;color:#fff}
 </div>
 
 <div id="skillBanner">这帮孙子吃我一棒</div>
-<div id="start">
- <div id="startBox">
-  <div class="start-art"><div class="ink-sun"></div><div class="ink-cloud cloud-a"></div><div class="ink-cloud cloud-b"></div><div class="hero-mark">齐天<br>大圣</div><div class="start-caption">云海翻涌 · 大圣归来</div></div>
-  <h1>西游世界：齐天大圣</h1>
-  <p class="small">踏云海、闯妖窟、寻宝物。每一次冒险都从这里继续。</p>
-  <label class="start-label" for="playerName">角色名字</label>
-  <input id="playerName" maxlength="14" placeholder="给孙悟空起个名字" autocomplete="nickname">
-  <label class="start-label" for="screenScale">屏幕大小</label>
-  <select id="screenScale"><option value="0.82">标准视野</option><option value="0.72">画面缩小</option><option value="0.92">画面放大</option></select>
-  <div class="save-preview" id="savePreview"><div class="save-preview-icon">💾</div><div class="save-preview-text"><strong id="saveTitle">本机冒险存档</strong><span id="saveDetail">尚未发现存档 · 开始游戏后自动保存</span></div><span class="save-dot" id="saveDot"></span></div>
-  <div class="start-actions"><button id="startBtn">⚔️ 开始新冒险</button><button id="continueBtn" class="secondary-start">▶ 继续上次</button></div>
-  <p class="small save-note" id="saveHint">存档只保存在这台设备的浏览器中，不会上传到云端。</p>
- </div>
-</div>
-
-<script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js";
+window.THREE = THREE;
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
 const hero3dCanvas=document.getElementById("hero3d");
@@ -226,7 +212,7 @@ function makeHero3D(){
  try{
   hero3dRenderer=new THREE.WebGLRenderer({canvas:hero3dCanvas,alpha:true,antialias:true});
   hero3dRenderer.setPixelRatio(Math.min(devicePixelRatio,1.6));hero3dRenderer.setSize(innerWidth,innerHeight);
-  hero3dRenderer.outputEncoding=THREE.sRGBEncoding;hero3dRenderer.shadowMap.enabled=true;
+  hero3dRenderer.outputColorSpace=THREE.SRGBColorSpace;hero3dRenderer.shadowMap.enabled=true;
   hero3dScene=new THREE.Scene();hero3dCamera=new THREE.OrthographicCamera(-innerWidth/2,innerWidth/2,innerHeight/2,-innerHeight/2,.1,500);hero3dCamera.position.set(0,0,100);hero3dCamera.lookAt(0,0,0);
   hero3dScene.add(new THREE.HemisphereLight(0xddeeff,0x45301b,2.1));
   const key=new THREE.DirectionalLight(0xffe0a0,2.5);key.position.set(-35,60,55);hero3dScene.add(key);
@@ -524,7 +510,7 @@ function initFirstPersonWorld(){
  try{
   fpRenderer=new THREE.WebGLRenderer({canvas:fpCanvas,antialias:false,alpha:false,powerPreference:"low-power"});
   fpRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));fpRenderer.setSize(innerWidth,innerHeight);
-  fpRenderer.outputEncoding=THREE.sRGBEncoding;
+  fpRenderer.outputColorSpace=THREE.SRGBColorSpace;
   fpScene=new THREE.Scene();fpScene.background=new THREE.Color(0x69b9e9);fpScene.fog=new THREE.FogExp2(0x9acde0,.00072);
   fpCamera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,6500);
   fpCamera.position.set(player.x,18,-player.y);fpScene.add(fpCamera);
@@ -2206,14 +2192,10 @@ function restoreProgress(){
  }catch(err){return false;}
 }
 function applyScreenScale(){
- const v=Number(document.getElementById("screenScale")?.value||"0.82");
- document.documentElement.style.setProperty("--screen-zoom",String(Math.max(.68,Math.min(.98,v))));
+ // No title screen: use the tablet-friendly default control scale.
+ document.documentElement.style.setProperty("--screen-zoom","0.82");
 }
 
-document.getElementById("screenScale").addEventListener("change",applyScreenScale);
-document.getElementById("playerName").addEventListener("input",e=>{heroName=e.target.value.trim()||"齐天大圣";});
-let hasSavedProgress=false;try{hasSavedProgress=!!localStorage.getItem(SAVE_KEY);}catch(_){hasSavedProgress=false;}
-if(hasSavedProgress){try{const old=JSON.parse(localStorage.getItem(SAVE_KEY));document.getElementById("playerName").value=old.name||"";}catch(_){}}
 updateSavePreview();
 // 取消标题页：进入网页后自动读取本机存档；没有存档则从水帘洞开始。
 ensureWorldSetup();
@@ -2221,25 +2203,7 @@ const autoRestored=restoreProgress();
 if(!autoRestored){heroName="齐天大圣";sceneMode="cave";player.x=CAVE.w*.5;player.y=CAVE.h*.55;player.hp=player.maxHp;caveCamX=Math.max(0,player.x-W*.5);caveCamY=Math.max(0,player.y-H*.5);camera.x=0;camera.y=0;}
 applyScreenScale();
 started=true;
-document.getElementById("start").style.display="none";
 updateUI();
-document.getElementById("continueBtn").onclick=()=>{
- ensureWorldSetup();
- if(!restoreProgress()){showMessage("没有找到可继续的存档");return;}
- heroName=document.getElementById("playerName").value.trim()||heroName;
- started=true;document.getElementById("start").style.display="none";
- showMessage("欢迎回来，"+heroName+"！已回到上次保存的位置。");
-};
-document.getElementById("startBtn").onclick=()=>{
- ensureWorldSetup();
- heroName=document.getElementById("playerName").value.trim()||"齐天大圣";
- applyScreenScale();
- if(player.hp<=0){player.hp=player.maxHp;enemies.forEach(e=>e.alive=true);}
- sceneMode="cave";player.x=CAVE.w*.5;player.y=CAVE.h*.55;caveCamX=Math.max(0,player.x-W*.5);caveCamY=Math.max(0,player.y-H*.5);camera.x=0;camera.y=0;
- started=true;document.getElementById("start").style.display="none";
- saveProgress(false);
- showMessage(heroName+"，冒险开始！祝你一路顺利！");
-};
 
 updateUI();
 
@@ -2291,7 +2255,7 @@ function initArtifact3D(){
  try{
   artifact3dRenderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
   artifact3dRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
-  artifact3dRenderer.outputEncoding=THREE.sRGBEncoding;
+  artifact3dRenderer.outputColorSpace=THREE.SRGBColorSpace;
   artifact3dScene=new THREE.Scene();
   artifact3dCamera=new THREE.PerspectiveCamera(34,1,.1,100);
   artifact3dCamera.position.set(4.2,3.1,6.5);artifact3dCamera.lookAt(0,.1,0);
