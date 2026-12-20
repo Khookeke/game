@@ -86,7 +86,7 @@ try{
   flash=Math.max(0,flash-dt*2.6);if(Math.random()>.994){flash=1;key.intensity=5}else key.intensity=2.3+flash*3.5;
   camera.position.set(Math.sin(t*.17)*2,ph>=5?18+Math.sin(t*.2):13+Math.sin(t*.2),ph>=6?48:43);camera.lookAt(ph>=5?0:0,ph>=5?12:7,0);
   renderer.render(scene,camera);
-  if(t>51){start=now-0;/*序章停留在万棒落下场面*/} 
+  // 序章结束后停留在万棒落下的最终场面，不自动重播。
  }
  renderer.setAnimationLoop(animate);hint.hidden=true;
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35))});
