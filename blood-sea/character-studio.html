@@ -16,7 +16,7 @@
 <div class="field"><label>动作气质</label><select id="pose"><option>沉稳待机</option><option>威严站姿</option><option>警戒持械</option><option>腾空飞行</option><option>战斗准备</option><option>灵动轻捷</option></select></div>
 <div class="field"><label>面部细节要求</label><select id="face"><option>悟空：明显猴类面部、灵动笑容</option><option>二郎神：成熟英武、第三眼</option><option>天兵：严肃年轻面容</option><option>天将：成熟威严面容</option><option>四大天王：各自不同面相</option><option>不适用（场景物件）</option></select></div>
 <div class="field"><label>其他要求（可写发型、纹饰、武器细节等）</label><textarea id="extra" placeholder="例如：悟空的猴耳清晰、眼神桀骜，嘴角带自然笑意，红披风分层飘动……"></textarea></div>
-<button id="copy">复制这份造型设定</button><button id="reset">恢复当前角色默认值</button>
+<div class="field"><label>说话示范文本</label><input id="speechText" value="俺老孙来也！" style="width:100%;background:#0a1118;color:#f4e3c3;border:1px solid #685538;border-radius:8px;padding:9px"></div><button id="speak">播放说话示范</button><button id="copy">复制这份造型设定</button><button id="reset">恢复当前角色默认值</button>
 <div class="field"><label>生成的设定文本</label><textarea id="output" readonly></textarea></div>
 <p class="note">说明：这里的颜色、比例和文字要求会组成角色设定单。预览是可旋转的简化实体模型，不代表最终精细角色资产。角色眼睛眨动为预览动画；真实表情、毛发、盔甲纹理、骨骼和武器动作要在正式模型阶段完成。</p>
 </section></div>
@@ -25,25 +25,106 @@ let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/bui
 const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(0,2.4,8.8);scene.add(new THREE.HemisphereLight(0xcce7ff,0x35281c,2));const key=new THREE.DirectionalLight(0xffdfac,3);key.position.set(4,7,5);scene.add(key);const rim=new THREE.DirectionalLight(0x739bd1,2);rim.position.set(-5,4,-4);scene.add(rim);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(3,48),new THREE.MeshStandardMaterial({color:0x26353a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.7;scene.add(floor);
-let actor=new THREE.Group(),yaw=0,pitch=0,drag=null,blink=0,nextBlink=2.5,clock=0;scene.add(actor);let eyes=[];
+let actor=new THREE.Group(),yaw=0,pitch=0,drag=null,blink=0,nextBlink=2.5,clock=0,rig={},faceRig={};scene.add(actor);let eyes=[];
 const el=id=>document.getElementById(id);
 function material(color,metal=.2,rough=.45){return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough})}
 function addMesh(g,geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m}
-function rebuild(){while(actor.children.length){const c=actor.children.pop();c.geometry?.dispose();if(c.material?.dispose)c.material.dispose()}eyes=[];const kind=el('who').value,armor=material(el('armor').value,.7,.3),cape=material(el('cape').value,.2,.55),skin=material(el('skin').value,.05,.8),weapon=material(el('weapon').value,.75,.25);
-if(kind==='furnace'||kind==='mountain'){const base=kind==='furnace'?armor:material('#486e48');addMesh(actor,new THREE.CylinderGeometry(1.15,1.35,2.2,12),base,0,-.25,0);addMesh(actor,new THREE.CylinderGeometry(.9,1.1,.35,12),weapon,0,.95,0);for(let i=0;i<8;i++){const p=addMesh(actor,new THREE.SphereGeometry(.22,9,7),kind==='furnace'?cape:material(i%2?'#6d9954':'#355d45'),Math.cos(i*Math.PI/4)*1.15,.1,Math.sin(i*Math.PI/4)*1.15,1,2,1)}addMesh(actor,new THREE.ConeGeometry(.8,.9,10),weapon,0,1.55,0)}
-else{const body=addMesh(actor,new THREE.CylinderGeometry(.48,.48,1.8,12),armor,0,.05,0,1,1,1);addMesh(actor,new THREE.SphereGeometry(.43,16,12),skin,0,1.15,0,1,1.12,.9);
-addMesh(actor,new THREE.BoxGeometry(1.15,.22,.62),armor,0,.58,0);
-for(const side of [-1,1]){addMesh(actor,new THREE.SphereGeometry(.12,10,8),skin,side*.47,1.2,0,1,1.2,.55);const eye=addMesh(actor,new THREE.SphereGeometry(.075,10,8),material('#17120f'),side*.16,1.28,.37,1,1,1);eyes.push(eye);addMesh(actor,new THREE.SphereGeometry(.11,10,8),material('#eee1c8'),side*.16,1.28,.34,1.4,1.1,.4);const arm=addMesh(actor,new THREE.CylinderGeometry(.13,.13,.9,8),armor,side*.67,.2,0,1,1,1);arm.rotation.z=side*.22;const leg=addMesh(actor,new THREE.CylinderGeometry(.16,.16,1,8),armor,side*.24,-.85,0);leg.rotation.z=side*.05}
-if(kind==='wukong'){for(const side of [-1,1])addMesh(actor,new THREE.SphereGeometry(.2,12,9),skin,side*.55,1.23,0,1,.8,.55);addMesh(actor,new THREE.SphereGeometry(.23,12,8),skin,0,1.04,.36,1,.7,.75);const smileCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.2,.98,.56),new THREE.Vector3(-.1,.91,.61),new THREE.Vector3(0,.9,.62),new THREE.Vector3(.1,.91,.61),new THREE.Vector3(.2,.98,.56)]);addMesh(actor,new THREE.TubeGeometry(smileCurve,12,.025,6,false),material('#382017'),0,0,0);addMesh(actor,new THREE.TorusGeometry(.34,.07,8,24),cape,0,1.62,0);addMesh(actor,new THREE.ConeGeometry(.15,.45,8),weapon,0,1.75,0)}
-if(kind==='erlang'){addMesh(actor,new THREE.CapsuleGeometry(.055,.16,3,6),weapon,0,1.48,.4);addMesh(actor,new THREE.CylinderGeometry(.035,.035,2.5,8),weapon,.9,.15,0);addMesh(actor,new THREE.ConeGeometry(.13,.45,8),weapon,.9,1.55,0)}
-if(kind.startsWith('king')){addMesh(actor,new THREE.BoxGeometry(.6,.3,.18),cape,0,1.55,0);addMesh(actor,new THREE.SphereGeometry(.2,10,8),weapon,0,1.72,0)}
-const back=addMesh(actor,new THREE.ConeGeometry(.62,1.5,8),cape,0,.2,-.42,1,.9,.18);back.rotation.x=-.12;
-const staff=addMesh(actor,new THREE.CylinderGeometry(.055,.055,2.6,10),weapon,kind==='wukong'?.95:.9,.25,.05);staff.rotation.z=.14;
+function rebuild(){
+ while(actor.children.length){const c=actor.children.pop();c.traverse?.(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
+ eyes=[];rig={};faceRig={};const kind=el('who').value,armor=material(el('armor').value,.78,.28),cape=material(el('cape').value,.18,.58),skin=material(el('skin').value,.05,.82),gold=material(el('weapon').value,.82,.22),dark=material('#241a16'),ivory=material('#eadcc3'),hair=material(kind==='wukong'?'#3a2419':'#171923',.05,.72),trim=material('#e7c77e',.72,.28);
+ const add=(g,geo,mat,x,y,z,sx=1,sy=1,sz=1)=>addMesh(g,geo,mat,x,y,z,sx,sy,sz);
+ const curve=(g,pts,r,mat)=>add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),24,r,7,false),mat,0,0,0);
+ if(kind==='furnace'||kind==='mountain'){
+  const isF=kind==='furnace',base=material(isF?'#7c3022':'#526e42',.55,.48);
+  add(actor,new THREE.CylinderGeometry(1.15,1.38,2.25,24),base,0,-.2,0);
+  for(let i=0;i<12;i++){let a=i*Math.PI/6;add(actor,new THREE.TorusGeometry(1.12-i*.012,.035,6,48),gold,0,-.95+i*.17,0).position.set(0,-.95+i*.17,0)}
+  add(actor,new THREE.CylinderGeometry(.94,1.13,.22,24),gold,0,.95,0);
+  add(actor,new THREE.ConeGeometry(.78,.7,16),base,0,1.38,0);
+  for(let i=0;i<8;i++){let a=i*Math.PI/4;add(actor,new THREE.SphereGeometry(.18,10,8),isF?cape:material(i%2?'#6d9954':'#355d45'),Math.cos(a)*1.15,.12,Math.sin(a)*1.15,1,1.8,1)}
+ } else {
+  const root=new THREE.Group();actor.add(root);rig.root=root;
+  // 躯干：内衬、胸甲、腹甲分层
+  add(root,new THREE.CylinderGeometry(.43,.5,1.42,20),dark,0,.02,0);
+  add(root,new THREE.CylinderGeometry(.49,.55,.92,20),armor,0,.25,.015,1,1,.88);
+  for(let row=0;row<3;row++)for(let col=0;col<5;col++){
+   const p=add(root,new THREE.BoxGeometry(.17,.19,.045),row===1?gold:trim,(col-2)*.18,.52-row*.22,.43);
+   p.rotation.z=(col-2)*-.055;
+  }
+  // 肩甲、护臂、腰带与裙甲
+  for(const s of [-1,1]){
+   const pa=add(root,new THREE.SphereGeometry(.29,16,12),armor,s*.58,.56,0,1.25,.8,1.15);
+   add(root,new THREE.TorusGeometry(.22,.035,7,20),gold,s*.58,.58,.01).rotation.y=Math.PI/2;
+   add(root,new THREE.CylinderGeometry(.13,.17,.64,12),armor,s*.68,.02,0,1,1,1);
+   add(root,new THREE.TorusGeometry(.15,.025,6,18),gold,s*.68,-.2,0).rotation.x=Math.PI/2;
+   add(root,new THREE.CylinderGeometry(.16,.2,.78,12),armor,s*.24,-.94,0);
+   add(root,new THREE.BoxGeometry(.34,.16,.42),dark,s*.24,-1.38,.04);
+   for(let j=0;j<3;j++){const plate=add(root,new THREE.BoxGeometry(.22,.34,.08),j===1?cape:armor,s*(.32+j*.09),-.62,.32);plate.rotation.z=s*(.1+j*.12)}
+  }
+  add(root,new THREE.BoxGeometry(1.05,.13,.62),gold,0,-.48,0);
+  add(root,new THREE.BoxGeometry(.23,.23,.09),trim,0,-.48,.34);
+  // 头颈与面部结构
+  add(root,new THREE.CylinderGeometry(.16,.19,.24,12),skin,0,.82,0);
+  const head=new THREE.Group();head.position.set(0,1.23,.015);root.add(head);rig.head=head;
+  add(head,new THREE.SphereGeometry(.39,24,20),skin,0,0,0,1,.99,.88);
+  add(head,new THREE.SphereGeometry(.29,18,14),skin,0,-.12,.2,1,.72,.7);
+  for(const s of [-1,1]){
+   add(head,new THREE.SphereGeometry(.105,14,10),ivory,s*.155,.055,.315,1.25,.72,.35);
+   const pupil=add(head,new THREE.SphereGeometry(.052,12,10),dark,s*.155,.055,.35,1,.9,.5);eyes.push(pupil);
+   add(head,new THREE.SphereGeometry(.025,8,8),ivory,s*.14,.075,.375,.7,.7,.4);
+   const brow=add(head,new THREE.CapsuleGeometry(.035,.16,3,7),hair,s*.16,.18,.32);brow.rotation.z=s*.18;
+   add(head,new THREE.SphereGeometry(.09,12,8),skin,s*.37,-.02,0,1,1.2,.65);
+  }
+  add(head,new THREE.SphereGeometry(.055,10,8),dark,0,-.02,.39,1,.65,.65);
+  faceRig.mouth=add(head,new THREE.SphereGeometry(.105,14,10),dark,0,-.23,.36,1,.18,.35);
+  faceRig.muzzle=add(head,new THREE.SphereGeometry(.16,14,10),skin,0,-.17,.31,1,.55,.55);
+  // 发丝：多束曲线发束，发冠和后发
+  for(let i=0;i<18;i++){const a=i*Math.PI*2/18;curve(head,[[Math.cos(a)*.3,.24,Math.sin(a)*.25],[Math.cos(a)*.43,.02,Math.sin(a)*.35],[Math.cos(a)*.38,-.22,Math.sin(a)*.34]],.025,hair)}
+  for(let i=0;i<9;i++){const x=(i-4)*.055;curve(head,[[x,.28,.02],[x*1.2,.48,.02],[x*1.5,.57,.01]],.022,hair)}
+  // 悟空专属猴耳、口鼻与凤翅紫金冠；二郎神第三眼与发束
+  if(kind==='wukong'){
+   for(const s of [-1,1]){add(head,new THREE.SphereGeometry(.19,14,10),skin,s*.49,.04,0,1.1,1.3,.48);add(head,new THREE.SphereGeometry(.1,10,8),dark,s*.51,.04,.04,1,.9,.35)}
+   add(head,new THREE.SphereGeometry(.19,14,10),skin,0,-.15,.42,1.1,.72,.72);
+   add(head,new THREE.TorusGeometry(.34,.065,9,28),gold,0,.37,0);
+   for(const s of [-1,1]){const plume=add(head,new THREE.ConeGeometry(.07,.56,9),gold,s*.31,.61,0);plume.rotation.z=-s*.58}
+  } else if(kind==='erlang'){
+   add(head,new THREE.SphereGeometry(.07,12,10),gold,0,.24,.35,1,.9,.5);
+   add(head,new THREE.CapsuleGeometry(.025,.36,3,7),hair,.0,.48,-.12);
+   add(head,new THREE.TorusGeometry(.31,.045,8,24),gold,0,.35,0);
+  } else {
+   add(head,new THREE.CylinderGeometry(.27,.34,.22,12),gold,0,.39,0);
+   add(head,new THREE.ConeGeometry(.24,.22,12),trim,0,.59,0);
+  }
+  // 披风由多片重叠布片构成，动画时摆动
+  const cloth=new THREE.Group();cloth.position.set(0,.54,-.32);root.add(cloth);rig.cloth=cloth;
+  for(let i=0;i<7;i++){const flap=add(cloth,new THREE.BoxGeometry(.2,1.05,.045),cape,(i-3)*.16,-.55,-.02);flap.rotation.z=(i-3)*.055}
+  // 武器按角色区分轮廓
+  const staff=new THREE.Group();staff.position.set(kind==='wukong'?.91:.92,.05,.04);staff.rotation.z=.12;root.add(staff);rig.weapon=staff;
+  add(staff,new THREE.CylinderGeometry(.045,.045,2.55,12),gold,0,.35,0);
+  for(const y of [-.83,1.52]){add(staff,new THREE.CylinderGeometry(.09,.09,.16,12),trim,0,y,0);add(staff,new THREE.SphereGeometry(.09,10,8),cape,0,y+.1,0)}
+  if(kind==='erlang'){add(staff,new THREE.ConeGeometry(.14,.58,8),gold,0,1.92,0);add(staff,new THREE.ConeGeometry(.1,.45,8),gold,0,1.45,0)}
+  // 可转动关节组，形成基础骨骼层级
+  for(const s of [-1,1]){
+   const arm=new THREE.Group();arm.position.set(s*.59,.48,0);root.add(arm);rig['arm'+s]=arm;
+   add(arm,new THREE.CylinderGeometry(.12,.15,.58,12),armor,0,-.3,0);
+   add(arm,new THREE.SphereGeometry(.15,12,10),gold,0,-.62,0);
+   const fore=new THREE.Group();fore.position.set(0,-.63,0);arm.add(fore);rig['fore'+s]=fore;
+   add(fore,new THREE.CylinderGeometry(.11,.13,.53,12),armor,0,-.25,0);
+   const leg=new THREE.Group();leg.position.set(s*.23,-.68,0);root.add(leg);rig['leg'+s]=leg;
+   add(leg,new THREE.CylinderGeometry(.16,.18,.62,12),armor,0,-.31,0);
+   add(leg,new THREE.BoxGeometry(.3,.17,.43),dark,0,-.66,.1);
+  }
+  // 角色辨识装饰：天兵/天将/四大天王分别加肩旗、冠饰和法器符号
+  if(kind.startsWith('king')){add(root,new THREE.BoxGeometry(.16,.62,.08),gold,0,1.2,-.45);add(root,new THREE.TorusGeometry(.42,.045,8,24),trim,0,1.66,0)}
+  if(kind==='general'){add(root,new THREE.BoxGeometry(.13,.62,.06),cape,-.72,.72,-.15);add(root,new THREE.BoxGeometry(.13,.62,.06),cape,.72,.72,-.15)}
+  if(kind==='soldier'){add(root,new THREE.ConeGeometry(.18,.42,8),gold,0,1.72,0)}
+ }
+ actor.scale.setScalar(Number(el('scale').value));actor.rotation.y=yaw;
 }
-const scale=Number(el('scale').value);actor.scale.setScalar(scale);actor.rotation.y=yaw}
+
 function update(){el('scaleval').textContent=Number(el('scale').value).toFixed(2);const names={wukong:'孙悟空',erlang:'二郎神',soldier:'天兵',general:'天将',king1:'增长天王',king2:'广目天王',king3:'多闻天王',king4:'持国天王',furnace:'丹炉',mountain:'花果山'};el('output').value=JSON.stringify({角色:names[el('who').value],盔甲主色:el('armor').value,披风装饰色:el('cape').value,面部材质色:el('skin').value,武器核心色:el('weapon').value,身形比例:el('scale').value,头部造型:el('head').value,服装纹样:el('pattern').value,武器道具:el('gear').value,动作气质:el('pose').value,面部细节:el('face').value,其他要求:el('extra').value},null,2)}
 document.querySelectorAll('select,input,textarea').forEach(e=>e.addEventListener('input',()=>{rebuild();update()}));el('copy').onclick=async()=>{update();try{await navigator.clipboard.writeText(el('output').value);el('copy').textContent='已复制，可以发回对话'}catch(e){el('output').focus();el('output').select()}};el('reset').onclick=()=>{const w=el('who').value;const presets={wukong:['#c99a37','#a52d24','#9a6849','#e4c16a'],erlang:['#9baec4','#253f72','#c99a79','#d9e6f5'],soldier:['#a9a59a','#536579','#c18e6b','#b9c7d8'],general:['#b58d4a','#6a2530','#c28f70','#e8c779'],king1:['#b58d4a','#315a9a','#b98768','#e7d38b'],king2:['#b58d4a','#286c56','#b98768','#e7d38b'],king3:['#b58d4a','#7b2e2b','#b98768','#e7d38b'],king4:['#b58d4a','#5a3e83','#b98768','#e7d38b'],furnace:['#a33a24','#e5a33a','#6e3326','#e7bd63'],mountain:['#53764a','#8cb9d5','#8b9a75','#c4d6a2']};[el('armor'),el('cape'),el('skin'),el('weapon')].forEach((e,i)=>e.value=presets[w][i]);rebuild();update()};
-el('who').dispatchEvent(new Event('input'));function animate(){requestAnimationFrame(animate);clock+=.016;if(clock>nextBlink){blink=.14;nextBlink=clock+2.4+Math.random()*3}if(blink>0){blink-=.016;eyes.forEach(e=>e.scale.y=.08)}else eyes.forEach(e=>e.scale.y=1);actor.rotation.y=yaw+Math.sin(clock*.5)*.02;renderer.render(scene,camera)}animate();
+el('who').dispatchEvent(new Event('input'));function animate(){requestAnimationFrame(animate);clock+=.016;if(rig.root){rig.root.position.y=Math.sin(clock*2.2)*.018;if(rig.head)rig.head.rotation.y=Math.sin(clock*.65)*.035;if(rig.cloth){rig.cloth.rotation.x=Math.sin(clock*2.4)*.055;rig.cloth.rotation.z=Math.sin(clock*1.7)*.035}for(const s of [-1,1]){if(rig.arm&&rig["arm"+s])rig["arm"+s].rotation.z=Math.sin(clock*1.4+s)*.025;if(rig["leg"+s])rig["leg"+s].rotation.z=Math.sin(clock*1.1+s)*.012}}if(clock>nextBlink){blink=.14;nextBlink=clock+2.4+Math.random()*3}if(blink>0){blink-=.016;eyes.forEach(e=>e.scale.y=.08)}else eyes.forEach(e=>e.scale.y=1);actor.rotation.y=yaw+Math.sin(clock*.5)*.02;renderer.render(scene,camera)}animate();
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.01;pitch=Math.max(-.4,Math.min(.4,pitch+(e.clientY-drag.y)*.004));actor.rotation.x=pitch;drag={x:e.clientX,y:e.clientY}});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('wheel',e=>{camera.position.z=Math.max(5,Math.min(14,camera.position.z+e.deltaY*.01));camera.updateProjectionMatrix()},{passive:true});
+el('speak').onclick=()=>{const text=el('speechText').value.trim();if(!text)return;if(!('speechSynthesis' in window)){el('speak').textContent='此浏览器不支持语音';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=.88;u.pitch=el('who').value==='wukong'?1.05:.9;speechSynthesis.speak(u);el('speak').textContent='正在播放…';u.onend=()=>el('speak').textContent='播放说话示范'};
 addEventListener('resize',()=>{renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix()});
 </script></body></html>
