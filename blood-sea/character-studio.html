@@ -77,7 +77,7 @@ function rebuild(){
   add(head,new THREE.SphereGeometry(.29,18,14),skin,0,-.12,.2,1,.72,.7);
   for(const s of [-1,1]){
    add(head,new THREE.SphereGeometry(.105,14,10),ivory,s*.155,.055,.315,1.25,.72,.35);
-   const pupil=add(head,new THREE.SphereGeometry(.052,12,10),dark,s*.155,.055,.35,1,.9,.5);eyes.push(pupil);
+   const pupil=add(head,new THREE.SphereGeometry(.052,12,10),dark,s*.155,.055,.35,1,.9,.5);eyes.push(pupil);const lid=add(head,new THREE.SphereGeometry(.115,12,8),skin,s*.155,.12,.37,1.25,.22,.3);lids.push(lid);
    add(head,new THREE.SphereGeometry(.025,8,8),ivory,s*.14,.075,.375,.7,.7,.4);
    const brow=add(head,new THREE.CylinderGeometry(.035,.035,.23,8),hair,s*.16,.18,.32);brow.rotation.z=s*.18;
    add(head,new THREE.SphereGeometry(.09,12,8),skin,s*.37,-.02,0,1,1.2,.65);
@@ -96,6 +96,17 @@ function rebuild(){
   for(let i=0;i<9;i++){const x=(i-4)*.055;curve(head,[[x,.28,.02],[x*1.2,.48,.02],[x*1.5,.57,.01]],.022,hair)}
   // 悟空专属猴耳、口鼻与凤翅紫金冠；二郎神第三眼与发束
   if(kind==='wukong'){
+   // 猴面鼻孔、颊毛、口鼻褶皱与牙齿
+   for(const side of [-1,1]){
+    add(head,new THREE.SphereGeometry(.026,8,6),dark,side*.055,-.055,.49,.8,.7,.4);
+    const cheek=add(head,new THREE.ConeGeometry(.055,.28,6),hair,side*.28,-.12,.27);cheek.rotation.z=side*.7;
+    for(let k=0;k<3;k++){const wrinkle=add(head,new THREE.TorusGeometry(.075+k*.018,.006,4,16,Math.PI),material('#694938'),side*.11,-.16-k*.025,.445);wrinkle.rotation.z=Math.PI}
+    add(head,new THREE.BoxGeometry(.065,.075,.025),ivory,side*.065,-.27,.49);
+   }
+   for(const side of [-1,1])for(let k=0;k<6;k++){
+    const tuft=add(head,new THREE.ConeGeometry(.012,.18+Math.random()*.12,5),hair,side*(.32+Math.random()*.1),-.02-k*.045,.22+Math.random()*.08);
+    tuft.rotation.z=side*(.5+Math.random()*.4);
+   }
    for(const s of [-1,1]){add(head,new THREE.SphereGeometry(.19,14,10),skin,s*.49,.04,0,1.1,1.3,.48);add(head,new THREE.SphereGeometry(.1,10,8),dark,s*.51,.04,.04,1,.9,.35)}
    add(head,new THREE.SphereGeometry(.19,14,10),skin,0,-.15,.42,1.1,.72,.72);
    add(head,new THREE.TorusGeometry(.34,.065,9,28),gold,0,.37,0);
@@ -148,6 +159,20 @@ function rebuild(){
    const leg=new THREE.Group();leg.position.set(s*.23,-.68,0);root.add(leg);rig['leg'+s]=leg;
    add(leg,new THREE.CylinderGeometry(.16,.18,.62,12),armor,0,-.31,0);
    add(leg,new THREE.BoxGeometry(.3,.17,.43),dark,0,-.66,.1);
+  }
+  // 手掌、手指关节与指甲；护臂增加叠片、铆钉和金属边
+  for(const side of [-1,1]){
+   add(root,new THREE.SphereGeometry(.15,12,10),skin,side*.77,-.38,.08,1,.9,.7);
+   for(let f=0;f<4;f++){
+    const fx=side*(.66+f*.075);
+    add(root,new THREE.CylinderGeometry(.032,.04,.19,8),skin,fx,-.53,.13);
+    add(root,new THREE.ConeGeometry(.024,.055,7),material('#d8c7ad'),fx,-.65,.15,1,1,.55);
+   }
+   add(root,new THREE.CylinderGeometry(.04,.05,.16,8),skin,side*.91,-.36,.14).rotation.z=side*.7;
+   for(let r=0;r<5;r++){
+    const plate=add(root,new THREE.BoxGeometry(.19,.095,.07),r%2?gold:armor,side*.68,.2-r*.085,.15);
+    plate.rotation.z=side*.1;add(root,new THREE.SphereGeometry(.022,8,6),trim,side*.68,.23-r*.085,.195);
+   }
   }
   // 角色辨识装饰：天兵/天将/四大天王分别加肩旗、冠饰和法器符号
   if(kind.startsWith('king')){add(root,new THREE.BoxGeometry(.16,.62,.08),gold,0,1.2,-.45);add(root,new THREE.TorusGeometry(.42,.045,8,24),trim,0,1.66,0)}
