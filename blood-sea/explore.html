@@ -38,6 +38,47 @@ const nightMoon=new THREE.Mesh(new THREE.SphereGeometry(5,16,12),new THREE.MeshB
 const dayGlow=new THREE.PointLight(0xffc783,1.8,420);scene.add(dayGlow);
 const waterRings=[];for(let i=0;i<18;i++){const ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.3,36),new THREE.MeshBasicMaterial({color:0xb7e2e6,transparent:true,opacity:.24,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(-80+(i%6)*28,-2.65,-160-Math.floor(i/6)*22);scene.add(ring);waterRings.push(ring)}
 
+
+// 花果山场景扩建第一批：分层山脊、峡谷、林下植被、花坡、瀑布水雾与可辨识建筑。
+const windTrees=[];
+function detailedTree(x,z,scale,style){
+ const g=new THREE.Group();g.position.set(x,-.8,z);g.scale.setScalar(scale);
+ const bark=mat(style===2?0x5a3d2c:0x493323,.96),leafA=mat([0x356b42,0x477d43,0x587f49][style%3]),leafB=mat([0x4d8a50,0x6b9850,0x3c735b][style%3]);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42,.85,7,9),bark);trunk.position.y=3.5;g.add(trunk);
+ for(let b=0;b<5;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.12,.24,3.5,6),bark);branch.position.set(Math.sin(b*1.25)*1.1,5+b%2,Math.cos(b*1.25)*1.1);branch.rotation.z=Math.sin(b*1.25)*.55;g.add(branch)}
+ for(let j=0;j<(style===1?4:7);j++){const crown=new THREE.Mesh(new THREE.SphereGeometry(2.5+(j%3)*.55,9,7),j%2?leafA:leafB);crown.position.set(Math.sin(j*2.4)*2.3,6+(j%3)*1.45,Math.cos(j*2.4)*2.2);crown.scale.y=1.2;g.add(crown)}
+ scene.add(g);windTrees.push(g);return g
+}
+for(let i=0;i<115;i++){const a=i*2.399,r=24+(i%17)*7.3;const x=Math.cos(a)*r,z=Math.sin(a)*r-12;if(Math.abs(x)<15&&z>-18&&z<18)continue;detailedTree(x,z,.72+(i%5)*.12,i%3)}
+// 高低不同的岩壁、天然石拱与山脊平台，形成可辨认的远近空间。
+for(let i=0;i<24;i++){const side=i%2?1:-1,z=-145+i*12;const cliff=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),i%3?rock:moss);cliff.position.set(side*(58+(i%4)*7),8+(i%5)*3,z);cliff.scale.set(13+(i%3)*4,18+(i%4)*5,12+(i%5)*3);scene.add(cliff)}
+const arch=new THREE.Group();arch.position.set(72,9,-62);scene.add(arch);
+for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(3.2,4.4,20,10),rock);pillar.position.set(side*12,0,0);arch.add(pillar)}
+const archTop=new THREE.Mesh(new THREE.TorusGeometry(12,3.1,10,32,Math.PI),moss);archTop.rotation.z=Math.PI;archTop.position.y=8;arch.add(archTop);
+// 草甸采用实例化草簇；花朵有多种花瓣颜色与高度。
+const meadowGeo=new THREE.ConeGeometry(.19,1.25,5),meadowMat=mat(0x71964b);
+const meadow=new THREE.InstancedMesh(meadowGeo,meadowMat,1250),dummyFlora=new THREE.Object3D();
+for(let i=0;i<1250;i++){const a=i*2.399,r=16+(i%37)*3.1;dummyFlora.position.set(Math.cos(a)*r,-.55,Math.sin(a)*r+5);dummyFlora.rotation.set(0,a,0);const h=.55+(i%6)*.13;dummyFlora.scale.set(.7,h,.7);dummyFlora.updateMatrix();meadow.setMatrixAt(i,dummyFlora.matrix)}scene.add(meadow);
+const flowerPatches=[];
+for(let i=0;i<190;i++){const g=new THREE.Group(),a=i*2.399,r=18+(i%28)*4.1;g.position.set(Math.cos(a)*r,-.55,Math.sin(a)*r+4);const palette=[0xf2d58a,0xe99aa7,0xa9c9ec,0xe7e0d2,0xb8a2e8];for(let p=0;p<5;p++){const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,.48,5),mat(0x426c39));stem.position.y=.24;g.add(stem);const bloom=new THREE.Mesh(new THREE.SphereGeometry(.18,7,6),mat(palette[(i+p)%palette.length]));bloom.scale.set(1,.48,1.35);bloom.position.set(Math.sin(p*1.25)*.22,.51,Math.cos(p*1.25)*.22);g.add(bloom)}scene.add(g);flowerPatches.push(g)}
+// 三层瀑布水幕、岩壁湿痕、跌水潭与水雾粒子。
+const falls=[];
+for(let i=0;i<3;i++){const sheet=new THREE.Mesh(new THREE.PlaneGeometry(12-i*2,25+i*5,8,24),new THREE.MeshBasicMaterial({color:i===1?0xb8e8f2:0x78c5df,transparent:true,opacity:.48,side:THREE.DoubleSide}));sheet.position.set(-5+i*10,11-i*2,-37-i*1.4);scene.add(sheet);falls.push(sheet)}
+const mistCount=170,mistPositions=new Float32Array(mistCount*3);
+for(let i=0;i<mistCount;i++){mistPositions[i*3]=-5+(Math.random()-.5)*30;mistPositions[i*3+1]=Math.random()*15;mistPositions[i*3+2]=-37+(Math.random()-.5)*12}
+const waterfallMistGeo=new THREE.BufferGeometry();waterfallMistGeo.setAttribute('position',new THREE.BufferAttribute(mistPositions,3));
+const waterfallMist=new THREE.Points(waterfallMistGeo,new THREE.PointsMaterial({color:0xc7e9ee,size:.34,transparent:true,opacity:.48}));scene.add(waterfallMist);
+// 山路旁的石灯、木屋、栈道和果树，让地标之间有生活痕迹。
+function mountainHouse(x,z,w,h,roofColor){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.72),mat(0x806b4e));walls.position.y=h/2;g.add(walls);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,h*.48,4),mat(roofColor));roof.position.y=h+h*.2;roof.rotation.y=Math.PI/4;g.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(w*.22,h*.55,.12),mat(0x2b2119));door.position.set(0,h*.28,w*.37);g.add(door);
+ return g
+}
+mountainHouse(-78,35,13,8,0x493020);mountainHouse(92,48,10,6,0x3e3027);mountainHouse(-118,-15,8,5,0x5a3428);
+for(let i=0;i<18;i++){const lamp=new THREE.Group();lamp.position.set(-95+(i%6)*17,.1,45+Math.floor(i/6)*14);const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.4,7),wood);post.position.y=1.2;lamp.add(post);const light=new THREE.Mesh(new THREE.SphereGeometry(.34,8,7),new THREE.MeshBasicMaterial({color:0xffd48a}));light.position.y=2.55;lamp.add(light);scene.add(lamp)}
+
 const sites=[
 {id:'waterfall',name:'水帘洞·石中洞天',x:-5,z:-35,desc:'瀑布后并非一座普通洞穴。石壁上有十道凹痕，其中一道仍残留微弱星火。洞内深处传来像是隔着年代的敲击声。',clue:'观察石壁十痕，再在夜色中返回瀑布。',secret:'洞壁星痕回应你的来历：第十道火并非完整灵魂，而是一段未曾熄灭的念。',need:'夜晚线索',found:false},
 {id:'shrine',name:'无名古祠',x:-48,z:-40,desc:'祠堂没有神像，供桌却摆着三碗新鲜果子。屋梁上刻着一行被刮去的名字。',clue:'调查供桌和屋梁。',secret:'祠中留下旧行者的手札，记录十星散落后有人曾寻找其他九道火。',found:false},
@@ -96,6 +137,11 @@ camera.position.set(avatar.position.x+Math.sin(yaw)*12,avatar.position.y+6+pitch
 const dayPhase=(explorationTime/180)%1,skyAngle=dayPhase*Math.PI*2-Math.PI/2,daylight=Math.max(0,Math.sin(skyAngle)),night=daylight<.18;
 daySun.position.set(Math.cos(skyAngle)*240,Math.sin(skyAngle)*145+55,-170);nightMoon.position.set(-daySun.position.x,-daySun.position.y+55,-160);daySun.visible=daylight>.03;nightMoon.visible=daylight<.72;dayGlow.position.copy(daySun.position);dayGlow.intensity=.3+daylight*2.2;sun.intensity=.22+daylight*2.0;sun.position.copy(daySun.position);scene.background.set(night?0x111d36:0x9bb9c8);scene.fog.color.set(night?0x18243a:0x9bb9c8);
 waterRings.forEach((r,i)=>{const q=(explorationTime*.22+i*.13)%1;r.scale.setScalar(.55+q*4);r.material.opacity=(1-q)*.23});
+windTrees.forEach((tr,i)=>{tr.rotation.z=Math.sin(explorationTime*.75+i*.63)*.025});
+flowerPatches.forEach((fl,i)=>{fl.rotation.z=Math.sin(explorationTime*1.15+i)*.035});
+falls.forEach((f,i)=>{f.position.x+=Math.sin(explorationTime*1.8+i)*.0015;f.material.opacity=.43+Math.sin(explorationTime*2.1+i)*.06});
+for(let i=0;i<mistCount;i++){mistPositions[i*3+1]+=.025;if(mistPositions[i*3+1]>16)mistPositions[i*3+1]=0;mistPositions[i*3]+=.012*Math.sin(explorationTime+i)}
+waterfallMistGeo.attributes.position.needsUpdate=true;
 for(let i=0;i<seaPos.count;i++){const x=seaPos.getX(i),y=seaPos.getY(i);seaPos.setZ(i,Math.sin(x*.075+explorationTime*1.3)*.55+Math.cos(y*.06+explorationTime)*.42)}seaGeo.computeVertexNormals();for(let i=0;i<rainCount;i++){rainArr[i*3+1]-=dt*28;if(rainArr[i*3+1]<0)rainArr[i*3+1]=85+Math.random()*15;rainArr[i*3]+=dt*2}rainGeo.attributes.position.needsUpdate=true;if(Math.random()<.002)flash=1;flash*=Math.pow(.025,dt);lightning.intensity=flash*4.5;renderer.toneMappingExposure=night ? 0.9 : 1.02;const d=sites.reduce((best,s)=>Math.hypot(s.x-avatar.position.x,s.z-avatar.position.z)<Math.hypot(best.x-avatar.position.x,best.z-avatar.position.z)?s:best,sites[0]);document.getElementById('status').textContent=(night?'夜幕降临 · ':'探索中 · ')+d.name+'（靠近地标点击）';renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 // 背包和技能选择界面。技能只把现有技能标为可用，其余清楚标记为规划中。
 const modal=document.getElementById('modal'),inv=document.getElementById('inventorygrid'),skill=document.getElementById('skillgrid'),detail=document.getElementById('itemdetail'),mt=document.getElementById('modaltitle');const items=[['金箍棒','传承兵器','大圣标志性兵器；目前展示为界面预览。'],['星火碎片','剧情关键物','与开场天炉、十道星火主线相关。'],['古祠手札','线索','记载寻找散落星火的旧文。'],['龙眼石片','谜题道具','用于沉海龙门的缺失纹章，尚待探索取得。'],['铜铃','秘境遗物','逆生灵树上的铃，关联隐藏回声。'],['空槽','未获得','此格暂时空置。']];items.forEach((it,i)=>{const b=document.createElement('button');b.innerHTML='<strong>'+['☼','✧','卷','◉','♧','＋'][i]+'</strong><br>'+it[0];b.onclick=()=>{inv.querySelectorAll('button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');detail.innerHTML='<b>'+it[0]+' · '+it[1]+'</b><br>'+it[2]};inv.appendChild(b)});const abilities=[['金箍棒巨大化','已开放','当前唯一已实现技能；实际战斗触发仍需连接战斗系统。'],['筋斗云','规划中','未来移动技能，尚未接入。'],['护身金光','规划中','未来防护技能概念，尚未实现。'],['星火感知','规划中','未来秘境线索技能，尚未实现。']];abilities.forEach((it,i)=>{const b=document.createElement('button');b.innerHTML='<strong>'+['☼','云','盾','星'][i]+'</strong><br>'+it[0]+'<br><small>'+it[1]+'</small>';if(i===0)b.classList.add('selected');b.onclick=()=>{skill.querySelectorAll('button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');detail.innerHTML='<b>'+it[0]+' · '+it[1]+'</b><br>'+it[2]};skill.appendChild(b)});function openModal(tab){modal.style.display='flex';inv.style.display=tab==='bag'?'grid':'none';skill.style.display=tab==='skill'?'grid':'none';mt.textContent=tab==='bag'?'行者行囊 · 装备与秘物':'神通选择 · 大圣法诀';detail.innerHTML=tab==='bag'?'<b>行囊整理</b><br>选择物品查看来源和用途。当前物品列表为界面样例，拾取与存档尚未连接。':'<b>技能配置</b><br>当前已实现技能：金箍棒巨大化。其他选项明确标为规划中。'}document.getElementById('bagbtn').onclick=()=>openModal('bag');document.getElementById('skillbtn').onclick=()=>openModal('skill');document.getElementById('modalclose').onclick=()=>modal.style.display='none';modal.addEventListener('click',e=>{if(e.target===modal)modal.style.display='none'});
