@@ -13,7 +13,7 @@
 const hint=document.getElementById('hint'),state=document.getElementById('state'),speaker=document.getElementById('speaker'),line=document.getElementById('line');
 const say=(who,words)=>{speaker.textContent=who||'';line.textContent=words||''};
 try{
- const THREE=await import('three');
+ let THREE;try{THREE=await import('three')}catch(firstError){try{THREE=await import('https://unpkg.com/three@0.180.0/build/three.module.js')}catch(secondError){throw new Error('Three.js CDN 无法连接：'+(secondError.message||firstError.message))}}
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x101827);scene.fog=new THREE.FogExp2(0x28303d,.0085);
  const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,900);camera.position.set(0,13,42);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setClearColor(0x101827,1);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;document.getElementById('stage').appendChild(renderer.domElement);
