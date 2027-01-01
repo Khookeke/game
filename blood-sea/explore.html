@@ -39,7 +39,7 @@ function hill(x,z,sx,sy,sz,color=rock){
  for(let j=0;j<=rings;j++){const v=j/rings,rad=(1-v)*(.78+.16*Math.sin(j*2.1+x*.04));for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,rough=1+.11*Math.sin(a*5+x*.03)*Math.cos(j*1.7+z*.02);verts.push(Math.cos(a)*rad*rough, v*sy+Math.sin(a*3+x*.02)*(.35+v)*.9,Math.sin(a)*rad*rough)}}
  for(let j=0;j<rings;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;indices.push(a,b,a+1,b,b+1,a+1)}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
- const m=new THREE.Mesh(geo,color);m.position.set(x,-1,z);m.scale.set(sx,1,sz);scene.add(m);return m
+ const m=new THREE.Mesh(geo,color);m.position.set(x,terrainHeight(x,z)-1,z);m.scale.set(sx,1,sz);scene.add(m);addCollider(x,z,Math.max(sx,sz)*.72,'mountain');return m
 }
 for(let i=0;i<32;i++){const a=i*2.399,r=65+(i%5)*16;hill(Math.cos(a)*r,Math.sin(a)*r,12+(i%4)*5,22+(i%6)*9,13+(i%3)*4,i%3?rock:moss)}
 // 山道、石阶和断桥形成可探索的地形路线
@@ -82,8 +82,8 @@ function detailedTree(x,z,scale,style){
 }
 for(let i=0;i<115;i++){const a=i*2.399,r=24+(i%17)*7.3;const x=Math.cos(a)*r,z=Math.sin(a)*r-12;if(Math.abs(x)<15&&z>-18&&z<18)continue;detailedTree(x,z,.72+(i%5)*.12,i%3)}
 // 高低不同的岩壁、天然石拱与山脊平台，形成可辨认的远近空间。
-for(let i=0;i<24;i++){const side=i%2?1:-1,z=-145+i*12;const cliff=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),i%3?rock:moss);cliff.position.set(side*(58+(i%4)*7),8+(i%5)*3,z);cliff.scale.set(13+(i%3)*4,18+(i%4)*5,12+(i%5)*3);scene.add(cliff)}
-const arch=new THREE.Group();arch.position.set(72,9,-62);scene.add(arch);
+for(let i=0;i<24;i++){const side=i%2?1:-1,z=-145+i*12;const cliff=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),i%3?rock:moss);cliff.position.set(side*(58+(i%4)*7),8+(i%5)*3,z);cliff.scale.set(13+(i%3)*4,18+(i%4)*5,12+(i%5)*3);scene.add(cliff);addCollider(cliff.position.x,cliff.position.z,Math.max(cliff.scale.x,cliff.scale.z)*.82,'cliff')}
+const arch=new THREE.Group();arch.position.set(72,9,-62);scene.add(arch);addCollider(72,-62,13,'arch');
 for(const side of [-1,1]){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(3.2,4.4,20,10),rock);pillar.position.set(side*12,0,0);arch.add(pillar)}
 const archTop=new THREE.Mesh(new THREE.TorusGeometry(12,3.1,10,32,Math.PI),moss);archTop.rotation.z=Math.PI;archTop.position.y=8;arch.add(archTop);
 // 草甸采用实例化草簇；花朵有多种花瓣颜色与高度。
@@ -106,7 +106,7 @@ const waterfallMist=new THREE.Points(waterfallMistGeo,new THREE.PointsMaterial({
 // 山路旁的石灯、木屋、栈道和果树，让地标之间有生活痕迹。
 function mountainHouse(x,z,w,h,roofColor){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.72),mat(0x806b4e));walls.position.y=h/2;g.add(walls);
+ addCollider(x,z,w*.7,'house');const walls=new THREE.Mesh(new THREE.BoxGeometry(w,h,w*.72),mat(0x806b4e));walls.position.y=h/2;g.add(walls);
  const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,h*.48,4),mat(roofColor));roof.position.y=h+h*.2;roof.rotation.y=Math.PI/4;g.add(roof);
  const door=new THREE.Mesh(new THREE.BoxGeometry(w*.22,h*.55,.12),mat(0x2b2119));door.position.set(0,h*.28,w*.37);g.add(door);
  return g
@@ -148,7 +148,7 @@ function makeHero(kind,x,z,scale=1){
  const eye=new THREE.Mesh(new THREE.SphereGeometry(.062,12,9),eyeMat);eye.position.set(s*.19,.055,.45);head.add(eye);
  const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.19,3,6),browMat);brow.position.set(s*.19,.22,.42);brow.rotation.z=s*-.22;head.add(brow);
  }
- if(monkey){const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.26,14,10),mat(0xb77c58));muzzle.position.set(0,-.16,.39);muzzle.scale.set(1,.7,.78);head.add(muzzle);const nose=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),mat(0x34211d));nose.position.set(0,-.09,.61);nose.scale.set(1,.7,.55);head.add(nose);for(const s of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.026,6,5),dark);nostril.position.set(s*.055,-.1,.65);head.add(nostril)}const mouth=new THREE.Mesh(new THREE.TorusGeometry(.11,.018,5,12,Math.PI),dark);mouth.position.set(0,-.34,.59);mouth.rotation.z=Math.PI;head.add(mouth)}
+ if(monkey){const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.26,14,10),mat(0xb77c58));muzzle.position.set(0,-.16,.39);muzzle.scale.set(1,.7,.78);head.add(muzzle);const nose=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),mat(0x34211d));nose.position.set(0,-.09,.61);nose.scale.set(1,.7,.55);head.add(nose);for(const s of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.026,6,5),dark);nostril.position.set(s*.055,-.1,.65);head.add(nostril)}const cheekFur=mat(0x69432f,.95);for(let side of [-1,1])for(let tuft=0;tuft<5;tuft++){const hair=new THREE.Mesh(new THREE.ConeGeometry(.055,.32,5),cheekFur);hair.position.set(side*(.36+tuft*.035),-.12-tuft*.09,.28);hair.rotation.z=side*(.8+tuft*.08);head.add(hair)}const mouth=new THREE.Mesh(new THREE.TorusGeometry(.11,.018,5,12,Math.PI),dark);mouth.position.set(0,-.34,.59);mouth.rotation.z=Math.PI;head.add(mouth)}
  
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.56,12,8,0,Math.PI*2,0,Math.PI*.52),metal);helmet.position.y=.25;head.add(helmet);
  for(let s of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.12,.85,8),metal);horn.position.set(s*.42,.68,-.02);horn.rotation.z=s*-.45;head.add(horn)}
@@ -157,7 +157,7 @@ function makeHero(kind,x,z,scale=1){
  const arms=[],legs=[];
  for(const s of [-1,1]){
  const arm=new THREE.Group();arm.position.set(s*.78,2.55,0);
- const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.72,4,9),monkey?fur:cloth);upper.position.y=-.42;arm.add(upper);
+ const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.72,4,9),monkey?fur:cloth);upper.position.y=-.42;arm.add(upper);const bicep=new THREE.Mesh(new THREE.SphereGeometry(.205,10,8),monkey?fur:cloth);bicep.scale.set(.9,1.55,.92);bicep.position.set(0,-.52,.02);arm.add(bicep);
  const elbow=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),metal);elbow.position.y=-.86;arm.add(elbow);
  const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.48,4,8),metal);forearm.position.set(0,-1.1,.04);arm.add(forearm);
  const hand=new THREE.Group();hand.position.set(0,-1.48,.12);arm.add(hand);
@@ -168,7 +168,7 @@ function makeHero(kind,x,z,scale=1){
  const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.72,4,8),dark);thigh.position.y=-.22;leg.add(thigh);
  const knee=new THREE.Mesh(new THREE.SphereGeometry(.23,9,7),metal);knee.position.y=-.63;leg.add(knee);
  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.58,4,8),dark);shin.position.y=-.98;leg.add(shin);
- const boot=new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.5),metal);boot.position.set(0,-1.32,.1);leg.add(boot);
+ const boot=new THREE.Mesh(new THREE.BoxGeometry(.36,.23,.56),metal);boot.position.set(0,-1.32,.1);leg.add(boot);for(let lace=0;lace<3;lace++){const strap=new THREE.Mesh(new THREE.TorusGeometry(.19+lace*.008,.025,5,12),chainMat);strap.position.set(0,-.91-lace*.14,.02);strap.rotation.x=Math.PI/2;leg.add(strap)}
  g.add(leg);legs.push(leg)}
  const weaponPivot=new THREE.Group();weaponPivot.position.set(.1,-1.38,.15);arms[1].add(weaponPivot);
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,monkey?4.8:4.2,12),monkey?gold:metal);weaponPivot.add(shaft);
@@ -201,7 +201,7 @@ const attacking=now<attackUntil;
 const moving=Math.min(1,Math.hypot(fwd,side));const gait=now*.009*(running?1.7:1);avatar.userData.cape.rotation.z=Math.sin(now*.003)*.08+(jumping?-.18:0)+(moving?Math.sin(gait)*.12:0);avatar.userData.torso.rotation.x=jumping?-.12:moving?(running?-.16:-.055):Math.sin(now*.0015)*.012;avatar.userData.head.rotation.y=Math.sin(now*.0011)*.045;avatar.userData.head.rotation.x=Math.sin(now*.0017)*.018;avatar.userData.head.rotation.z=moving?Math.max(-.12,Math.min(.12,side*.1)):Math.sin(now*.0013)*.012;
 avatar.userData.legs[0].rotation.x=jumping?-.82:Math.sin(gait)*moving*(running?.9:.5);
  avatar.userData.legs[1].rotation.x=jumping?.62:-avatar.userData.legs[0].rotation.x;
- avatar.userData.legs[0].rotation.z=side*.08;avatar.userData.legs[1].rotation.z=side*.08;avatar.userData.arms[0].rotation.x=jumping?-.55:Math.sin(gait+Math.PI)*moving*(running?.5:.28);avatar.userData.arms[1].rotation.x=jumping?.35:Math.sin(gait)*moving*(running?.5:.28);avatar.position.y=flightMode?8+Math.sin(now*.002)*.65:(jumping?Math.sin((jumpUntil-now)/1050*Math.PI)*7.5:Math.abs(Math.sin(gait))*moving*.08);
+ avatar.userData.legs[0].rotation.z=side*.08;avatar.userData.legs[1].rotation.z=side*.08;avatar.userData.arms[0].rotation.x=jumping?-.55:Math.sin(gait+Math.PI)*moving*(running?.5:.28);avatar.userData.arms[1].rotation.x=jumping?.35:Math.sin(gait)*moving*(running?.5:.28);
 [erlang,...kings].forEach((actor,i)=>{const idle=now*.0012+i*1.7;actor.userData.cape.rotation.z=Math.sin(idle)*.055;actor.userData.arms[0].rotation.z=Math.sin(idle)*.045;actor.userData.arms[1].rotation.z=-Math.sin(idle)*.045;actor.userData.legs[0].rotation.x=Math.sin(idle*.7)*.018;actor.userData.legs[1].rotation.x=-actor.userData.legs[0].rotation.x;actor.userData.torso.rotation.x=Math.sin(idle*.8)*.012;actor.userData.head.rotation.y=Math.sin(idle*.6)*.065});
 skyPatrol.forEach((actor,i)=>{const p=actor.userData.patrolBase,phase=now*.00022+actor.userData.patrolPhase;actor.position.x=p.x+Math.sin(phase)*18;actor.position.z=p.z+Math.cos(phase*.8)*14;actor.position.y=p.y+Math.sin(phase*1.8)*2.2;actor.rotation.y=-phase*.5;actor.userData.arms[0].rotation.z=Math.sin(phase*2)*.08;actor.userData.arms[1].rotation.z=-Math.sin(phase*2)*.08;actor.userData.legs[0].rotation.x=Math.sin(phase*2)*.06;actor.userData.legs[1].rotation.x=-actor.userData.legs[0].rotation.x;});\ncamera.position.set(avatar.position.x-Math.sin(cameraYaw)*10,avatar.position.y+4.2+pitch*7,avatar.position.z-Math.cos(cameraYaw)*10);camera.lookAt(avatar.position.x,avatar.position.y+1.65,avatar.position.z);
 const dayPhase=(explorationTime/180)%1,skyAngle=dayPhase*Math.PI*2-Math.PI/2,daylight=Math.max(0,Math.sin(skyAngle)),night=daylight<.18;
