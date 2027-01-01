@@ -94,15 +94,12 @@ for(let i=0;i<pollenN;i++){pollenPos[i*3]+=Math.sin(elapsed*.7+i)*dt*.5;pollenPo
 const stage=elapsed<7?0:elapsed<15?1:elapsed<23?2:elapsed<31?3:4;state.textContent=timeline[stage][1];say('序章 · '+timeline[stage][1],timeline[stage][2]);
 const target=stage===0?new T.Vector3(0,22,-100):stage===1?new T.Vector3(-35,20,-55):stage===2?new T.Vector3(5,12,-130):stage===3?new T.Vector3(0,15,-240):new T.Vector3(0,18,-100);
 const cam=stage===0?new T.Vector3(0,75,260):stage===1?new T.Vector3(-110,58,155):stage===2?new T.Vector3(35,36,-55):stage===3?new T.Vector3(0,95,210):new T.Vector3(10,80,250);
-if(!userOrbit){camera.position.lerp(cam,Math.min(1,dt*.32));camera.lookAt(target)}else{
- cameraTarget.copy(target);
- const dir=new T.Vector3(Math.sin(orbitYaw)*Math.cos(orbitPitch),Math.sin(orbitPitch),Math.cos(orbitYaw)*Math.cos(orbitPitch)).normalize();
- const desired=cameraTarget.clone().addScaledVector(dir,orbitDistance);
- cameraRay.set(cameraTarget,dir);cameraRay.far=orbitDistance;
- const hits=cameraRay.intersectObjects(scene.children,true).filter(h=>h.object!==sea&&h.object!==sparkles&&h.object!==spray);
- const safeDist=hits.length?Math.max(22,hits[0].distance-12):orbitDistance;
- camera.position.lerp(cameraTarget.clone().addScaledVector(dir,Math.min(orbitDistance,safeDist)),Math.min(1,dt*4));camera.lookAt(cameraTarget);
-}
+const desired=userOrbit?new T.Vector3(target.x+Math.sin(orbitYaw)*Math.cos(orbitPitch)*orbitDistance,target.y+Math.sin(orbitPitch)*orbitDistance,target.z+Math.cos(orbitYaw)*Math.cos(orbitPitch)*orbitDistance):cam.clone();
+const rayDir=desired.clone().sub(target),wanted=rayDir.length();rayDir.normalize();cameraRay.set(target,rayDir);cameraRay.far=wanted;
+const blockers=cameraRay.intersectObjects(scene.children,true).filter(h=>h.object!==sea&&h.object!==sparkles&&h.object!==spray);
+const safeDistance=blockers.length?Math.max(3,blockers[0].distance-10):wanted;
+const safeCamera=target.clone().addScaledVector(rayDir,Math.min(wanted,safeDistance));
+camera.position.lerp(safeCamera,Math.min(1,dt*(userOrbit?4:.32)));camera.lookAt(target);
 if(elapsed>35)document.getElementById('startscreen').classList.add('show');
 renderer.render(scene,camera)}
 renderer.setAnimationLoop(animate);hint.hidden=true;
