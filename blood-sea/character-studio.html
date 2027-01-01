@@ -102,6 +102,28 @@ function rebuild(){
   add(staff,new THREE.CylinderGeometry(.045,.045,2.55,12),gold,0,.35,0);
   for(const y of [-.83,1.52]){add(staff,new THREE.CylinderGeometry(.09,.09,.16,12),trim,0,y,0);add(staff,new THREE.SphereGeometry(.09,10,8),cape,0,y+.1,0)}
   if(kind==='erlang'){add(staff,new THREE.ConeGeometry(.14,.58,8),gold,0,1.92,0);add(staff,new THREE.ConeGeometry(.1,.45,8),gold,0,1.45,0)}
+  if(kind==='king1'){ // 增长天王：青锋宝剑
+   add(staff,new THREE.BoxGeometry(.12,1.18,.035),gold,0,1.8,0);
+   add(staff,new THREE.ConeGeometry(.09,.35,8),trim,0,2.52,0);
+   add(staff,new THREE.BoxGeometry(.48,.09,.12),cape,0,1.12,0);
+  }
+  if(kind==='king2'){ // 广目天王：盘绕灵龙
+   const dragon=new THREE.Group();staff.add(dragon);
+   for(let i=0;i<4;i++){const ring=add(dragon,new THREE.TorusGeometry(.22+i*.035,.045,7,24),cape,0,.5+i*.28,.08);ring.rotation.x=Math.PI/2;ring.rotation.y=i*.22}
+   add(dragon,new THREE.SphereGeometry(.13,12,10),gold,.02,1.52,.08);
+   add(dragon,new THREE.ConeGeometry(.06,.2,7),gold,.13,1.68,.08);
+  }
+  if(kind==='king3'){ // 多闻天王：宝伞
+   add(staff,new THREE.ConeGeometry(.56,.32,16,1,true),cape,0,1.85,0);
+   add(staff,new THREE.CylinderGeometry(.018,.018,.72,8),gold,0,1.38,0);
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;add(staff,new THREE.CylinderGeometry(.012,.012,.62,5),trim,Math.cos(a)*.25,1.84,Math.sin(a)*.25)}
+  }
+  if(kind==='king4'){ // 持国天王：琵琶
+   add(staff,new THREE.SphereGeometry(.3,16,12),cape,0,1.45,0,1,.8,.35);
+   add(staff,new THREE.SphereGeometry(.2,14,10),cape,0,1.86,0,.72,1,.35);
+   add(staff,new THREE.CylinderGeometry(.045,.045,.95,8),gold,0,2.32,0);
+   for(let i=0;i<4;i++)add(staff,new THREE.CylinderGeometry(.008,.008,.82,5),trim,(i-1.5)*.075,1.95,.1);
+  }
   // 可转动关节组，形成基础骨骼层级
   for(const s of [-1,1]){
    const arm=new THREE.Group();arm.position.set(s*.59,.48,0);root.add(arm);rig['arm'+s]=arm;
