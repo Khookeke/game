@@ -16,7 +16,7 @@
 <div class="field"><label>动作气质</label><select id="pose"><option>沉稳待机</option><option>威严站姿</option><option>警戒持械</option><option>腾空飞行</option><option>战斗准备</option><option>灵动轻捷</option></select></div>
 <div class="field"><label>面部细节要求</label><select id="face"><option>悟空：明显猴类面部、灵动笑容</option><option>二郎神：成熟英武、第三眼</option><option>天兵：严肃年轻面容</option><option>天将：成熟威严面容</option><option>四大天王：各自不同面相</option><option>不适用（场景物件）</option></select></div>
 <div class="field"><label>其他要求（可写发型、纹饰、武器细节等）</label><textarea id="extra" placeholder="例如：悟空的猴耳清晰、眼神桀骜，嘴角带自然笑意，红披风分层飘动……"></textarea></div>
-<div class="field"><label>说话示范文本</label><input id="speechText" value="俺老孙来也！" style="width:100%;background:#0a1118;color:#f4e3c3;border:1px solid #685538;border-radius:8px;padding:9px"></div><button id="speak">播放说话示范</button><button id="copy">复制这份造型设定</button><button id="reset">恢复当前角色默认值</button>
+<div class="field"><label>说话示范文本</label><input id="speechText" value="俺老孙来也！" style="width:100%;background:#0a1118;color:#f4e3c3;border:1px solid #685538;border-radius:8px;padding:9px"></div><button id="speak">播放说话示范</button><button id="jump">跳跃动作预览</button><button id="copy">复制这份造型设定</button><button id="reset">恢复当前角色默认值</button>
 <div class="field"><label>生成的设定文本</label><textarea id="output" readonly></textarea></div>
 <p class="note">说明：这里的颜色、比例和文字要求会组成角色设定单。预览是可旋转的简化实体模型，不代表最终精细角色资产。角色眼睛眨动为预览动画；真实表情、毛发、盔甲纹理、骨骼和武器动作要在正式模型阶段完成。</p>
 </section></div>
@@ -25,14 +25,22 @@ let THREE;try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/bui
 const canvas=document.querySelector('#view'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,canvas.clientWidth/canvas.clientHeight,.1,100);camera.position.set(0,2.4,8.8);scene.add(new THREE.HemisphereLight(0xcce7ff,0x35281c,2));const key=new THREE.DirectionalLight(0xffdfac,3);key.position.set(4,7,5);scene.add(key);const rim=new THREE.DirectionalLight(0x739bd1,2);rim.position.set(-5,4,-4);scene.add(rim);
 const floor=new THREE.Mesh(new THREE.CircleGeometry(3,48),new THREE.MeshStandardMaterial({color:0x26353a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.7;scene.add(floor);
-let actor=new THREE.Group(),yaw=0,pitch=0,drag=null,blink=0,nextBlink=2.5,clock=0,rig={},faceRig={},speaking=false;scene.add(actor);let eyes=[];
+let actor=new THREE.Group(),yaw=0,pitch=0,drag=null,blink=0,nextBlink=2.5,clock=0,rig={},faceRig={},speaking=false,jumpStart=-1;scene.add(actor);let eyes=[],lids=[],furGroups=[];
 const el=id=>document.getElementById(id);
 function material(color,metal=.2,rough=.45){return new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough})}
+function wearTexture(){
+ const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
+ x.fillStyle='#b8b8b8';x.fillRect(0,0,256,256);
+ for(let i=0;i<1700;i++){const v=90+Math.random()*145;x.fillStyle='rgba('+v+','+v+','+v+',.18)';x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*3,1+Math.random()*2)}
+ for(let i=0;i<95;i++){x.strokeStyle='rgba(35,25,18,'+(0.12+Math.random()*.38)+')';x.lineWidth=.5+Math.random()*1.4;x.beginPath();let a=Math.random()*256,b=Math.random()*256;x.moveTo(a,b);x.lineTo(a+2+Math.random()*22,b-2+Math.random()*8);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1.4,1.4);return t
+}
 function addMesh(g,geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m}
 function rebuild(){
  while(actor.children.length){const c=actor.children.pop();c.traverse?.(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose()})}
  eyes=[];rig={};faceRig={};const kind=el('who').value,armor=material(el('armor').value,.78,.28),cape=material(el('cape').value,.18,.58),skin=material(el('skin').value,.05,.82),gold=material(el('weapon').value,.82,.22),dark=material('#241a16'),ivory=material('#eadcc3'),hair=material(kind==='wukong'?'#3a2419':'#171923',.05,.72),trim=material('#e7c77e',.72,.28);
  const add=(g,geo,mat,x,y,z,sx=1,sy=1,sz=1)=>addMesh(g,geo,mat,x,y,z,sx,sy,sz);
+ const worn=wearTexture();armor.map=worn;armor.bumpMap=worn;armor.bumpScale=.035;armor.needsUpdate=true;
  const curve=(g,pts,r,mat)=>add(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),24,r,7,false),mat,0,0,0);
  if(kind==='furnace'||kind==='mountain'){
   const isF=kind==='furnace',base=material(isF?'#7c3022':'#526e42',.55,.48);
@@ -75,6 +83,12 @@ function rebuild(){
    add(head,new THREE.SphereGeometry(.09,12,8),skin,s*.37,-.02,0,1,1.2,.65);
   }
   add(head,new THREE.SphereGeometry(.055,10,8),dark,0,-.02,.39,1,.65,.65);
+  // 上下眼睑与眉弓，眨眼时眼睑覆盖眼球
+  for(const side of [-1,1]){
+   add(head,new THREE.SphereGeometry(.12,14,10),skin,side*.155,.055,.33,1.28,.95,.42);
+   const lid=add(head,new THREE.SphereGeometry(.115,14,10),skin,side*.155,.115,.365,1.3,.25,.34);lids.push(lid);
+   const browHair=add(head,new THREE.CapsuleGeometry(.035,.18,3,8),hair,side*.16,.2,.34);browHair.rotation.z=side*.22;
+  }
   faceRig.mouth=add(head,new THREE.SphereGeometry(.105,14,10),dark,0,-.23,.36,1,.18,.35);
   faceRig.muzzle=add(head,new THREE.SphereGeometry(.16,14,10),skin,0,-.17,.31,1,.55,.55);
   // 发丝：多束曲线发束，发冠和后发
@@ -140,13 +154,24 @@ function rebuild(){
   if(kind==='general'){add(root,new THREE.BoxGeometry(.13,.62,.06),cape,-.72,.72,-.15);add(root,new THREE.BoxGeometry(.13,.62,.06),cape,.72,.72,-.15)}
   if(kind==='soldier'){add(root,new THREE.ConeGeometry(.18,.42,8),gold,0,1.72,0)}
  }
- actor.scale.setScalar(Number(el('scale').value));actor.rotation.y=yaw;
+ if(kind==='wukong'){
+   // 身体与四肢的短毛束：分组轻摆，表现风中毛尖运动
+   const fur=new THREE.Group();root.add(fur);rig.fur=fur;
+   for(let i=0;i<180;i++){
+    const a=Math.random()*Math.PI*2,y=-.55+Math.random()*1.65,r=.43+Math.random()*.08;
+    const tuft=add(fur,new THREE.ConeGeometry(.009+Math.random()*.009,.08+Math.random()*.12,4),hair,Math.cos(a)*r,y,Math.sin(a)*r);
+    tuft.rotation.z=Math.cos(a)*.8;tuft.rotation.x=Math.sin(a)*.65;
+   }
+  }
+  actor.scale.setScalar(Number(el('scale').value));actor.rotation.y=yaw;
 }
 
 function update(){el('scaleval').textContent=Number(el('scale').value).toFixed(2);const names={wukong:'孙悟空',erlang:'二郎神',soldier:'天兵',general:'天将',king1:'增长天王',king2:'广目天王',king3:'多闻天王',king4:'持国天王',furnace:'丹炉',mountain:'花果山'};el('output').value=JSON.stringify({角色:names[el('who').value],盔甲主色:el('armor').value,披风装饰色:el('cape').value,面部材质色:el('skin').value,武器核心色:el('weapon').value,身形比例:el('scale').value,头部造型:el('head').value,服装纹样:el('pattern').value,武器道具:el('gear').value,动作气质:el('pose').value,面部细节:el('face').value,其他要求:el('extra').value},null,2)}
 document.querySelectorAll('select,input,textarea').forEach(e=>e.addEventListener('input',()=>{rebuild();update()}));el('copy').onclick=async()=>{update();try{await navigator.clipboard.writeText(el('output').value);el('copy').textContent='已复制，可以发回对话'}catch(e){el('output').focus();el('output').select()}};el('reset').onclick=()=>{const w=el('who').value;const presets={wukong:['#c99a37','#a52d24','#9a6849','#e4c16a'],erlang:['#9baec4','#253f72','#c99a79','#d9e6f5'],soldier:['#a9a59a','#536579','#c18e6b','#b9c7d8'],general:['#b58d4a','#6a2530','#c28f70','#e8c779'],king1:['#b58d4a','#315a9a','#b98768','#e7d38b'],king2:['#b58d4a','#286c56','#b98768','#e7d38b'],king3:['#b58d4a','#7b2e2b','#b98768','#e7d38b'],king4:['#b58d4a','#5a3e83','#b98768','#e7d38b'],furnace:['#a33a24','#e5a33a','#6e3326','#e7bd63'],mountain:['#53764a','#8cb9d5','#8b9a75','#c4d6a2']};[el('armor'),el('cape'),el('skin'),el('weapon')].forEach((e,i)=>e.value=presets[w][i]);rebuild();update()};
-el('who').dispatchEvent(new Event('input'));function animate(){requestAnimationFrame(animate);clock+=.016;if(faceRig.mouth){faceRig.mouth.scale.y=speaking?(.18+Math.abs(Math.sin(clock*18))*.65):.18}if(rig.root){rig.root.position.y=Math.sin(clock*2.2)*.018;if(rig.head)rig.head.rotation.y=Math.sin(clock*.65)*.035;if(rig.cloth){rig.cloth.rotation.x=Math.sin(clock*2.4)*.055;rig.cloth.rotation.z=Math.sin(clock*1.7)*.035}for(const s of [-1,1]){if(rig.arm&&rig["arm"+s])rig["arm"+s].rotation.z=Math.sin(clock*1.4+s)*.025;if(rig["leg"+s])rig["leg"+s].rotation.z=Math.sin(clock*1.1+s)*.012}}if(clock>nextBlink){blink=.14;nextBlink=clock+2.4+Math.random()*3}if(blink>0){blink-=.016;eyes.forEach(e=>e.scale.y=.08)}else eyes.forEach(e=>e.scale.y=1);actor.rotation.y=yaw+Math.sin(clock*.5)*.02;renderer.render(scene,camera)}animate();
+el('who').dispatchEvent(new Event('input'));function animate(){requestAnimationFrame(animate);clock+=.016;if(faceRig.mouth){faceRig.mouth.scale.y=speaking?(.18+Math.abs(Math.sin(clock*18))*.65):.18}
+ if(jumpStart>=0){const t=clock-jumpStart;if(t<.85){if(rig.root)rig.root.position.y=Math.sin(Math.PI*t/.85)*1.15; if(rig.root){rig.root.rotation.x=Math.sin(Math.PI*t/.85)*-.12}}else{jumpStart=-1;if(rig.root)rig.root.rotation.x=0}}
+ if(rig.fur){rig.fur.rotation.x=Math.sin(clock*8)*.035;rig.fur.rotation.z=Math.sin(clock*6.5)*.025}if(rig.root){rig.root.position.y=Math.sin(clock*2.2)*.018;if(rig.head)rig.head.rotation.y=Math.sin(clock*.65)*.035;if(rig.cloth){rig.cloth.rotation.x=Math.sin(clock*2.4)*.055;rig.cloth.rotation.z=Math.sin(clock*1.7)*.035}for(const s of [-1,1]){if(rig.arm&&rig["arm"+s])rig["arm"+s].rotation.z=Math.sin(clock*1.4+s)*.025;if(rig["leg"+s])rig["leg"+s].rotation.z=Math.sin(clock*1.1+s)*.012}}if(clock>nextBlink){blink=.14;nextBlink=clock+2.4+Math.random()*3}if(blink>0){blink-=.016;eyes.forEach(e=>e.scale.y=.08);lids.forEach(e=>e.scale.y=.95)}else{eyes.forEach(e=>e.scale.y=1);lids.forEach(e=>e.scale.y=.25)}actor.rotation.y=yaw+Math.sin(clock*.5)*.02;renderer.render(scene,camera)}animate();
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.01;pitch=Math.max(-.4,Math.min(.4,pitch+(e.clientY-drag.y)*.004));actor.rotation.x=pitch;drag={x:e.clientX,y:e.clientY}});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('wheel',e=>{camera.position.z=Math.max(5,Math.min(14,camera.position.z+e.deltaY*.01));camera.updateProjectionMatrix()},{passive:true});
-el('speak').onclick=()=>{const text=el('speechText').value.trim();if(!text)return;if(!('speechSynthesis' in window)){el('speak').textContent='此浏览器不支持语音';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=.88;u.pitch=el('who').value==='wukong'?1.05:.9;speaking=true;speechSynthesis.speak(u);el('speak').textContent='正在播放…';u.onend=()=>{speaking=false;el('speak').textContent='播放说话示范'};u.onerror=()=>{speaking=false;el('speak').textContent='播放说话示范'}};
+el('jump').onclick=()=>{if(jumpStart<0)jumpStart=clock};addEventListener('keydown',e=>{if(e.code==='Space'&&jumpStart<0)jumpStart=clock});\nel('speak').onclick=()=>{const text=el('speechText').value.trim();if(!text)return;if(!('speechSynthesis' in window)){el('speak').textContent='此浏览器不支持语音';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=.88;u.pitch=el('who').value==='wukong'?1.05:.9;speaking=true;speechSynthesis.speak(u);el('speak').textContent='正在播放…';u.onend=()=>{speaking=false;el('speak').textContent='播放说话示范'};u.onerror=()=>{speaking=false;el('speak').textContent='播放说话示范'}};
 addEventListener('resize',()=>{renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix()});
 </script></body></html>
