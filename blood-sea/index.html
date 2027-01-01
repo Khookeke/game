@@ -8,10 +8,10 @@
 const hint=document.getElementById('hint'),state=document.getElementById('state'),speaker=document.getElementById('speaker'),line=document.getElementById('line');
 const say=(a,b)=>{speaker.textContent=a;line.textContent=b};
 try{
-let T;try{T=await import('three')}catch(e){T=await import('https://unpkg.com/three@0.180.0/build/three.module.js')}
+let T;const withTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+'连接超时')),ms))]);try{T=await withTimeout(import('three'),9000,'jsDelivr')}catch(firstError){try{T=await withTimeout(import('https://unpkg.com/three@0.180.0/build/three.module.js'),9000,'unpkg')}catch(secondError){T=await withTimeout(import('https://esm.sh/three@0.180.0'),9000,'备用CDN')}}
 const scene=new T.Scene();scene.background=new T.Color(0x91b9d0);scene.fog=new T.FogExp2(0x91b9d0,.0028);
 const camera=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,1800);camera.position.set(0,52,175);
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.getElementById('stage').appendChild(renderer.domElement);
+let renderer;try{renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false,preserveDrawingBuffer:false})}catch(firstRendererError){renderer=new T.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',failIfMajorPerformanceCaveat:false})}renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.0));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.getElementById('stage').appendChild(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',()=>{hint.hidden=false;hint.innerHTML='<strong>3D图形资源暂时中断</strong><div class="sub">设备或浏览器正在回收图形资源。请稍候；若未恢复，请重新载入本页。</div>';state.textContent='图形资源中断'});renderer.domElement.addEventListener('webglcontextrestored',()=>{hint.hidden=true;state.textContent='场景已恢复'});
 const hemi=new T.HemisphereLight(0xc9e7ff,0x35402d,1.65);scene.add(hemi);
 const sunLight=new T.DirectionalLight(0xffe0ad,2.1);scene.add(sunLight);
 const moonLight=new T.DirectionalLight(0x8199d1,.18);scene.add(moonLight);
