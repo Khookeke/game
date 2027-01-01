@@ -154,13 +154,14 @@ function makeHero(kind,x,z,scale=1){
  for(let s of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.12,.85,8),metal);horn.position.set(s*.42,.68,-.02);horn.rotation.z=s*-.45;head.add(horn)}
  const cape=new THREE.Mesh(new THREE.ConeGeometry(1.08,2.75,16,4,true),capeMat);cape.position.set(0,1.78,-.58);cape.rotation.x=Math.PI;g.add(cape);
  const capeClasp=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),gold);capeClasp.position.set(0,2.75,-.03);g.add(capeClasp);
- const arms=[],legs=[],knees=[];
+ const arms=[],elbows=[],wrists=[],legs=[],knees=[],ankles=[],feet=[];
  for(const s of [-1,1]){
  const arm=new THREE.Group();arm.position.set(s*.78,2.55,0);
  const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.72,4,9),monkey?fur:cloth);upper.position.y=-.42;arm.add(upper);const bicep=new THREE.Mesh(new THREE.SphereGeometry(.205,10,8),monkey?fur:cloth);bicep.scale.set(.9,1.55,.92);bicep.position.set(0,-.52,.02);arm.add(bicep);
- const elbow=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),metal);elbow.position.y=-.86;arm.add(elbow);
- const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.48,4,8),metal);forearm.position.set(0,-1.1,.04);arm.add(forearm);
- const hand=new THREE.Group();hand.position.set(0,-1.48,.12);arm.add(hand);
+ const elbowJoint=new THREE.Group();elbowJoint.position.set(0,-.86,0);arm.add(elbowJoint);elbows.push(elbowJoint);const elbow=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),metal);elbowJoint.add(elbow);
+ const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.48,4,8),metal);forearm.position.set(0,-.27,.04);elbowJoint.add(forearm);
+ const wrist=new THREE.Group();wrist.position.set(0,-.62,.1);elbowJoint.add(wrist);wrists.push(wrist);
+ const hand=new THREE.Group();hand.position.set(0,0,.02);wrist.add(hand);
  const palm=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),monkey?fur:cloth);palm.scale.set(.85,1,.55);hand.add(palm);
  for(let f=0;f<4;f++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.22,3,6),monkey?fur:cloth);finger.position.set(-.12+f*.08,-.17,.07);finger.rotation.x=-.25;hand.add(finger);const nail=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),gold);nail.position.set(-.12+f*.08,-.29,.1);hand.add(nail)}
  g.add(arm);arms.push(arm);
@@ -169,15 +170,15 @@ function makeHero(kind,x,z,scale=1){
  const kneeJoint=new THREE.Group();kneeJoint.position.y=-.63;leg.add(kneeJoint);knees.push(kneeJoint);
  const knee=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),metal);kneeJoint.add(knee);
  const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.58,4,8),dark);shin.position.y=-.35;kneeJoint.add(shin);
- const boot=new THREE.Mesh(new THREE.BoxGeometry(.36,.23,.56),metal);boot.position.set(0,-.69,.1);kneeJoint.add(boot);
+ const ankle=new THREE.Group();ankle.position.set(0,-.62,.08);kneeJoint.add(ankle);ankles.push(ankle);const boot=new THREE.Mesh(new THREE.BoxGeometry(.36,.23,.56),metal);boot.position.set(0,-.08,.12);ankle.add(boot);const foot=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),monkey?fur:dark);foot.scale.set(.9,.48,1.35);foot.position.set(0,-.15,.25);ankle.add(foot);feet.push(foot);
  for(let lace=0;lace<3;lace++){const strap=new THREE.Mesh(new THREE.TorusGeometry(.19+lace*.008,.025,5,12),chainMat);strap.position.set(0,-.32-lace*.14,.02);strap.rotation.x=Math.PI/2;kneeJoint.add(strap)}
  g.add(leg);legs.push(leg)}
- const weaponPivot=new THREE.Group();weaponPivot.position.set(.1,-1.38,.15);arms[1].add(weaponPivot);
+ const weaponPivot=new THREE.Group();weaponPivot.position.set(0,-.02,.12);wrists[1].add(weaponPivot);
  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,monkey?4.8:4.2,12),monkey?gold:metal);weaponPivot.add(shaft);
  const grip=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.8,10),dark);grip.position.y=-.35;weaponPivot.add(grip);
  for(let s of [-1,1]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.14,.045,7,14),gold);ring.position.x=s*(monkey?2:1.8);ring.rotation.y=Math.PI/2;weaponPivot.add(ring)}
  if(!monkey){const blade=new THREE.Mesh(new THREE.ConeGeometry(.27,.95,7),metal);blade.rotation.z=-Math.PI/2;blade.position.x=2.25;weaponPivot.add(blade)}
- g.userData={arms,legs,knees,eyes,weaponPivot,cape,head,torso,kind,baseY:0,faceParts:head.children};return g
+ g.userData={arms,elbows,wrists,legs,knees,ankles,feet,eyes,weaponPivot,cape,head,torso,kind,baseY:0,faceParts:head.children};return g
 }
 const avatar=makeHero('wukong',0,8,1);const body=avatar.children[0];const staff=avatar.userData.weaponPivot;
 const erlang=makeHero('erlang',28,-30,1.25);erlang.rotation.y=Math.PI;
@@ -195,17 +196,23 @@ document.getElementById('journal').onclick=()=>{const log=document.getElementByI
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();const landmarkMeshes=[];sites.forEach(s=>{const orb=new THREE.Mesh(new THREE.SphereGeometry(1.4,12,10),new THREE.MeshBasicMaterial({color:0xffd47a,transparent:true,opacity:.25}));orb.position.set(s.x,2,s.z);scene.add(orb);s.mesh=orb;landmarkMeshes.push(orb)});
 addEventListener('click',e=>{if(e.target.closest('#ui'))return;mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(landmarkMeshes);if(hits.length){const s=sites.find(x=>x.mesh===hits[0].object);showSite(s)}});
 let t0=performance.now(),explorationTime=0;function loop(now){const dt=Math.min(.05,(now-t0)/1000);t0=now;if(paused){renderer.render(scene,camera);requestAnimationFrame(loop);return}explorationTime+=dt;mana=Math.min(100,mana+dt*2.2);document.getElementById('manafill').style.width=mana+'%';document.getElementById('manalabel').textContent='法力 · '+Math.round(mana)+'%';const fwd=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-stick.y;const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;const inputLen=Math.hypot(fwd,side),norm=inputLen>1?1/inputLen:1;const moveF=fwd*norm,moveS=side*norm;const dirX=Math.sin(cameraYaw)*moveF+Math.cos(cameraYaw)*moveS;const dirZ=Math.cos(cameraYaw)*moveF-Math.sin(cameraYaw)*moveS;if(inputLen>.12)targetYaw=Math.atan2(dirX,dirZ);const turnDelta=Math.atan2(Math.sin(targetYaw-avatar.rotation.y),Math.cos(targetYaw-avatar.rotation.y));avatar.rotation.y+=turnDelta*Math.min(1,dt*8);yaw=avatar.rotation.y;const moveSpeed=running?14:6.2;const nextX=avatar.position.x+dirX*dt*moveSpeed;const nextZ=avatar.position.z+dirZ*dt*moveSpeed;const npcColliders=[erlang,...heavenly,...kings].map(a=>({x:a.position.x,z:a.position.z,r:2.8}));const obstacles=[...worldColliders,...npcColliders];const currentGround=terrainHeight(avatar.position.x,avatar.position.z);const blockedAt=(x,z)=>{const hit=obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<(o.kind==='mountain'?o.r*.82:o.r+.72));const rise=terrainHeight(x,z)-currentGround;return hit||rise>1.15};let canX=!blockedAt(nextX,avatar.position.z),canZ=!blockedAt(avatar.position.x,nextZ);if(canX)avatar.position.x=Math.max(-225,Math.min(225,nextX));if(canZ)avatar.position.z=Math.max(-225,Math.min(225,nextZ));const jumping=now<jumpUntil;const groundY=terrainHeight(avatar.position.x,avatar.position.z);avatar.position.y=groundY+(flightMode?8+Math.sin(now*.002)*.65:(jumping?Math.sin((jumpUntil-now)/1050*Math.PI)*3.2:0));
-const attacking=now<attackUntil;
+const moving=Math.min(1,inputLen);const gait=now*.009*(running?1.7:1);const attacking=now<attackUntil;
  avatar.userData.arms[0].rotation.z=attacking?-.8:Math.sin(now*.002)*.018;
- avatar.userData.arms[1].rotation.z=attacking?-.95:Math.sin(now*.0018+.8)*.018;
+ avatar.userData.arms[1].rotation.z=attacking?-.62:Math.sin(now*.0018+.8)*.018;
+avatar.userData.elbows[0].rotation.x=jumping?-.35:Math.max(0,Math.sin(gait+Math.PI))*(running?.72:.28)*moving;
+avatar.userData.elbows[1].rotation.x=attacking?-.9:(jumping?-.25:Math.max(0,Math.sin(gait))*(running?.72:.28)*moving);
+avatar.userData.wrists[0].rotation.z=Math.sin(gait+1)*moving*.08;
+avatar.userData.wrists[1].rotation.z=attacking?-.32:Math.sin(gait)*moving*.055;
  staff.rotation.z=attacking?Math.sin((now-(attackUntil-520))*.012)*1.15:Math.sin(now*.001)*.018;
  staff.rotation.x=attacking?-.75:0;
-const moving=Math.min(1,inputLen);const gait=now*.009*(running?1.7:1);avatar.userData.cape.rotation.z=Math.sin(now*.003)*.08+(jumping?-.18:0)+(moving?Math.sin(gait)*.12:0);avatar.userData.torso.rotation.x=jumping?-.12:moving?(running?-.16:-.055):Math.sin(now*.0015)*.012;avatar.userData.head.rotation.y=Math.sin(now*.0011)*.045;avatar.userData.head.rotation.x=Math.sin(now*.0017)*.018;avatar.userData.head.rotation.z=moving?Math.max(-.12,Math.min(.12,side*.1)):Math.sin(now*.0013)*.012;
+avatar.userData.cape.rotation.z=Math.sin(now*.003)*.08+(jumping?-.18:0)+(moving?Math.sin(gait)*.12:0);avatar.userData.torso.rotation.x=jumping?-.12:moving?(running?-.16:-.055):Math.sin(now*.0015)*.012;avatar.userData.head.rotation.y=Math.sin(now*.0011)*.045;avatar.userData.head.rotation.x=Math.sin(now*.0017)*.018;avatar.userData.head.rotation.z=moving?Math.max(-.12,Math.min(.12,side*.1)):Math.sin(now*.0013)*.012;
 avatar.userData.legs[0].rotation.x=jumping?-.82:Math.sin(gait)*moving*(running?.9:.5);
  avatar.userData.legs[1].rotation.x=jumping?.62:-avatar.userData.legs[0].rotation.x;
  avatar.userData.legs[0].rotation.z=side*.08;avatar.userData.legs[1].rotation.z=side*.08;
  avatar.userData.knees[0].rotation.x=jumping?-.75:Math.max(0,Math.sin(gait+Math.PI))*(running?.9:.45)*moving;
  avatar.userData.knees[1].rotation.x=jumping?-.75:Math.max(0,Math.sin(gait))*(running?.9:.45)*moving;
+avatar.userData.ankles[0].rotation.x=jumping?.18:Math.max(0,Math.sin(gait+Math.PI))*.16*moving;
+avatar.userData.ankles[1].rotation.x=jumping?.18:Math.max(0,Math.sin(gait))*.16*moving;
  avatar.userData.arms[0].rotation.x=jumping?-.55:Math.sin(gait+Math.PI)*moving*(running?.5:.28);avatar.userData.arms[1].rotation.x=jumping?.35:Math.sin(gait)*moving*(running?.5:.28);
  const blink=Math.pow(Math.max(0,Math.sin(now*.0017+1.1)),32);avatar.userData.eyes.forEach(([white,pupil])=>{white.scale.y=.72*(1-.92*blink);pupil.scale.y=1-.92*blink});
 [erlang,...kings].forEach((actor,i)=>{const idle=now*.0012+i*1.7;actor.userData.cape.rotation.z=Math.sin(idle)*.055;actor.userData.arms[0].rotation.z=Math.sin(idle)*.045;actor.userData.arms[1].rotation.z=-Math.sin(idle)*.045;actor.userData.legs[0].rotation.x=Math.sin(idle*.7)*.018;actor.userData.legs[1].rotation.x=-actor.userData.legs[0].rotation.x;actor.userData.torso.rotation.x=Math.sin(idle*.8)*.012;actor.userData.head.rotation.y=Math.sin(idle*.6)*.065});
