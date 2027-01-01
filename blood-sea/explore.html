@@ -12,9 +12,28 @@ scene.add(new THREE.HemisphereLight(0xd8edff,0x263323,1.5));const sun=new THREE.
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const worldColliders=[];function addCollider(x,z,r,kind='solid'){worldColliders.push({x,z,r,kind})}
 const grass=mat(0x436c45),rock=mat(0x59636a),moss=mat(0x314d39),gold=mat(0xcba451,.35,.65),wood=mat(0x493323),water=mat(0x164c66,.22,.25),stone=mat(0x8c8371),glow= new THREE.MeshBasicMaterial({color:0x8ce8ed});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(500,500,70,70),grass);floor.rotation.x=-Math.PI/2;floor.position.y=-1;scene.add(floor);
+function terrainHeight(x,z){
+ const gauss=(cx,cz,rx,rz,h)=>h*Math.exp(-(((x-cx)/rx)**2+((z-cz)/rz)**2));
+ let h=gauss(-155,-145,58,76,30)+gauss(145,-95,68,88,38)+gauss(155,145,62,75,26)+gauss(-150,125,65,78,22);
+ h+=Math.max(0,Math.sin((x+z*.42)*.027))*Math.max(0,Math.cos((z-x*.31)*.021))*5;
+ // 留出从水帘洞通往山脊的蜿蜒山路，路面不被山体抬高。
+ const route=[ [0,8],[-12,-8],[-7,-30],[-22,-52],[-48,-68],[-72,-92],[-103,-112],[-132,-132] ];
+ let nearest=1e9;for(let i=0;i<route.length-1;i++){const [ax,az]=route[i],[bx,bz]=route[i+1],vx=bx-ax,vz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*vx+(z-az)*vz)/(vx*vx+vz*vz)));nearest=Math.min(nearest,Math.hypot(x-(ax+vx*t),z-(az+vz*t)))}
+ h*=Math.min(1,Math.max(0,(nearest-8)/12));
+ return h;
+}
+const floorGeo=new THREE.PlaneGeometry(500,500,180,180);
+const floor=new THREE.Mesh(floorGeo,grass);floor.rotation.x=-Math.PI/2;floor.position.y=-1;
+const floorPos=floorGeo.attributes.position;for(let i=0;i<floorPos.count;i++){const wx=floorPos.getX(i),wz=-floorPos.getY(i);floorPos.setZ(i,terrainHeight(wx,wz)+1)}
+floorGeo.computeVertexNormals();scene.add(floor);
 const seaGeo=new THREE.PlaneGeometry(500,500,100,100);const sea=new THREE.Mesh(seaGeo,water);sea.rotation.x=-Math.PI/2;sea.position.set(0,-3,-170);scene.add(sea);
-function hill(x,z,sx,sy,sz,color=rock){const m=new THREE.Mesh(new THREE.ConeGeometry(1,1,9,4),color);m.position.set(x,sy/2-1,z);m.scale.set(sx,sy,sz);scene.add(m);return m}
+function hill(x,z,sx,sy,sz,color=rock){
+ const seg=32,rings=9,verts=[],indices=[];
+ for(let j=0;j<=rings;j++){const v=j/rings,rad=(1-v)*(.78+.16*Math.sin(j*2.1+x*.04));for(let i=0;i<=seg;i++){const a=i/seg*Math.PI*2,rough=1+.11*Math.sin(a*5+x*.03)*Math.cos(j*1.7+z*.02);verts.push(Math.cos(a)*rad*rough, v*sy+Math.sin(a*3+x*.02)*(.35+v)*.9,Math.sin(a)*rad*rough)}}
+ for(let j=0;j<rings;j++)for(let i=0;i<seg;i++){const a=j*(seg+1)+i,b=a+seg+1;indices.push(a,b,a+1,b,b+1,a+1)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,color);m.position.set(x,-1,z);m.scale.set(sx,1,sz);scene.add(m);return m
+}
 for(let i=0;i<32;i++){const a=i*2.399,r=65+(i%5)*16;hill(Math.cos(a)*r,Math.sin(a)*r,12+(i%4)*5,22+(i%6)*9,13+(i%3)*4,i%3?rock:moss)}
 // 山道、石阶和断桥形成可探索的地形路线
 for(let i=0;i<30;i++){const stepX=-25+i*1.7,stepZ=-5-i*2.6;addCollider(stepX,stepZ,1.8,'step');const b=new THREE.Mesh(new THREE.BoxGeometry(5,0.5,3.5),stone);b.position.set(-25+i*1.7,-.4,-5-i*2.6);b.rotation.y=.25;scene.add(b)}
@@ -43,11 +62,15 @@ const waterRings=[];for(let i=0;i<18;i++){const ring=new THREE.Mesh(new THREE.Ri
 // 花果山场景扩建第一批：分层山脊、峡谷、林下植被、花坡、瀑布水雾与可辨识建筑。
 const windTrees=[];
 function detailedTree(x,z,scale,style){
- const g=new THREE.Group();g.position.set(x,-.8,z);g.scale.setScalar(scale);
+ const g=new THREE.Group();g.position.set(x,terrainHeight(x,z)-.8,z);g.scale.setScalar(scale);
  const bark=mat(style===2?0x5a3d2c:0x493323,.96),leafA=mat([0x356b42,0x477d43,0x587f49][style%3]),leafB=mat([0x4d8a50,0x6b9850,0x3c735b][style%3]);
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42,.85,7,9),bark);trunk.position.y=3.5;g.add(trunk);
  for(let b=0;b<5;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.12,.24,3.5,6),bark);branch.position.set(Math.sin(b*1.25)*1.1,5+b%2,Math.cos(b*1.25)*1.1);branch.rotation.z=Math.sin(b*1.25)*.55;g.add(branch)}
- for(let j=0;j<(style===1?4:7);j++){const crown=new THREE.Mesh(new THREE.SphereGeometry(2.5+(j%3)*.55,9,7),j%2?leafA:leafB);crown.position.set(Math.sin(j*2.4)*2.3,6+(j%3)*1.45,Math.cos(j*2.4)*2.2);crown.scale.y=1.2;g.add(crown)}
+ for(let j=0;j<(style===1?5:9);j++){const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1+(j%4)*.48,10,8),j%2?leafA:leafB);crown.position.set(Math.sin(j*2.4)*2.4,6+(j%4)*1.25,Math.cos(j*2.4)*2.25);crown.scale.set(1.05,1.18,.9);g.add(crown);
+ for(let k=0;k<7;k++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.38,6,5),k%2?leafA:leafB);leaf.scale.set(.7,.32,1.35);leaf.position.set(crown.position.x+Math.sin(k*2.4+j)*1.25,crown.position.y+Math.cos(k*1.7)*.75,crown.position.z+Math.cos(k*2.4+j)*1.25);g.add(leaf)}
+}
+ // 树皮纵向纹理和枝梢细枝。
+ for(let b=0;b<6;b++){const groove=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,5.8,4),mat(0x2f281f));groove.position.set(Math.sin(b)*.42,3.5,Math.cos(b)*.42);g.add(groove)}
  scene.add(g);windTrees.push(g);return g
 }
 for(let i=0;i<115;i++){const a=i*2.399,r=24+(i%17)*7.3;const x=Math.cos(a)*r,z=Math.sin(a)*r-12;if(Math.abs(x)<15&&z>-18&&z<18)continue;detailedTree(x,z,.72+(i%5)*.12,i%3)}
@@ -96,45 +119,80 @@ function makeHero(kind,x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
  const monkey=kind==='wukong',king=kind.startsWith('king'),cloth=monkey?mat(0x7e1724,.55):king?mat(0x263d65,.5):mat(0x26334b,.5),metal=monkey?mat(0xd7a33f,.28,.78):mat(0xaab9c9,.3,.82),fur=mat(0x9b6849,.82),dark=mat(0x211b1a,.8),capeMat=monkey?mat(0x9b1d2b,.6):king?mat(0x3b527a,.6):mat(0x263e61,.55);
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.68,.95,4,9),cloth);torso.position.y=2.05;g.add(torso);
- const chest=new THREE.Mesh(new THREE.BoxGeometry(1.35,.95,.28),metal);chest.position.set(0,2.25,.56);g.add(chest);
- for(let row=0;row<3;row++)for(let col=0;col<5;col++){const plate=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),metal);plate.scale.set(1,.62,.42);plate.position.set(-.48+col*.24,1.95+row*.2,.73);g.add(plate)}
+ const chest=new THREE.Mesh(new THREE.BoxGeometry(1.38,1.02,.32),metal);chest.position.set(0,2.25,.56);g.add(chest);
+ // 锁子黄金甲：细密交错甲环、肩甲、腰甲和护腕，金属高光随镜头变化。
+ const chainMat=monkey?mat(0xe1b64d,.24,.88):mat(0x9eafc2,.27,.82);
+ for(let row=0;row<6;row++)for(let col=0;col<9;col++){const link=new THREE.Mesh(new THREE.TorusGeometry(.073,.022,5,8),chainMat);link.position.set(-.55+col*.137,1.78+row*.155,.735+Math.cos((col-4)/4)*.035);link.rotation.x=Math.PI/2;link.rotation.z=(row%2)*.45;g.add(link)}
+ for(const side of [-1,1]){
+ const pauldron=new THREE.Mesh(new THREE.SphereGeometry(.43,12,9),metal);pauldron.scale.set(1.25,.58,1);pauldron.position.set(side*.78,2.7,.02);g.add(pauldron);
+ for(let r=0;r<3;r++){const bracer=new THREE.Mesh(new THREE.TorusGeometry(.22+r*.025,.045,6,12),chainMat);bracer.position.set(side*.78,2.12-r*.13,.18);bracer.rotation.y=Math.PI/2;g.add(bracer)}
+ const hip=new THREE.Mesh(new THREE.BoxGeometry(.36,.68,.22),metal);hip.position.set(side*.52,1.35,.35);hip.rotation.z=side*-.18;g.add(hip);
+ }
  const head=new THREE.Group();head.position.set(0,3.25,.05);g.add(head);
- const face=new THREE.Mesh(new THREE.SphereGeometry(.48,16,13),monkey?fur:mat(0xc18f70));face.scale.set(.9,1.08,.9);head.add(face);
- if(monkey){for(const s of [-1,1]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),fur);ear.position.set(s*.48,.12,0);ear.scale.set(1,.8,.55);head.add(ear)}const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.23,10,8),mat(0xb77c58));muzzle.position.set(0,-.16,.38);muzzle.scale.set(1,.72,.8);head.add(muzzle)}
- const eyeMat=mat(0x161316,.2);for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,8,6),eyeMat);eye.position.set(s*.18,.04,.42);head.add(eye)}
+ const face=new THREE.Mesh(new THREE.SphereGeometry(.49,20,16),monkey?fur:mat(0xc18f70));face.scale.set(.92,1.08,.92);head.add(face);
+ const eyeMat=mat(0x171312,.16),browMat=monkey?mat(0x513626):dark;
+ for(const s of [-1,1]){
+ if(monkey){const ear=new THREE.Mesh(new THREE.SphereGeometry(.24,14,10),fur);ear.position.set(s*.49,.13,0);ear.scale.set(1.1,.82,.58);head.add(ear);const inner=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),mat(0x9b6555));inner.position.set(s*.52,.13,.11);head.add(inner)}
+ const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.105,12,9),mat(0xf0d9b5,.35));eyeWhite.position.set(s*.19,.055,.405);eyeWhite.scale.set(1,.72,.45);head.add(eyeWhite);
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.062,12,9),eyeMat);eye.position.set(s*.19,.055,.45);head.add(eye);
+ const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.19,3,6),browMat);brow.position.set(s*.19,.22,.42);brow.rotation.z=s*-.22;head.add(brow);
+ }
+ if(monkey){const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.26,14,10),mat(0xb77c58));muzzle.position.set(0,-.16,.39);muzzle.scale.set(1,.7,.78);head.add(muzzle);const nose=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),mat(0x34211d));nose.position.set(0,-.09,.61);nose.scale.set(1,.7,.55);head.add(nose);for(const s of [-1,1]){const nostril=new THREE.Mesh(new THREE.SphereGeometry(.026,6,5),dark);nostril.position.set(s*.055,-.1,.65);head.add(nostril)}const mouth=new THREE.Mesh(new THREE.TorusGeometry(.11,.018,5,12,Math.PI),dark);mouth.position.set(0,-.34,.59);mouth.rotation.z=Math.PI;head.add(mouth)}
+ 
  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.56,12,8,0,Math.PI*2,0,Math.PI*.52),metal);helmet.position.y=.25;head.add(helmet);
  for(let s of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.12,.85,8),metal);horn.position.set(s*.42,.68,-.02);horn.rotation.z=s*-.45;head.add(horn)}
- const cape=new THREE.Mesh(new THREE.ConeGeometry(.95,2.3,10,1,true),capeMat);cape.position.set(0,1.8,-.52);cape.rotation.x=Math.PI;g.add(cape);
+ const cape=new THREE.Mesh(new THREE.ConeGeometry(1.08,2.75,16,4,true),capeMat);cape.position.set(0,1.78,-.58);cape.rotation.x=Math.PI;g.add(cape);
+ const capeClasp=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),gold);capeClasp.position.set(0,2.75,-.03);g.add(capeClasp);
  const arms=[],legs=[];
- for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.78,2.55,0);const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.65,3,7),monkey?fur:cloth);upper.position.y=-.42;arm.add(upper);const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.31,9,7),metal);shoulder.position.y=-.02;arm.add(shoulder);g.add(arm);arms.push(arm);const leg=new THREE.Group();leg.position.set(s*.34,.85,0);const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.22,.7,3,7),dark);thigh.position.y=-.22;leg.add(thigh);g.add(leg);legs.push(leg)}
- const weaponPivot=new THREE.Group();weaponPivot.position.set(.72,2.45,.35);g.add(weaponPivot);
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,monkey?4.6:4.1,10),monkey?gold:metal);shaft.rotation.z=Math.PI/2;weaponPivot.add(shaft);
+ for(const s of [-1,1]){
+ const arm=new THREE.Group();arm.position.set(s*.78,2.55,0);
+ const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.72,4,9),monkey?fur:cloth);upper.position.y=-.42;arm.add(upper);
+ const elbow=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),metal);elbow.position.y=-.86;arm.add(elbow);
+ const forearm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.48,4,8),metal);forearm.position.set(0,-1.1,.04);arm.add(forearm);
+ const hand=new THREE.Group();hand.position.set(0,-1.48,.12);arm.add(hand);
+ const palm=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),monkey?fur:cloth);palm.scale.set(.85,1,.55);hand.add(palm);
+ for(let f=0;f<4;f++){const finger=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.22,3,6),monkey?fur:cloth);finger.position.set(-.12+f*.08,-.17,.07);finger.rotation.x=-.25;hand.add(finger);const nail=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),gold);nail.position.set(-.12+f*.08,-.29,.1);hand.add(nail)}
+ g.add(arm);arms.push(arm);
+ const leg=new THREE.Group();leg.position.set(s*.34,.85,0);
+ const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.72,4,8),dark);thigh.position.y=-.22;leg.add(thigh);
+ const knee=new THREE.Mesh(new THREE.SphereGeometry(.23,9,7),metal);knee.position.y=-.63;leg.add(knee);
+ const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.58,4,8),dark);shin.position.y=-.98;leg.add(shin);
+ const boot=new THREE.Mesh(new THREE.BoxGeometry(.32,.2,.5),metal);boot.position.set(0,-1.32,.1);leg.add(boot);
+ g.add(leg);legs.push(leg)}
+ const weaponPivot=new THREE.Group();weaponPivot.position.set(.1,-1.38,.15);arms[1].add(weaponPivot);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,monkey?4.8:4.2,12),monkey?gold:metal);weaponPivot.add(shaft);
+ const grip=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,.8,10),dark);grip.position.y=-.35;weaponPivot.add(grip);
  for(let s of [-1,1]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.14,.045,7,14),gold);ring.position.x=s*(monkey?2:1.8);ring.rotation.y=Math.PI/2;weaponPivot.add(ring)}
  if(!monkey){const blade=new THREE.Mesh(new THREE.ConeGeometry(.27,.95,7),metal);blade.rotation.z=-Math.PI/2;blade.position.x=2.25;weaponPivot.add(blade)}
- g.userData={arms,legs,weaponPivot,cape,head,torso,kind,baseY:0};return g
+ g.userData={arms,legs,weaponPivot,cape,head,torso,kind,baseY:0,faceParts:head.children};return g
 }
 const avatar=makeHero('wukong',0,8,1);const body=avatar.children[0];const staff=avatar.userData.weaponPivot;
 const erlang=makeHero('erlang',28,-30,1.25);erlang.rotation.y=Math.PI;
-const heavenly=[];
-for(let i=0;i<4;i++){const soldier=makeHero('soldier',-28+i*9,-46-(i%2)*5,0.9);soldier.userData.kind='soldier';heavenly.push(soldier)}
+// 序章过后地面不再刷出天兵；天兵仅作为高空远景巡行旁观。
+const heavenly=[];const skyPatrol=[];
+for(let i=0;i<18;i++){const soldier=makeHero('soldier',-190+(i%6)*72,-215+Math.floor(i/6)*58,.58+(i%3)*.07);soldier.position.y=48+(i%4)*13;soldier.userData.kind='sky-observer';soldier.userData.patrolBase=soldier.position.clone();soldier.userData.patrolPhase=i*1.37;skyPatrol.push(soldier)}
 const kings=[];
 for(let i=0;i<4;i++){const k=makeHero('king'+i, -95+i*62,-105,1.65);k.userData.kingIndex=i;kings.push(k)}
 
-camera.position.set(0,8,17);let yaw=0,pitch=-.15;const keys={};let jumpUntil=0,attackUntil=0,flightMode=false,running=false,paused=false,mana=100;const actionHint=document.createElement('div');actionHint.style.cssText='position:absolute;left:50%;top:68%;transform:translateX(-50%);padding:8px 14px;border:1px solid #c6a46b88;border-radius:10px;background:#07111bdc;color:#f3dca9;font-size:12px;display:none;pointer-events:none';document.getElementById('ui').appendChild(actionHint);function action(text){actionHint.textContent=text;actionHint.style.display='block';clearTimeout(actionHint._timer);actionHint._timer=setTimeout(()=>actionHint.style.display='none',900)}document.getElementById('turnleft').onclick=()=>{yaw+=.28;avatar.rotation.y=yaw};document.getElementById('turnright').onclick=()=>{yaw-=.28;avatar.rotation.y=yaw};document.getElementById('viewreset').onclick=()=>{pitch=-.15;action('视角已复位')};document.getElementById('runbtn').onclick=()=>{running=!running;document.getElementById('runbtn').classList.toggle('running',running);action(running?'奔跑模式':'步行模式')};document.getElementById('jumpbtn').onclick=()=>{if(!paused&&mana>=8){jumpUntil=performance.now()+1050;mana=Math.max(0,mana-8);action('跃起！')}else action('法力不足')};document.getElementById('attackbtn').onclick=()=>{if(!paused&&mana>=3){attackUntil=performance.now()+520;mana=Math.max(0,mana-3);action('金箍棒挥击！')}else action('法力不足')};document.getElementById('flightbtn').onclick=()=>{flightMode=!flightMode;action(flightMode?'筋斗云起 · 腾空飞行':'落回地面');};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){jumpUntil=performance.now()+1050;e.preventDefault()}if(e.key.toLowerCase()==='j')attackUntil=performance.now()+360});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let drag=null;addEventListener('pointerdown',e=>{if(e.target.closest('#ui'))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};});addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){yaw-=(e.clientX-drag.x)*.004;pitch=Math.max(-.55,Math.min(.25,pitch-(e.clientY-drag.y)*.002));drag.x=e.clientX;drag.y=e.clientY}});addEventListener('pointerup',()=>drag=null);
+camera.position.set(0,8,17);let yaw=0,targetYaw=0,pitch=-.12;const keys={};let jumpUntil=0,attackUntil=0,flightMode=false,running=false,paused=false,mana=100;const actionHint=document.createElement('div');actionHint.style.cssText='position:absolute;left:50%;top:68%;transform:translateX(-50%);padding:8px 14px;border:1px solid #c6a46b88;border-radius:10px;background:#07111bdc;color:#f3dca9;font-size:12px;display:none;pointer-events:none';document.getElementById('ui').appendChild(actionHint);function action(text){actionHint.textContent=text;actionHint.style.display='block';clearTimeout(actionHint._timer);actionHint._timer=setTimeout(()=>actionHint.style.display='none',900)}document.getElementById('turnleft').onclick=()=>{targetYaw+=Math.PI/2;action('向左转身')};document.getElementById('turnright').onclick=()=>{targetYaw-=Math.PI/2;action('向右转身')};document.getElementById('viewreset').onclick=()=>{pitch=-.12;action('视角已复位')};document.getElementById('runbtn').onclick=()=>{running=!running;document.getElementById('runbtn').classList.toggle('running',running);action(running?'奔跑模式':'步行模式')};document.getElementById('jumpbtn').onclick=()=>{if(!paused&&mana>=8){jumpUntil=performance.now()+1050;mana=Math.max(0,mana-8);action('跃起！')}else action('法力不足')};document.getElementById('attackbtn').onclick=()=>{if(!paused&&mana>=3){attackUntil=performance.now()+520;mana=Math.max(0,mana-3);action('金箍棒挥击！')}else action('法力不足')};document.getElementById('flightbtn').onclick=()=>{flightMode=!flightMode;action(flightMode?'筋斗云起 · 腾空飞行':'落回地面');};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){jumpUntil=performance.now()+1050;e.preventDefault()}if(e.key.toLowerCase()==='j')attackUntil=performance.now()+360});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let drag=null;addEventListener('pointerdown',e=>{if(e.target.closest('#ui'))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};});addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){targetYaw-=(e.clientX-drag.x)*.0025;pitch=Math.max(-.22,Math.min(.12,pitch-(e.clientY-drag.y)*.001));drag.x=e.clientX;drag.y=e.clientY}});addEventListener('pointerup',()=>drag=null);
 const pad=document.getElementById('pad'),nub=document.getElementById('nub');let stick={x:0,y:0};pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);movePad(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)movePad(e)});pad.addEventListener('pointerup',()=>{stick={x:0,y:0};nub.style.left='26px';nub.style.top='26px'});function movePad(e){const r=pad.getBoundingClientRect(),dx=e.clientX-r.left-43,dy=e.clientY-r.top-43,l=Math.min(27,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);stick={x:Math.cos(a)*l/27,y:Math.sin(a)*l/27};nub.style.left=(26+stick.x*27)+'px';nub.style.top=(26+stick.y*27)+'px'}
 const panel=document.getElementById('panel'),pt=document.getElementById('pt'),pb=document.getElementById('pb'),unlock=document.getElementById('unlock');let active=null,discoveries=[];function showSite(s){paused=true;active=s;pt.textContent=s.name;pb.textContent=s.found?s.secret:s.desc+' 线索：'+s.clue;unlock.style.display=s.found?'none':'inline-block';panel.style.display='block'}document.getElementById('close').onclick=()=>{panel.style.display='none';paused=false};unlock.onclick=()=>{if(!active)return;const ready=active.id==='tree'||active.id==='shrine'||active.id==='seal';if(active.id==='gate')active.found=discoveries.includes('shrine');if(active.id==='wreck')active.found=discoveries.includes('shrine')&&discoveries.includes('gate');if(active.id==='waterfall')active.found=explorationTime>90;if(active.id==='tomb')active.found=discoveries.includes('cloud');if(active.id==='cloud')active.found=true;if(active.id==='bloodsea')active.found=discoveries.includes('wreck');if(ready)active.found=true;if(active.found){discoveries.push(active.id);pb.textContent=active.secret;unlock.style.display='none';document.getElementById('journal').textContent='探索手札 · '+discoveries.length}else pb.textContent='线索还不够完整。'+active.clue+' 先去别处寻找关联的符号、记录或异象，再回来试试。'};
 document.getElementById('journal').onclick=()=>{const log=document.getElementById('log');log.style.display=log.style.display==='block'?'none':'block';paused=log.style.display==='block';log.innerHTML='<b>已发现的秘密</b><br>'+discoveries.map(id=>sites.find(s=>s.id===id)?.name).join('<br>')+'<br><br><b>传闻与待解谜题</b><br>十道星火为何各自有意志？<br>无影船为何没有影子？<br>倒悬墓的铭文是谁写下的？<br>血海之下还有什么？'};
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();const landmarkMeshes=[];sites.forEach(s=>{const orb=new THREE.Mesh(new THREE.SphereGeometry(1.4,12,10),new THREE.MeshBasicMaterial({color:0xffd47a,transparent:true,opacity:.25}));orb.position.set(s.x,2,s.z);scene.add(orb);s.mesh=orb;landmarkMeshes.push(orb)});
 addEventListener('click',e=>{if(e.target.closest('#ui'))return;mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);const hits=ray.intersectObjects(landmarkMeshes);if(hits.length){const s=sites.find(x=>x.mesh===hits[0].object);showSite(s)}});
-let t0=performance.now(),explorationTime=0;function loop(now){const dt=Math.min(.05,(now-t0)/1000);t0=now;if(paused){renderer.render(scene,camera);requestAnimationFrame(loop);return}explorationTime+=dt;mana=Math.min(100,mana+dt*2.2);document.getElementById('manafill').style.width=mana+'%';document.getElementById('manalabel').textContent='法力 · '+Math.round(mana)+'%';const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-stick.y;const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;const moveSpeed=running?22:10;const nextX=avatar.position.x+(-Math.sin(yaw)*fwd+Math.cos(yaw)*side)*dt*moveSpeed;const nextZ=avatar.position.z+(-Math.cos(yaw)*fwd-Math.sin(yaw)*side)*dt*moveSpeed;const npcColliders=[erlang,...heavenly,...kings].map(a=>({x:a.position.x,z:a.position.z,r:2.8}));const obstacles=[...worldColliders,...npcColliders];const blockedAt=(x,z)=>obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+0.72);let canX=!blockedAt(nextX,avatar.position.z),canZ=!blockedAt(avatar.position.x,nextZ);if(canX)avatar.position.x=Math.max(-225,Math.min(225,nextX));if(canZ)avatar.position.z=Math.max(-225,Math.min(225,nextZ));if(Math.abs(fwd)+Math.abs(side)>.05)avatar.rotation.y=yaw;const jumping=now<jumpUntil;avatar.position.y=flightMode?8+Math.sin(now*.002)*.65:(jumping?Math.sin((jumpUntil-now)/1050*Math.PI)*7.5:0);
-const attacking=now<attackUntil;avatar.userData.arms[0].rotation.z=attacking?-1.65:Math.sin(now*.002)*.025;avatar.userData.arms[1].rotation.z=attacking?1.1:Math.sin(now*.002+.8)*.025;
-staff.rotation.z=attacking?Math.sin((now-(attackUntil-360))*.018)*1.45:0;
-const moving=Math.min(1,Math.hypot(fwd,side));const gait=now*.009*(running?1.55:1);avatar.userData.cape.rotation.z=Math.sin(now*.003)*.08+(jumping?-.18:0)+(moving?Math.sin(gait)*.12:0);avatar.userData.torso.rotation.x=jumping?-.12:moving?(running?-.16:-.055):Math.sin(now*.0015)*.012;avatar.userData.head.rotation.y=Math.sin(now*.0011)*.045;avatar.userData.head.rotation.x=Math.sin(now*.0017)*.018;avatar.userData.head.rotation.z=moving?Math.max(-.12,Math.min(.12,side*.1)):Math.sin(now*.0013)*.012;
-avatar.userData.legs[0].rotation.x=jumping?-.55:Math.sin(gait)*moving*(running?.72:.42);
-avatar.userData.legs[1].rotation.x=jumping?.55:-avatar.userData.legs[0].rotation.x;avatar.userData.arms[0].rotation.x=jumping?-.55:Math.sin(gait+Math.PI)*moving*(running?.5:.28);avatar.userData.arms[1].rotation.x=jumping?.35:Math.sin(gait)*moving*(running?.5:.28);avatar.position.y=flightMode?8+Math.sin(now*.002)*.65:(jumping?Math.sin((jumpUntil-now)/1050*Math.PI)*7.5:Math.abs(Math.sin(gait))*moving*.08);
-[erlang,...heavenly,...kings].forEach((actor,i)=>{const idle=now*.0012+i*1.7;actor.userData.cape.rotation.z=Math.sin(idle)*.055;actor.userData.arms[0].rotation.z=Math.sin(idle)*.045;actor.userData.arms[1].rotation.z=-Math.sin(idle)*.045;actor.userData.legs[0].rotation.x=Math.sin(idle*.7)*.018;actor.userData.legs[1].rotation.x=-actor.userData.legs[0].rotation.x;actor.userData.torso.rotation.x=Math.sin(idle*.8)*.012;actor.userData.head.rotation.y=Math.sin(idle*.6)*.065});
-camera.position.set(avatar.position.x-Math.sin(yaw)*12,avatar.position.y+6+pitch*10,avatar.position.z-Math.cos(yaw)*12);camera.lookAt(avatar.position.x,avatar.position.y+1.6,avatar.position.z);
+let t0=performance.now(),explorationTime=0;function loop(now){const dt=Math.min(.05,(now-t0)/1000);t0=now;if(paused){renderer.render(scene,camera);requestAnimationFrame(loop);return}explorationTime+=dt;mana=Math.min(100,mana+dt*2.2);document.getElementById('manafill').style.width=mana+'%';document.getElementById('manalabel').textContent='法力 · '+Math.round(mana)+'%';const fwd=(keys.w||keys.arrowup?-1:0)+(keys.s||keys.arrowdown?1:0)-stick.y;const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x;const turnDelta=Math.atan2(Math.sin(targetYaw-avatar.rotation.y),Math.cos(targetYaw-avatar.rotation.y));avatar.rotation.y+=turnDelta*Math.min(1,dt*7);yaw=avatar.rotation.y;const moveSpeed=running?19:8;const nextX=avatar.position.x+(-Math.sin(yaw)*fwd+Math.cos(yaw)*side)*dt*moveSpeed;const nextZ=avatar.position.z+(-Math.cos(yaw)*fwd-Math.sin(yaw)*side)*dt*moveSpeed;const npcColliders=[erlang,...heavenly,...kings].map(a=>({x:a.position.x,z:a.position.z,r:2.8}));const obstacles=[...worldColliders,...npcColliders];const blockedAt=(x,z)=>obstacles.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+0.72);let canX=!blockedAt(nextX,avatar.position.z),canZ=!blockedAt(avatar.position.x,nextZ);if(canX)avatar.position.x=Math.max(-225,Math.min(225,nextX));if(canZ)avatar.position.z=Math.max(-225,Math.min(225,nextZ));const jumping=now<jumpUntil;const groundY=terrainHeight(avatar.position.x,avatar.position.z);avatar.position.y=groundY+(flightMode?8+Math.sin(now*.002)*.65:(jumping?Math.sin((jumpUntil-now)/1050*Math.PI)*3.2:0));
+const attacking=now<attackUntil;
+ avatar.userData.arms[0].rotation.z=attacking?-.8:Math.sin(now*.002)*.018;
+ avatar.userData.arms[1].rotation.z=attacking?-.95:Math.sin(now*.0018+.8)*.018;
+ staff.rotation.z=attacking?Math.sin((now-(attackUntil-520))*.012)*1.15:Math.sin(now*.001)*.018;
+ staff.rotation.x=attacking?-.75:0;
+const moving=Math.min(1,Math.hypot(fwd,side));const gait=now*.009*(running?1.7:1);avatar.userData.cape.rotation.z=Math.sin(now*.003)*.08+(jumping?-.18:0)+(moving?Math.sin(gait)*.12:0);avatar.userData.torso.rotation.x=jumping?-.12:moving?(running?-.16:-.055):Math.sin(now*.0015)*.012;avatar.userData.head.rotation.y=Math.sin(now*.0011)*.045;avatar.userData.head.rotation.x=Math.sin(now*.0017)*.018;avatar.userData.head.rotation.z=moving?Math.max(-.12,Math.min(.12,side*.1)):Math.sin(now*.0013)*.012;
+avatar.userData.legs[0].rotation.x=jumping?-.82:Math.sin(gait)*moving*(running?.9:.5);
+ avatar.userData.legs[1].rotation.x=jumping?.62:-avatar.userData.legs[0].rotation.x;
+ avatar.userData.legs[0].rotation.z=side*.08;avatar.userData.legs[1].rotation.z=side*.08;avatar.userData.arms[0].rotation.x=jumping?-.55:Math.sin(gait+Math.PI)*moving*(running?.5:.28);avatar.userData.arms[1].rotation.x=jumping?.35:Math.sin(gait)*moving*(running?.5:.28);avatar.position.y=flightMode?8+Math.sin(now*.002)*.65:(jumping?Math.sin((jumpUntil-now)/1050*Math.PI)*7.5:Math.abs(Math.sin(gait))*moving*.08);
+[erlang,...kings].forEach((actor,i)=>{const idle=now*.0012+i*1.7;actor.userData.cape.rotation.z=Math.sin(idle)*.055;actor.userData.arms[0].rotation.z=Math.sin(idle)*.045;actor.userData.arms[1].rotation.z=-Math.sin(idle)*.045;actor.userData.legs[0].rotation.x=Math.sin(idle*.7)*.018;actor.userData.legs[1].rotation.x=-actor.userData.legs[0].rotation.x;actor.userData.torso.rotation.x=Math.sin(idle*.8)*.012;actor.userData.head.rotation.y=Math.sin(idle*.6)*.065});
+skyPatrol.forEach((actor,i)=>{const p=actor.userData.patrolBase,phase=now*.00022+actor.userData.patrolPhase;actor.position.x=p.x+Math.sin(phase)*18;actor.position.z=p.z+Math.cos(phase*.8)*14;actor.position.y=p.y+Math.sin(phase*1.8)*2.2;actor.rotation.y=-phase*.5;actor.userData.arms[0].rotation.z=Math.sin(phase*2)*.08;actor.userData.arms[1].rotation.z=-Math.sin(phase*2)*.08;actor.userData.legs[0].rotation.x=Math.sin(phase*2)*.06;actor.userData.legs[1].rotation.x=-actor.userData.legs[0].rotation.x;});\ncamera.position.set(avatar.position.x-Math.sin(yaw)*10,avatar.position.y+4.2+pitch*7,avatar.position.z-Math.cos(yaw)*10);camera.lookAt(avatar.position.x,avatar.position.y+1.65,avatar.position.z);
 const dayPhase=(explorationTime/180)%1,skyAngle=dayPhase*Math.PI*2-Math.PI/2,daylight=Math.max(0,Math.sin(skyAngle)),night=daylight<.18;
 daySun.position.set(Math.cos(skyAngle)*240,Math.sin(skyAngle)*145+55,-170);nightMoon.position.set(-daySun.position.x,-daySun.position.y+55,-160);daySun.visible=daylight>.03;nightMoon.visible=daylight<.72;dayGlow.position.copy(daySun.position);dayGlow.intensity=.3+daylight*2.2;sun.intensity=.22+daylight*2.0;sun.position.copy(daySun.position);scene.background.set(night?0x111d36:0x9bb9c8);scene.fog.color.set(night?0x18243a:0x9bb9c8);
 waterRings.forEach((r,i)=>{const q=(explorationTime*.22+i*.13)%1;r.scale.setScalar(.55+q*4);r.material.opacity=(1-q)*.23});
