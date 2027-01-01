@@ -9,7 +9,8 @@ try{
 let THREE;try{THREE=await import('three')}catch(firstError){try{THREE=await import('https://unpkg.com/three@0.180.0/build/three.module.js')}catch(secondError){throw new Error('Three.js CDN 无法连接：'+(secondError.message||firstError.message))}}const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb9c8);scene.fog=new THREE.FogExp2(0x9bb9c8,.006);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd8edff,0x263323,1.5));const sun=new THREE.DirectionalLight(0xffe1b1,2.2);sun.position.set(-60,80,35);scene.add(sun);
-const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});\nconst worldColliders=[];function addCollider(x,z,r,kind='solid'){worldColliders.push({x,z,r,kind})}
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const worldColliders=[];function addCollider(x,z,r,kind='solid'){worldColliders.push({x,z,r,kind})}
 const grass=mat(0x436c45),rock=mat(0x59636a),moss=mat(0x314d39),gold=mat(0xcba451,.35,.65),wood=mat(0x493323),water=mat(0x164c66,.22,.25),stone=mat(0x8c8371),glow= new THREE.MeshBasicMaterial({color:0x8ce8ed});
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(500,500,70,70),grass);floor.rotation.x=-Math.PI/2;floor.position.y=-1;scene.add(floor);
 const seaGeo=new THREE.PlaneGeometry(500,500,100,100);const sea=new THREE.Mesh(seaGeo,water);sea.rotation.x=-Math.PI/2;sea.position.set(0,-3,-170);scene.add(sea);
